@@ -6,9 +6,9 @@
       and use the media already stored on the device.
    Originals for chat media and videos live in IndexedDB (alix-media-store.js);
    this file only stores HTTP responses it has already fetched. */
-var SHELL_CACHE = 'alix-shell-v11';
+var SHELL_CACHE = 'alix-shell-v14';
 var MEDIA_CACHE = 'alix-media-http-v2';
-var SHELL_ASSETS = ['/favicon-32.png', '/logo-192.png', '/assets/alix-features.js?v=15'];
+var SHELL_ASSETS = ['/favicon-32.png', '/logo-192.png', '/assets/alix-features.js?v=16'];
 
 function precacheShell() {
   return caches.open(SHELL_CACHE).then(function (cache) {
@@ -121,7 +121,8 @@ self.addEventListener('fetch', function (event) {
     // shell when the device is offline.
     event.respondWith(
       fetch(req).then(function (res) {
-        if (res && res.status === 200) {
+        // Standalone documents must never replace the offline SPA shell.
+        if (url.pathname === '/' && !url.search && res && !res.redirected && res.status === 200) {
           var copy = res.clone();
           caches.open(SHELL_CACHE).then(function (cache) {
             cache.put('/', copy).catch(function () {});

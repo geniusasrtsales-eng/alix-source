@@ -57,6 +57,7 @@
   var cachedItems = null;
   var cacheAt = 0;
   var fetching = false;
+  var retryAfter = 0;
 
   function items() {
     var live = (window.AlixFeed && window.AlixFeed.items) || [];
@@ -75,12 +76,12 @@
   }
 
   function fetchItems() {
-    if (fetching) return;
+    if (fetching || Date.now() < retryAfter) return;
     fetching = true;
     api('/api/posts/feed?limit=30')
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
-        if (data && data.items && data.items.length) {
+        if (data && Array.isArray(data.items)) {
           cachedItems = data.items;
           window.AlixFeedSnapshot = cachedItems;
           cacheAt = Date.now();
@@ -88,6 +89,8 @@
       })
       .catch(function () {})
       .then(function () {
+        // An empty feed or failed request must not trigger a render/fetch loop.
+        retryAfter = Date.now() + 15000;
         fetching = false;
         seenModules.sig = '';
         schedule();

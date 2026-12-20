@@ -291,6 +291,13 @@ function useApi(key, path, options) {
     refetchOnWindowFocus: opts.refetchOnWindowFocus !== false
   });
 }
+function QueryFailure({ query }) {
+  return ALIX.jsxs("div", { role: "alert", className: "ax-stack", children: [
+    ALIX.jsx("p", { className: "ax-hint", children: "Could not load this content." }),
+    ALIX.jsx(Button, { size: "sm", disabled: query.isFetching, onClick: () => query.refetch(),
+      children: query.isFetching ? "Loading…" : "Retry" })
+  ] });
+}
 function useAction() {
   const client = ALIX.useQueryClient();
   const [pending, setPending] = useState(false);
@@ -502,7 +509,7 @@ function CirclesPage() {
           })
         ]
       }) : null,
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 3 }) : circles.length === 0 ? ALIX.jsx(Empty, {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 3 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : circles.length === 0 ? ALIX.jsx(Empty, {
         icon: IconUsers,
         title: "No circles yet",
         description: "Create a circle for family, your team, or the group chat that never sleeps.",
@@ -682,7 +689,7 @@ function CircleDetail() {
           ErrorLine({ error: action.error })
         ]
       }),
-      postsQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : posts.length === 0 ? ALIX.jsx(Empty, { icon: IconNote, title: "Nothing here yet", description: "Be the first to share something in this circle." }) : ALIX.jsx("div", {
+      postsQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : postsQuery.isError && !postsQuery.data ? ALIX.jsx(QueryFailure, { query: postsQuery }) : posts.length === 0 ? ALIX.jsx(Empty, { icon: IconNote, title: "Nothing here yet", description: "Be the first to share something in this circle." }) : ALIX.jsx("div", {
         className: "ax-stack",
         children: posts.map(
           (post) => ALIX.jsxs("div", {
@@ -972,7 +979,7 @@ function NotesPage() {
         subtitle: "Short updates that vanish after a day.",
         actions: ALIX.jsx(Button, { variant: "primary", size: "sm", onClick: () => setCompose(true), children: [ALIX.jsx(IconPlus, { size: 15 }), "New note"] })
       }),
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 3 }) : notes.length === 0 ? ALIX.jsx(Empty, { icon: IconNote, title: "No notes right now", description: "Notes are a low-effort way to say what you are up to." }) : ALIX.jsx("div", {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 3 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : notes.length === 0 ? ALIX.jsx(Empty, { icon: IconNote, title: "No notes right now", description: "Notes are a low-effort way to say what you are up to." }) : ALIX.jsx("div", {
         className: "ax-card",
         children: ALIX.jsx("div", {
           className: "ax-list",
@@ -1046,11 +1053,12 @@ function SavedPage() {
   const addPostId = new URLSearchParams(location2.search).get("add");
   const [addOpen, setAddOpen] = useState(Boolean(addPostId));
   const [addName, setAddName] = useState("");
-  const allSaved = collectionsQuery.data?.allSaved || { count: 0, coverUrl: null };
+  const allSaved = collectionsQuery.data?.allSaved || { count: savedQuery.data?.items?.length, coverUrl: null };
   const collections = collectionsQuery.data?.items || [];
   const openCollection = collections.find((item) => item.id === openId);
-  const detailQuery = useApi("collection", `/api/collections/${openId}`, { enabled: Boolean(openId) && openId !== "all" });
-  const posts = openId === "all" ? savedQuery.data?.items || [] : detailQuery.data?.items || [];
+  const detailQuery = useApi("collection", `/api/collections/${openId}`, { enabled: Boolean(openId) && openId !== "all" && openId !== "videos" });
+  const postsQuery = openId === "all" ? savedQuery : detailQuery;
+  const posts = postsQuery.data?.items || [];
   async function createCollection() {
     if (!name.trim()) return;
     await action.run(() => ALIX.post("/api/collections", { name, coverMediaId: cover?.id }), {
@@ -1078,7 +1086,7 @@ function SavedPage() {
           subtitle: `${savedVideos.length} ${savedVideos.length === 1 ? "video" : "videos"}`,
           back: () => setOpenId(null)
         }),
-        savedVideosQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : savedVideos.length === 0 ? ALIX.jsx(Empty, { icon: IconVideo, title: "No saved videos yet", description: "Save a reel or video from its menu to keep it here." }) : ALIX.jsx("div", {
+        savedVideosQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : savedVideosQuery.isError && !savedVideosQuery.data ? ALIX.jsx(QueryFailure, { query: savedVideosQuery }) : savedVideos.length === 0 ? ALIX.jsx(Empty, { icon: IconVideo, title: "No saved videos yet", description: "Save a reel or video from its menu to keep it here." }) : ALIX.jsx("div", {
           className: "ax-grid",
           children: savedVideos.map((video) => ALIX.jsxs("div", { className: "ax-cell", children: [
             ALIX.jsx(ALIX.Link, { to: `/reels/${video.id}`, children: ALIX.jsx(MediaThumb, { media: video.media }) }),
@@ -1112,7 +1120,7 @@ function SavedPage() {
             setRename(openCollection.name);
           } }) : null
         }),
-        detailQuery.isPending && openId !== "all" ? ALIX.jsx(SkeletonList, { rows: 2 }) : posts.length === 0 ? ALIX.jsx(Empty, { icon: IconBookmark, title: "Nothing saved here", description: "Save a post from its menu to keep it here." }) : ALIX.jsx("div", {
+        postsQuery.isError && !postsQuery.data ? ALIX.jsx(QueryFailure, { query: postsQuery }) : postsQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : posts.length === 0 ? ALIX.jsx(Empty, { icon: IconBookmark, title: "Nothing saved here", description: "Save a post from its menu to keep it here." }) : ALIX.jsx("div", {
           className: "ax-grid",
           children: posts.map(
             (post) => ALIX.jsxs("div", { className: "ax-cell", children: [
@@ -1176,7 +1184,8 @@ function SavedPage() {
         subtitle: "Everything you keep, organised.",
         actions: ALIX.jsx(Button, { variant: "primary", size: "sm", onClick: () => setCreateOpen(true), children: [ALIX.jsx(IconPlus, { size: 15 }), "New"] })
       }),
-      collectionsQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : ALIX.jsx("div", {
+      collectionsQuery.isError ? ALIX.jsx(QueryFailure, { query: collectionsQuery }) : null,
+      ALIX.jsx("div", {
         className: "ax-grid ax-grid--2",
         children: [
           ALIX.jsxs("button", {
@@ -1196,7 +1205,7 @@ function SavedPage() {
               }),
               ALIX.jsxs("span", { style: { display: "block", padding: "9px 11px" }, children: [
                 ALIX.jsx("span", { className: "ax-body", style: { display: "block", fontWeight: 600 }, children: "All saved" }),
-                ALIX.jsx("span", { className: "ax-hint", children: `${allSaved.count} ${allSaved.count === 1 ? "post" : "posts"}` })
+                ALIX.jsx("span", { className: "ax-hint", children: allSaved.count == null ? "View posts" : `${allSaved.count} ${allSaved.count === 1 ? "post" : "posts"}` })
               ] })
             ]
           }),
@@ -1359,7 +1368,7 @@ function AnswerSheet(props) {
     onClose: props.onClose,
     children: [
       ALIX.jsx("p", { className: "ax-body", style: { margin: 0, fontWeight: 600 }, children: props.question.prompt }),
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : answers.length === 0 ? ALIX.jsx(Empty, { icon: IconQuestion, title: "No answers yet", description: "Share the question from your profile to collect answers." }) : ALIX.jsx("div", {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : answers.length === 0 ? ALIX.jsx(Empty, { icon: IconQuestion, title: "No answers yet", description: "Share the question from your profile to collect answers." }) : ALIX.jsx("div", {
         className: "ax-list",
         children: answers.map(
           (answer) => ALIX.jsxs("div", { className: "ax-item", style: { alignItems: "flex-start" }, children: [
@@ -1420,7 +1429,7 @@ function QuestionsPage() {
         subtitle: "Ask your followers anything.",
         actions: ALIX.jsx(Button, { variant: "primary", size: "sm", onClick: () => setCompose(true), children: [ALIX.jsx(IconPlus, { size: 15 }), "Ask"] })
       }),
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 3 }) : questions.length === 0 ? ALIX.jsx(Empty, {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 3 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : questions.length === 0 ? ALIX.jsx(Empty, {
         icon: IconQuestion,
         title: "No questions yet",
         description: "Publish a question card and answers land here, privately.",
@@ -1559,7 +1568,7 @@ function ProfileQuestions() {
         subtitle: "Ask a question",
         back: () => history.back()
       }),
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : questions.length === 0 ? ALIX.jsx(Empty, { icon: IconQuestion, title: "No open questions", description: isSelf ? "Publish a question from your Questions page." : "Check back soon." }) : ALIX.jsx("div", {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : questions.length === 0 ? ALIX.jsx(Empty, { icon: IconQuestion, title: "No open questions", description: isSelf ? "Publish a question from your Questions page." : "Check back soon." }) : ALIX.jsx("div", {
         className: "ax-stack",
         children: questions.map(
           (question) => ALIX.jsxs("div", { className: "ax-card ax-stack", children: [
@@ -1605,7 +1614,7 @@ function ProfileQuestions() {
       sharedView ? ALIX.jsx(Sheet, {
         title: "Shared answers",
         onClose: () => setSharedView(null),
-        children: sharedQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 1 }) : (sharedQuery.data?.items || []).length === 0 ? ALIX.jsx(Empty, { icon: IconQuestion, title: "Nothing shared yet", description: "The owner has not shared any answers." }) : ALIX.jsx("div", {
+        children: sharedQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 1 }) : sharedQuery.isError && !sharedQuery.data ? ALIX.jsx(QueryFailure, { query: sharedQuery }) : (sharedQuery.data?.items || []).length === 0 ? ALIX.jsx(Empty, { icon: IconQuestion, title: "Nothing shared yet", description: "The owner has not shared any answers." }) : ALIX.jsx("div", {
           className: "ax-stack",
           children: (sharedQuery.data?.items || []).map(
             (answer2) => ALIX.jsxs("div", { className: "ax-card ax-card--flat", children: [
@@ -1680,7 +1689,7 @@ function MemoriesPage() {
         subtitle: "Moments from your earlier years on ALIX.",
         actions: ALIX.jsx(IconButton, { icon: IconSettings, label: "Memory settings", onClick: () => setSettings(true) })
       }),
-      today.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : !enabled ? ALIX.jsx(Empty, { icon: IconClock, title: "Memories are off", description: "Turn them back on to see what you posted on this day.", action: ALIX.jsx(Button, { variant: "primary", onClick: () => action.run(() => ALIX.api("/api/insights/memories/preferences", { method: "PUT", body: { enabled: true } }), { toast: "Memories turned on" }), children: "Turn on" }) }) : ALIX.jsxs(ALIX.Fragment, {
+      today.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : today.isError && !today.data ? ALIX.jsx(QueryFailure, { query: today }) : !enabled ? ALIX.jsx(Empty, { icon: IconClock, title: "Memories are off", description: "Turn them back on to see what you posted on this day.", action: ALIX.jsx(Button, { variant: "primary", onClick: () => action.run(() => ALIX.api("/api/insights/memories/preferences", { method: "PUT", body: { enabled: true } }), { toast: "Memories turned on" }), children: "Turn on" }) }) : ALIX.jsxs(ALIX.Fragment, {
         children: [
           items.length > 0 ? ALIX.jsxs("section", {
             children: [
@@ -1751,7 +1760,7 @@ function WrappedYears() {
     className: "ax-page",
     children: [
       ALIX.jsx(TopBar, { title: "ALIX Wrapped", subtitle: "Your year, in numbers." }),
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : years.length === 0 ? ALIX.jsx(Empty, { icon: IconSparkle, title: "No recap yet", description: "Post, like and share for a while and your Wrapped will build itself." }) : ALIX.jsx("div", {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : years.length === 0 ? ALIX.jsx(Empty, { icon: IconSparkle, title: "No recap yet", description: "Post, like and share for a while and your Wrapped will build itself." }) : ALIX.jsx("div", {
         className: "ax-stack",
         children: years.map(
           (entry) => ALIX.jsx(ALIX.Link, {
@@ -1956,7 +1965,7 @@ function VisitorsPage() {
         ALIX.jsx("span", { className: "ax-grow ax-body", children: "Visitor tracking is turned off." }),
         ALIX.jsx(Button, { size: "sm", variant: "primary", onClick: () => update({ enabled: true }), children: "Turn on" })
       ] }) : null,
-      list.isPending ? ALIX.jsx(SkeletonList, { rows: 4 }) : visitors.length === 0 ? ALIX.jsx(Empty, { icon: IconEye, title: "No visitors yet", description: "When someone opens your profile, they will show up here." }) : ALIX.jsx("div", {
+      list.isPending ? ALIX.jsx(SkeletonList, { rows: 4 }) : list.isError && !list.data ? ALIX.jsx(QueryFailure, { query: list }) : visitors.length === 0 ? ALIX.jsx(Empty, { icon: IconEye, title: "No visitors yet", description: "When someone opens your profile, they will show up here." }) : ALIX.jsx("div", {
         className: "ax-card",
         children: ALIX.jsx("div", {
           className: "ax-list",
@@ -2032,7 +2041,7 @@ function CollaborationsPage() {
     className: "ax-page",
     children: [
       ALIX.jsx(TopBar, { title: "Collaborations", subtitle: "Posts people asked you to co-author." }),
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : invites.length === 0 ? ALIX.jsx(Empty, { icon: IconUserPlus, title: "No invitations", description: "When someone invites you to co-author a post, it appears here." }) : ALIX.jsx("div", {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : invites.length === 0 ? ALIX.jsx(Empty, { icon: IconUserPlus, title: "No invitations", description: "When someone invites you to co-author a post, it appears here." }) : ALIX.jsx("div", {
         className: "ax-stack",
         children: invites.map(
           (invite) => ALIX.jsxs("div", { className: "ax-card ax-stack", children: [
@@ -2091,7 +2100,7 @@ function CollaboratePage() {
         ALIX.jsx(Button, { variant: "primary", block: true, onClick: invite, pending: action.pending, disabled: !username.trim(), children: "Send invitation" }),
         ErrorLine({ error: action.error })
       ] }),
-      current.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : items.length === 0 ? ALIX.jsx(Empty, { icon: IconUserPlus, title: "No collaborators yet", description: "Invite one person above. They will see the post on their profile once they accept." }) : ALIX.jsx("div", {
+      current.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : current.isError && !current.data ? ALIX.jsx(QueryFailure, { query: current }) : items.length === 0 ? ALIX.jsx(Empty, { icon: IconUserPlus, title: "No collaborators yet", description: "Invite one person above. They will see the post on their profile once they accept." }) : ALIX.jsx("div", {
         className: "ax-card",
         children: ALIX.jsx("div", {
           className: "ax-list",
@@ -2333,7 +2342,7 @@ function ProfileReposts() {
     className: "ax-page",
     children: [
       ALIX.jsx(TopBar, { title: "Reposts", subtitle: `@${params.username}`, back: () => history.back() }),
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : items.length === 0 ? ALIX.jsx(Empty, { icon: IconRepost, title: "No reposts yet", description: "Reposted posts show up here, credited to the original author." }) : ALIX.jsx("div", {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : items.length === 0 ? ALIX.jsx(Empty, { icon: IconRepost, title: "No reposts yet", description: "Reposted posts show up here, credited to the original author." }) : ALIX.jsx("div", {
         className: "ax-grid",
         children: items.map(
           (post) => ALIX.jsx("span", { className: "ax-cell", children: [
@@ -2369,7 +2378,7 @@ function ProfileFeatured() {
         back: () => history.back(),
         actions: isSelf ? ALIX.jsx(Button, { size: "sm", variant: "primary", onClick: () => setPicker(true), children: "Choose" }) : null
       }),
-      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : featured.length === 0 ? ALIX.jsx(Empty, {
+      query.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : featured.length === 0 ? ALIX.jsx(Empty, {
         icon: IconSparkle,
         title: "No featured posts",
         description: isSelf ? "Pick up to six posts to pin at the top of your profile." : "Nothing pinned here yet.",
@@ -2384,7 +2393,7 @@ function ProfileFeatured() {
         title: "Feature up to 6 posts",
         onClose: () => setPicker(false),
         children: [
-          options.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : (options.data?.items || []).length === 0 ? ALIX.jsx(Empty, { icon: IconImage, title: "No posts to feature", description: "Publish a post first." }) : ALIX.jsx("div", {
+          options.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : options.isError && !options.data ? ALIX.jsx(QueryFailure, { query: options }) : (options.data?.items || []).length === 0 ? ALIX.jsx(Empty, { icon: IconImage, title: "No posts to feature", description: "Publish a post first." }) : ALIX.jsx("div", {
             className: "ax-grid",
             children: (options.data?.items || []).map(
               (option) => ALIX.jsx("button", {
@@ -2724,7 +2733,7 @@ function ChatGallery(props) {
         title: "Shared media",
         onClose: () => setOpen(false),
         children: [
-          query.isPending ? ALIX.jsx(SkeletonList, { rows: 1 }) : items.length === 0 ? ALIX.jsx(Empty, { icon: IconImage, title: "Nothing shared yet", description: "Photos and videos sent in this chat appear here." }) : ALIX.jsxs(ALIX.Fragment, {
+          query.isPending ? ALIX.jsx(SkeletonList, { rows: 1 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : items.length === 0 ? ALIX.jsx(Empty, { icon: IconImage, title: "Nothing shared yet", description: "Photos and videos sent in this chat appear here." }) : ALIX.jsxs(ALIX.Fragment, {
             children: [
               videos.length > 0 ? ALIX.jsx("p", { className: "ax-label", children: "Videos" }) : null,
               videos.length > 0 ? ALIX.jsx("div", { className: "ax-grid", children: videos.map(

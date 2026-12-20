@@ -6,6 +6,13 @@
   <meta name="theme-color" content="#101B35" />
   <title>New message · ALIX</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <script>
+    try {
+      var theme = localStorage.getItem('alix.theme') || 'system';
+      document.documentElement.classList.toggle('dark', theme === 'dark' ||
+        (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
+    } catch (e) {}
+  </script>
   <style>
     :root {
       --navy: #101b35;
@@ -128,6 +135,19 @@
     .verified { width: 14px; height: 14px; flex: 0 0 14px; }
     .status { padding: 26px 10px; text-align: center; color: var(--muted); font-size: 13px; }
     .error { color: #b42318; }
+    :root.dark {
+      color-scheme: dark;
+      --surface: #101b35;
+      --navy: #f1f5f9;
+      --border: #334155;
+      --muted: #bcc9de;
+      --subtle: #a5b4cb;
+    }
+    .dark body, .dark .search { background: #080f20; }
+    .dark .bar { background: var(--surface); }
+    .dark .row:active { background: #1b2a4a; }
+    .dark .error { color: #fca5a5; }
+    .error button { color: inherit; padding: 10px; border: 1px solid currentColor; border-radius: 10px; background: transparent; }
   </style>
 </head>
 <body>
@@ -198,39 +218,58 @@
         });
       }
 
+      function failure(message) {
+        out.className = 'hint error';
+        out.textContent = message + ' ';
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', search);
+        out.appendChild(retry);
+      }
+
       function start(user, row) {
         if (busy) return;
         busy = true;
+        clearTimeout(timer);
+        ++seq;
+        input.disabled = true;
+        var controller = new AbortController();
+        var deadline = setTimeout(function () { controller.abort(); }, 12000);
         row.style.opacity = '0.55';
         fetch('/api/conversations', {
           method: 'POST',
+          signal: controller.signal,
           credentials: 'include',
           headers: { 'Content-Type': 'application/json', accept: 'application/json' },
           body: JSON.stringify({ userId: user.id })
         }).then(function (res) {
           if (res.status === 401) { location.assign('/login'); return null; }
-          return res.json().catch(function () { return {}; });
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            return res.ok && data ? data : { error: data && data.error };
+          });
         }).then(function (data) {
           if (!data) return;
           var id = data.id || (data.conversation && data.conversation.id);
           if (!id) {
-            busy = false;
-            row.style.opacity = '';
-            out.className = 'hint error';
-            out.textContent = (data.error && (data.error.message || data.error)) || 'Could not start that chat.';
+            failure((data.error && data.error.message) || 'Could not start that chat.');
             return;
           }
           location.assign('/messages/' + encodeURIComponent(id));
         }).catch(function () {
+          failure(controller.signal.aborted ? 'Starting the chat took too long.' : 'Network error.');
+        }).finally(function () {
+          clearTimeout(deadline);
           busy = false;
+          input.disabled = false;
           row.style.opacity = '';
-          out.className = 'hint error';
-          out.textContent = 'Network error. Try again.';
         });
       }
 
       function search() {
-        var q = input.value.trim();
+        var q = input.value.trim().replace(/^@/, '');
+        var controller = new AbortController();
+        var deadline = setTimeout(function () { controller.abort(); }, 12000);
         var mine = ++seq;
         // Empty query shows the platform directory; two or more characters
         // filter it server-side.
@@ -238,22 +277,25 @@
         out.textContent = 'Loading people…';
         fetch('/api/people?limit=50&query=' + encodeURIComponent(q), {
           credentials: 'include',
+          signal: controller.signal,
           headers: { accept: 'application/json' }
         }).then(function (res) {
-          if (res.status === 401) { location.assign('/login'); return null; }
+          if (res.status === 401) { ++seq; location.assign('/login'); return null; }
+          if (!res.ok) throw new Error();
           return res.json();
         }).then(function (data) {
-          if (mine !== seq || !data) return;
+          if (mine !== seq) return;
+          if (!data || !Array.isArray(data.items)) throw new Error();
           var users = (data.items || []).filter(function (u) { return u && u.id && u.username; });
           paint(users, q);
         }).catch(function () {
           if (mine !== seq) return;
-          out.className = 'hint error';
-          out.textContent = 'Could not load people right now.';
-        });
+          failure('Could not load people right now.');
+        }).finally(function () { clearTimeout(deadline); });
       }
 
       input.addEventListener('input', function () {
+        ++seq;
         clearTimeout(timer);
         timer = setTimeout(search, 240);
       });
@@ -270,10 +312,6 @@
       });
 
       search();
-      fetch('/api/auth/session', { credentials: 'include' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (!d || !d.user) location.assign('/login'); })
-        .catch(function () {});
     })();
   </script>
 </body>

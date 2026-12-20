@@ -1271,11 +1271,16 @@ var worker_default = {
       if (!grpMembers.length) return chatJson({ error: "Pick at least one member" }, 400);
       var gid = groupId();
       var gat = Date.now();
-      await env.DB.prepare("INSERT INTO conversations (id, is_group, title, created_by, last_message_at, created_at) VALUES (?, 1, ?, ?, ?, ?)").bind(gid, grpTitle, grpUser.id, gat, gat).run();
       var allMembers = [grpUser.id].concat(grpMembers);
-      for (const uid of allMembers) {
-        await env.DB.prepare("INSERT OR IGNORE INTO conversation_participants (conversation_id, user_id, joined_at, last_read_at, unread_count) VALUES (?, ?, ?, ?, 0)").bind(gid, uid, gat, uid === grpUser.id ? gat : null).run();
-      }
+      // Commit the conversation and its initial membership together.
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO conversations (id, is_group, title, created_by, last_message_at, created_at) VALUES (?, 1, ?, ?, ?, ?)")
+          .bind(gid, grpTitle, grpUser.id, gat, gat),
+        ...allMembers.map(function (uid) {
+          return env.DB.prepare("INSERT INTO conversation_participants (conversation_id, user_id, joined_at, last_read_at, unread_count) VALUES (?, ?, ?, ?, 0)")
+            .bind(gid, uid, gat, uid === grpUser.id ? gat : null);
+        })
+      ]);
       return chatJson({ id: gid, title: grpTitle, members: allMembers.length });
     }
     var grpMatch = /^\/api\/chat\/groups\/([0-9A-Z]{26})(\/(members|leave|remove|title|photo))?$/.exec(url.pathname);

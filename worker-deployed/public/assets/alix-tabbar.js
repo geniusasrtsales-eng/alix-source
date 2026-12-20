@@ -89,6 +89,7 @@ nav.alix-bottom-nav { display: none !important; }
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
   opacity: 0;
+  visibility: hidden;
   transform: scale(.82);
   pointer-events: none;
   transition:
@@ -97,6 +98,7 @@ nav.alix-bottom-nav { display: none !important; }
 }
 #alix-create-fab.on {
   opacity: 1;
+  visibility: visible;
   transform: scale(1);
   pointer-events: auto;
 }
@@ -248,6 +250,8 @@ html.alix-tabbar-on #root > .min-h-full {
   }
 
   function isVisible(path) {
+    // The public and authentication pages do not have the app navigation.
+    if (/^\/(login|register|terms|privacy|embed)(\/|$)/.test(path)) return false;
     if (/^\/messages\/[^/]+/.test(path)) return false;   // open chat + keyboard
     if (/^\/(settings|reels)(\/|$)/.test(path)) return false;
     return true;

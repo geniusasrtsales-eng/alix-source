@@ -816,6 +816,13 @@ public class MainActivity extends Activity {
         if (!inCall || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return;
         if (isInPictureInPictureMode()) return;
         try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                // Android 7 supports PiP without parameters on compatible devices.
+                if (getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+                    enterPictureInPictureMode();
+                }
+                return;
+            }
             android.app.PictureInPictureParams.Builder params =
                     new android.app.PictureInPictureParams.Builder();
             params.setAspectRatio(new android.util.Rational(9, 16));

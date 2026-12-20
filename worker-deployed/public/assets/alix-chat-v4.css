@@ -674,3 +674,14 @@ html body #alix-chat-v2 .cv2-recbar .cv2-recstatus {
   html body #alix-chat-v2 .cv2-send,
   html body #alix-chat-v2 .cv2-mic { animation: none !important; transition: none !important; }
 }
+
+/* Keep the old controls mounted for forwarding calls, out of the focus order. */
+body:has(> #alix-chat-v2) #root .alix-chat { display: none !important; }
+#alix-chat-v2 .cv2-retry {
+  background: var(--c4-top-bg);
+  color: var(--c4-top-text);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  cursor: pointer;
+}

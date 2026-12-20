@@ -32,7 +32,16 @@
       // send no client id, which used to make the post fail after the upload.
       var payload = { body: body };
       if (clientId) payload.clientId = clientId;
-      return send('POST', '/api/conversations/' + id + '/messages', payload);
+      var controller = new AbortController();
+      var deadline = setTimeout(function () { controller.abort(); }, 20000);
+      return fetch('/api/conversations/' + id + '/messages', {
+        method: 'POST', credentials: 'include', signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res.ok) throw new Error('Message not sent');
+        return res.json();
+      }).finally(function () { clearTimeout(deadline); });
     },
     read: function (id) { return send('POST', '/api/conversations/' + id + '/read', {}); },
     delivered: function (id, messageIds) { return send('POST', '/api/conversations/' + id + '/delivered', { messageIds: messageIds }); },
@@ -111,9 +120,12 @@
   };
 
   function get(url) {
-    return fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } })
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 15000);
+    return fetch(url, { credentials: 'include', signal: controller.signal, headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; });
+      .catch(function () { return null; })
+      .finally(function () { clearTimeout(timeout); });
   }
   function formatSize(bytes) {
     var n = Number(bytes) || 0;
@@ -151,8 +163,12 @@
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload || {}),
-    }).then(function (r) { return r.json().catch(function () { return {}; }); })
-      .catch(function () { return {}; });
+    }).then(function (r) {
+      if (r.status === 204) return { ok: true };
+      return r.json().then(function (data) {
+        return r.ok || (data && data.error) ? data : { error: 'Request failed' };
+      });
+    }).catch(function () { return { error: 'Could not complete request' }; });
   }
 
   var css = [
@@ -805,7 +821,15 @@
       var edited = el('span', 'cv2-edited', 'edited');
       time.appendChild(edited);
     }
-    if (own) time.appendChild(ticksFor(message.status));
+    if (message.retrySend) {
+      var retry = el('button', 'cv2-retry', 'Not sent · Retry');
+      retry.type = 'button';
+      retry.addEventListener('click', function (event) {
+        event.stopPropagation();
+        if (message.retrySend) message.retrySend();
+      });
+      time.appendChild(retry);
+    } else if (own) time.appendChild(ticksFor(message.status));
     box.appendChild(time);
 
     var mine = extras.mine || {};
@@ -947,6 +971,7 @@
 
     var root = el('div');
     root.id = ROOT_ID;
+    root.dataset.conversation = id;
     // Colours come from the live theme variables, not a one-time snapshot, so
     // switching dark/light while a chat is open updates the composer text too.
 
@@ -958,7 +983,10 @@
     var top = el('div', 'cv2-top');
     var back = el('button', 'cv2-icon', ICONS.back);
     back.type = 'button'; back.setAttribute('aria-label', 'Back to conversations');
-    back.addEventListener('click', function () { history.back(); });
+    function returnToInbox() {
+      location.replace('/messages');
+    }
+    back.addEventListener('click', returnToInbox);
 
     var identity = el('div', 'cv2-id');
     var avatar = el('div', 'cv2-avatar');
@@ -1728,9 +1756,9 @@
           row.addEventListener('click', function () {
             closeSheet();
             api.send(item.id, '↪ Forwarded\n' + text).then(function (saved) {
-              if (!saved || saved.error) { toastMsg('Could not forward message'); return; }
+              if (!saved || !(saved.id || (saved.message && saved.message.id))) { toastMsg('Could not forward message'); return; }
               toastMsg('Forwarded to ' + label);
-            });
+            }).catch(function () { toastMsg('Could not forward message'); });
           });
           sheetCard.appendChild(row);
         });
@@ -1930,7 +1958,11 @@
           leave.style.cssText = 'margin-top:14px;width:100%;padding:10px;border-radius:11px;border:0;background:#fdecec;color:#c02327;font:inherit;font-weight:650;cursor:pointer';
           leave.addEventListener('click', function () {
             if (!confirm('Leave this group?')) return;
-            api.groupLeave(id).then(function () { closeSheet(); history.back(); });
+            api.groupLeave(id).then(function (result) {
+              if (!result || result.error) { toastMsg('Could not leave this group. Try again.'); return; }
+              closeSheet();
+              returnToInbox();
+            });
           });
           wrap.appendChild(leave);
         });
@@ -2212,7 +2244,7 @@
               var savedId = res && (res.id || (res.message && res.message.id));
               if (!savedId) throw new Error('Message failed');
               return api.attach(att.id, savedId).then(function (link) {
-                if (!link || link.error) throw new Error('Could not link attachment');
+                if (!link || !link.ok || link.messageId !== savedId) throw new Error('Could not link attachment');
                 return { att: att, savedId: savedId };
               });
             });
@@ -2430,6 +2462,10 @@
         return;
       }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        if (!root.isConnected || recStream) {
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          return;
+        }
         recStream = stream;
         var mime = window.MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus'
           : (window.MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
@@ -2461,6 +2497,7 @@
         input.placeholder = 'Recording voice note…';
         renderRecording();
       }).catch(function () {
+        stopStream();
         hideRec();
         toastMsg('Microphone permission is needed for voice notes');
       });
@@ -2533,9 +2570,10 @@
       event.stopPropagation();
       menu.hidden = !menu.hidden;
     });
-    document.addEventListener('click', function (event) {
+    function dismissMenu(event) {
       if (!menu.hidden && !menu.contains(event.target) && event.target !== dots) menu.hidden = true;
-    });
+    }
+    document.addEventListener('click', dismissMenu);
 
     function closeSheet() { sheet.hidden = true; sheetCard.innerHTML = ''; }
     sheet.addEventListener('click', function (event) { if (event.target === sheet) closeSheet(); });
@@ -2615,8 +2653,9 @@
         menuItem('Block contact', ICONS.block, function () {
           if (!confirm('Block this contact?')) return;
           api.block(state.peer.id).then(function (r) {
-            toastMsg((r && r.message) || 'Contact blocked');
-            setTimeout(function () { history.back(); }, 600);
+            if (!r || !r.blocked) { toastMsg('Could not block this contact. Try again.'); return; }
+            toastMsg('Contact blocked');
+            setTimeout(returnToInbox, 600);
           });
         });
         menuItem('Report contact', ICONS.report, function () {
@@ -2818,7 +2857,7 @@
       try { var raw = localStorage.getItem(cacheKey()); if (!raw) return null; var parsed = JSON.parse(raw); return Array.isArray(parsed) ? parsed : null; } catch (e) { return null; }
     }
     function cacheSave(items) {
-      try { localStorage.setItem(cacheKey(), JSON.stringify((items || []).slice(-200))); } catch (e) {}
+      try { localStorage.setItem(cacheKey(), JSON.stringify((items || []).filter(function (item) { return !String(item.id).startsWith('local-'); }).slice(-200))); } catch (e) {}
     }
     function cacheClear() { try { localStorage.removeItem(cacheKey()); } catch (e) {} }
 
@@ -2863,6 +2902,7 @@
         return [
           m.id,
           m.body || m.content || m.text || '',
+          m.retrySend ? 'failed' : '',
           ex.replies && ex.replies[m.id] ? JSON.stringify(ex.replies[m.id]) : '',
           ex.reactions && ex.reactions[m.id] ? JSON.stringify(ex.reactions[m.id]) : '',
           (ex.mine && ex.mine[m.id]) || '',
@@ -3076,6 +3116,7 @@
     }
 
     function load() {
+      if (!root.isConnected) return;
       state.atBottom = true;
       var cached = cacheLoad();
       var cachedSig = '';
@@ -3096,6 +3137,14 @@
         api.extras(id).catch(function () { return null; }),
         api.attachments(id).catch(function () { return null; }),
       ]).then(function (results) {
+        if (!root.isConnected) return;
+        if (!results[0] || !results[1]) {
+          var retry = el('button', 'cv2-retry', 'Could not load messages. Retry');
+          retry.type = 'button';
+          retry.addEventListener('click', function () { retry.remove(); load(); });
+          root.insertBefore(retry, log);
+          return;
+        }
         applyConversation(results[0]);
         applyExtras(results[2]);
         applyAttachments(results[3]);
@@ -3165,7 +3214,11 @@
           var idx = -1;
           for (var i2 = 0; i2 < state.items.length; i2 += 1) {
             var x = state.items[i2];
-            if (x && x.id && String(x.id).indexOf('local-') === 0 && (x.body || x.content || x.text || '') === body && (x.isMine || isOwn(x))) { idx = i2; break; }
+            if (!isOwn(m) || !x || !String(x.id).startsWith('local-')) continue;
+            if (m.clientId ? x.clientId === m.clientId : !x.clientId && x.body === body) {
+              idx = i2;
+              break;
+            }
           }
           if (idx >= 0) {
             if (state.items[idx]._reply) m._reply = state.items[idx]._reply;
@@ -3367,26 +3420,28 @@
       var reply = state.replyTo;
       clearReply();
       var clientId = 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-      var optimistic = { id: 'local-' + Date.now(), clientId: clientId, body: body, senderId: state.meId, createdAt: new Date().toISOString(), isMine: true, _hidePreview: suppressPreview };
+      var optimistic = { id: 'local-' + clientId, clientId: clientId, body: body, senderId: state.meId, createdAt: new Date().toISOString(), isMine: true, _hidePreview: suppressPreview };
       if (reply) optimistic._reply = { id: reply.id, body: reply.body, name: reply.name };
       state.items.push(optimistic);
       state.seen[optimistic.id] = true;
       render([optimistic]);
       scrollToBottom(true);
-      api.send(id, sendBody, clientId).then(function (result) {
-        if (window.AlixSound) window.AlixSound.play('messageOut');
-        if (result && (result.id || result.message)) {
-          var saved = result.message || result;
-          if (saved.id) {
-            // Adopt the server id immediately; otherwise the row keeps a local-
-            // placeholder id and reactions / replies / edits have nothing to hang on.
-            optimistic.savedId = saved.id;
-            optimistic.id = saved.id;
-            if (saved.createdAt) optimistic.createdAt = saved.createdAt;
-            state.seen[saved.id] = true;
-            refreshTranscript();
-          }
-          if (saved.id && reply && reply.id) {
+      function deliver() {
+        if (optimistic.retrySend) {
+          delete optimistic.retrySend;
+          refreshTranscript();
+        }
+        api.send(id, sendBody, clientId).then(function (result) {
+          var saved = result && (result.message || result);
+          if (!saved || !saved.id) throw new Error('Send failed');
+          if (window.AlixSound) window.AlixSound.play('messageOut');
+          delete state.seen[optimistic.id];
+          optimistic.savedId = saved.id;
+          optimistic.id = saved.id;
+          if (saved.createdAt) optimistic.createdAt = saved.createdAt;
+          state.seen[saved.id] = true;
+          refreshTranscript();
+          if (reply && reply.id) {
             api.reply(saved.id, reply.id).then(function (r) {
               if (r && !r.error) {
                 state.extras.replies[saved.id] = { id: reply.id, body: reply.body, name: reply.name };
@@ -3394,22 +3449,22 @@
               }
             });
           }
-        }
-      }).catch(function () {
-        if (window.AlixSound) window.AlixSound.play('error');
-        optimistic.failed = true;
-        render([optimistic]);
-        toastMsg('Message not sent — check your connection');
-      });
+        }).catch(function () {
+          if (window.AlixSound) window.AlixSound.play('error');
+          optimistic.retrySend = deliver;
+          refreshTranscript();
+          toastMsg('Message not sent — check your connection');
+        });
+      }
+      deliver();
     }
 
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', function () {
-        if (state.atBottom) scrollToBottom(false);
-      });
+    function handleResize() {
+      if (state.atBottom) scrollToBottom(false);
     }
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', handleResize);
     root.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && !search.classList.contains('on')) history.back();
+      if (event.key === 'Escape' && !search.classList.contains('on')) returnToInbox();
     });
 
     get('/api/auth/session').then(function (session) {
@@ -3428,6 +3483,13 @@
         if (unsubscribeRealtime) { unsubscribeRealtime(); unsubscribeRealtime = null; }
         if (state.ws) { try { state.ws.close(); } catch (e) {} state.ws = null; }
         if (mediaObserver) { try { mediaObserver.disconnect(); } catch (e) {} mediaObserver = null; }
+        clearTimeout(typingDebounce);
+        clearInterval(state.typingKeepAlive);
+        clearTimeout(pinTimer);
+        clearTimeout(composePreviewTimer);
+        document.removeEventListener('click', dismissMenu);
+        if (window.visualViewport) window.visualViewport.removeEventListener('resize', handleResize);
+        if (recStream || recPreviewUrl) cancelRecording();
         window.removeEventListener('online', handleOnline);
         root.remove();
         delete window.AlixChatV2;
@@ -3451,14 +3513,10 @@
   function apply() {
     var id = conversationId();
     if (!id) { teardown(); return; }
-    if (document.getElementById(ROOT_ID)) return;
-    var root = mount(id);
-    get('/api/auth/session').then(function (session) {
-      var user = session && (session.user || session);
-      var meId = user && (user.id || user.userId);
-      if (meId) window.AlixChatMe = meId;
-    });
-    return root;
+    var active = document.getElementById(ROOT_ID);
+    if (active && active.dataset.conversation === id) return;
+    if (active) teardown();
+    return mount(id);
   }
 
   ['pushState', 'replaceState'].forEach(function (method) {

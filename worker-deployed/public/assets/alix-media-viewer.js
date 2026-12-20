@@ -1365,6 +1365,7 @@
   }
   function requestClose(reason) {
     if (!state || state.closing) return;
+    if (reduced()) { closeNow(); return; }
     var s = state;
     s.closing = true;
     clearTimeout(s.tapTimer);

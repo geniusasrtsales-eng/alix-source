@@ -18135,6 +18135,24 @@ reelsRouter.get("/", async (c) => {
     nextCursor: rows.length > limit && last ? encodeCursor(last.createdAt, last.id) : null
   });
 });
+reelsRouter.get("/saved/me", requireAuth, async (c) => {
+  const viewer = currentUser(c);
+  const rows = await db(c).select(columns).from(savedReels)
+    .innerJoin(reels, eq(reels.id, savedReels.reelId))
+    .innerJoin(users, eq(users.id, reels.userId))
+    .innerJoin(userProfiles, eq(userProfiles.userId, users.id))
+    .innerJoin(media, eq(media.id, reels.mediaId))
+    .where(and(
+      eq(savedReels.userId, viewer.id), isNull(reels.deletedAt),
+      eq(media.status, "ready"), eq(users.status, "active"),
+      or(eq(users.id, viewer.id), eq(users.isPrivate, false),
+        sql`EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewer.id} AND f.following_id = ${users.id})`),
+      sql`NOT EXISTS (SELECT 1 FROM blocks b
+        WHERE (b.blocker_id = ${viewer.id} AND b.blocked_id = ${users.id})
+           OR (b.blocked_id = ${viewer.id} AND b.blocker_id = ${users.id}))`
+    )).orderBy(desc(savedReels.createdAt), desc(reels.id)).limit(50);
+  return c.json({ items: await hydrate(c, rows, viewer.id) });
+});
 reelsRouter.get("/history", requireAuth, async (c) => {
   const viewer = currentUser(c);
   const visible = await visibleAuthorIds(c, viewer.id);
@@ -18499,6 +18517,7 @@ conversationsRouter.get("/:id{[0-9A-Z]{26}}/messages", async (c) => {
     body: messages.body,
     senderId: messages.senderId,
     storyId: messages.storyId,
+    clientId: messages.clientId,
     createdAt: messages.createdAt
   }).from(messages).where(and(...conditions)).orderBy(desc(messages.createdAt), desc(messages.id)).limit(limit + 1);
   const page = rows.slice(0, limit);
@@ -18538,6 +18557,7 @@ conversationsRouter.get("/:id{[0-9A-Z]{26}}/messages", async (c) => {
         body: row.body,
         senderId: row.senderId,
         isMine: mine,
+        clientId: mine ? row.clientId : undefined,
         story: row.storyId ? storyMap.get(row.storyId) ?? null : null,
         createdAt: new Date(row.createdAt).toISOString(),
         status: mine ? read ? "read" : delivered ? "delivered" : "sent" : "sent",
@@ -18563,17 +18583,34 @@ conversationsRouter.post("/:id{[0-9A-Z]{26}}/messages", writeLimit4, async (c) =
   }
   const now2 = Date.now();
   const messageId = nextId();
-  await db(c).insert(messages).values({
-    id: messageId,
-    conversationId: id2,
-    senderId: user.id,
-    body: input.body ?? "",
-    storyId: input.storyId ?? null,
-    clientId: input.clientId ?? null,
-    createdAt: now2
-  }).onConflictDoNothing();
-  await db(c).update(conversations).set({ lastMessageAt: now2 }).where(eq(conversations.id, id2));
-  await db(c).update(conversationParticipants).set({ unreadCount: sql`${conversationParticipants.unreadCount} + 1` }).where(and(eq(conversationParticipants.conversationId, id2), ne(conversationParticipants.userId, user.id)));
+  // A retried clientId must not move the conversation or notify peers twice.
+  // Keep the insert and its counters in one D1 transaction.
+  const database = c.env.DB;
+  const [insert] = await database.batch([
+    database.prepare(
+      `INSERT INTO messages (id, conversation_id, sender_id, body, story_id, client_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(conversation_id, client_id) DO NOTHING`
+    ).bind(messageId, id2, user.id, input.body ?? "", input.storyId ?? null, input.clientId ?? null, now2),
+    database.prepare(
+      `UPDATE conversations SET last_message_at = MAX(COALESCE(last_message_at, 0), ?)
+       WHERE id = ? AND EXISTS (SELECT 1 FROM messages WHERE id = ?)`
+    ).bind(now2, id2, messageId),
+    database.prepare(
+      `UPDATE conversation_participants SET unread_count = unread_count + 1
+       WHERE conversation_id = ? AND user_id != ? AND EXISTS (SELECT 1 FROM messages WHERE id = ?)`
+    ).bind(id2, user.id, messageId)
+  ]);
+  if (!insert.meta.changes) {
+    const prior = await database.prepare(
+      `SELECT id, created_at, body, story_id FROM messages
+       WHERE conversation_id = ? AND sender_id = ? AND client_id = ? AND deleted_at IS NULL`
+    ).bind(id2, user.id, input.clientId).first();
+    if (!prior || prior.body !== (input.body ?? "") || prior.story_id !== (input.storyId ?? null)) {
+      throw conflict("Message identifier already used");
+    }
+    return c.json({ id: prior.id, createdAt: new Date(prior.created_at).toISOString() });
+  }
   const peers = await alixConversationPeers(c, id2, user.id);
   await alixPublish(c.env, peers, {
     type: "message",
@@ -19579,9 +19616,8 @@ var PresenceHub = class extends DurableObject2 {
     this.ctx.acceptWebSocket(server);
     this.sockets.add(server);
     const online = this.sockets.size === 1;
-    if (online && this.env && this.env.DB && url.searchParams.get("userId")) {
-      this.markPresence(url.searchParams.get("userId"), true).catch(() => {
-      });
+    if (online && this.env && this.env.DB && who) {
+      this.ctx.waitUntil(this.markPresence(who, true));
     }
     server.send(JSON.stringify({ type: "ready" }));
     return new Response(null, { status: 101, webSocket: client });

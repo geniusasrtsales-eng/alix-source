@@ -46,6 +46,7 @@ html.alix-profile-v2 main {
   padding-top: calc(54px + env(safe-area-inset-top, 0px)) !important;
 }
 html.alix-profile-v2 main > div.pb-6 { padding-bottom: 4px !important; }
+html.alix-profile-v2 main > div.pb-6 > .overflow-x-auto { margin-inline: 0; }
 
 /* Header */
 #${TOP_ID} {

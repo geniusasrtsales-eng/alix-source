@@ -8,15 +8,16 @@ stylesheets into one file, so the browser gets a single script and a single
 stylesheet instead of a chain of late patches.
 
 Input : frontend-deployed/public  (pristine live mirror)
-Output: worker-deployed/public   (deploy tree)
+Output: a new temporary directory for comparison only
 """
 import os
 import re
 import shutil
+import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SRC = os.path.join(ROOT, "frontend-deployed", "public")
-OUT = os.path.join(ROOT, "worker-deployed", "public")
+
 
 # These run before the React module and must stay separate: crash recovery,
 # thumbnails, feed ordering and the full-feed request all need to be in place
@@ -66,7 +67,8 @@ def write(path, text):
 
 
 def main():
-    shutil.rmtree(OUT, ignore_errors=True)
+    OUT = os.path.join(tempfile.mkdtemp(prefix="alix-mirror-"), "public")
+    print("Historical build only:", OUT)
     shutil.copytree(SRC, OUT)
 
     html = read(os.path.join(SRC, "index.html"))
