@@ -1,0 +1,301 @@
+/* ALIX home feed refinement.
+ *
+ * Calmer rhythm, subtle theme-aware hairlines and balanced spacing around the
+ * profile header, written content, engagement controls, comment previews and
+ * the next post. Every colour comes from the active theme tokens, so light,
+ * dark and any future theme palette adapt automatically.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Feed rhythm and post separation                                     */
+/* ------------------------------------------------------------------ */
+
+body.route-home .alix-home-posts {
+  gap: 0 !important;
+}
+
+body.route-home .alix-feed-card {
+  position: relative;
+  margin: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* One dim hairline after each post. It sits after the comment area in the
+   reading order (order 99) so flex ordering never pulls it into the middle. */
+body.route-home .alix-home-posts .alix-feed-card::after {
+  content: "";
+  display: block;
+  order: 99;
+  flex: 0 0 auto;
+  height: 1px;
+  margin: 6px 16px 14px;
+  background: var(--border, rgba(128, 142, 166, 0.24));
+  pointer-events: none;
+}
+body.route-home .alix-home-posts .alix-feed-card:last-child::after {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile header                                                      */
+/* ------------------------------------------------------------------ */
+
+body.route-home .alix-feed-card > header.alix-tp-head {
+  padding: 14px 16px 10px !important;
+  gap: 12px !important;
+  align-items: center;
+}
+
+/* Media cards draw the header over the media itself: keep it compact. */
+body.route-home .alix-feed-card.alix-overlay-card > header.alix-tp-head {
+  padding: 12px 16px 10px !important;
+}
+
+/* One consistent, circular avatar size everywhere in the feed. */
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-avatar img,
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-avatar > div {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 999px !important;
+  object-fit: cover;
+}
+
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-name {
+  gap: 5px !important;
+  font-size: 0.9375rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.005em;
+}
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-name .alix-verified,
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-name .alix-verified svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+/* Handle, time and audience sit in a quiet secondary line. */
+body.route-home .alix-feed-card.alix-text-only > header.alix-tp-head .alix-tp-meta {
+  margin: 3px 0 0 !important;
+  padding: 0 !important;
+  gap: 6px !important;
+  font-size: 0.75rem !important;
+  line-height: 1.35 !important;
+  color: var(--text-muted, #61708c) !important;
+}
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-meta .alix-tp-dot {
+  opacity: 0.55;
+}
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-handle,
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-time,
+body.route-home .alix-feed-card > header.alix-tp-head .alix-tp-audience {
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* Options control: same size and quiet tone in every card. */
+body.route-home .alix-feed-card.alix-text-only > header.alix-tp-head .alix-tp-options {
+  flex: 0 0 auto;
+  align-self: center;
+}
+body.route-home .alix-feed-card.alix-text-only > header.alix-tp-head .alix-tp-more {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 999px !important;
+  color: var(--text-muted, #61708c);
+}
+
+/* Header / written content boundary on text posts. */
+body.route-home .alix-feed-card.alix-text-only > header.alix-tp-head {
+  position: relative;
+}
+body.route-home .alix-feed-card.alix-text-only > header.alix-tp-head::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  background: var(--border, rgba(128, 142, 166, 0.24));
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Written content                                                     */
+/* ------------------------------------------------------------------ */
+
+body.route-home .alix-feed-card .alix-post-caption:not(.alix-text-post-panel) {
+  padding: 10px 16px 12px !important;
+  line-height: 1.55;
+}
+body.route-home .alix-feed-card.alix-text-only .alix-tp-body {
+  padding: 10px 16px 14px !important;
+}
+body.route-home .alix-feed-card .alix-post-caption:not(.alix-text-post-panel) p {
+  font-size: 0.9375rem !important;
+  line-height: 1.55 !important;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+body.route-home .alix-feed-card .alix-post-caption:not(.alix-text-post-panel) > p > a {
+  margin-right: 6px;
+  font-weight: 700;
+  color: var(--text, #101b35);
+}
+body.route-home .alix-feed-card .alix-post-caption:not(.alix-text-post-panel) .alix-see-more {
+  margin: 6px 0 0 !important;
+  padding: 2px 0;
+  font-size: 0.8125rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Engagement controls                                                 */
+/* ------------------------------------------------------------------ */
+
+body.route-home .alix-feed-card .alix-post-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 3px !important;
+  height: 46px;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border-top: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+/* Hairline between the written content and the controls. */
+body.route-home .alix-feed-card .alix-post-actions::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 1px;
+  background: var(--border, rgba(128, 142, 166, 0.24));
+  pointer-events: none;
+}
+
+body.route-home .alix-feed-card .alix-post-actions > * {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px !important;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px !important;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+body.route-home .alix-feed-card .alix-post-actions > * svg {
+  width: 22px !important;
+  height: 22px !important;
+  flex: 0 0 auto;
+}
+body.route-home .alix-feed-card .alix-post-actions > * span {
+  font-size: 0.8125rem !important;
+  font-weight: 600 !important;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+body.route-home .alix-feed-card .alix-post-actions > *:last-child {
+  margin-left: auto !important;
+}
+body.route-home .alix-feed-card .alix-post-actions > *:active {
+  transform: scale(0.94);
+  transition: transform 0.12s ease;
+}
+
+/* ------------------------------------------------------------------ */
+/* Comment previews                                                    */
+/* ------------------------------------------------------------------ */
+
+body.route-home .alix-feed-card .alixx-comments {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 16px 14px !important;
+  background: transparent !important;
+}
+
+/* Hairline between the controls and the comments. */
+body.route-home .alix-feed-card .alixx-comments::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 0;
+  height: 1px;
+  background: var(--border, rgba(128, 142, 166, 0.24));
+  pointer-events: none;
+}
+
+body.route-home .alix-feed-card .alixx-comment {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 0.8125rem !important;
+  line-height: 1.5 !important;
+  color: var(--text-muted, #61708c) !important;
+}
+body.route-home .alix-feed-card .alixx-comment strong {
+  margin-right: 6px !important;
+  font-weight: 700;
+  color: var(--text, #101b35);
+}
+body.route-home .alix-feed-card .alixx-comments-more {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 2px 0 !important;
+  font-size: 0.78125rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.002em;
+  color: var(--text-muted, #61708c) !important;
+  transition: color 0.15s ease;
+}
+body.route-home .alix-feed-card .alixx-comments-more:hover {
+  color: var(--text, #101b35) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Media controls balance (Watch reel / sound)                         */
+/* ------------------------------------------------------------------ */
+
+body.route-home .alix-feed-card .alixx-watch-reel,
+body.route-home .alix-feed-card .alixx-watch-reel.is-inline {
+  left: 14px !important;
+  bottom: 14px !important;
+  padding: 8px 13px !important;
+  font-size: 0.6875rem !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em;
+}
+body.route-home .alix-feed-card .alix-feed-media button.absolute.bottom-3.right-3 {
+  right: 14px !important;
+  bottom: 14px !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile reading order: media, caption, controls, comments            */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  body.route-home .alix-feed-card > div:first-child { order: 0; }
+  body.route-home .alix-feed-card > header,
+  body.route-home .alix-feed-card > header.alix-tp-head { order: 1; }
+  body.route-home .alix-feed-card > .alix-feed-media,
+  body.route-home .alix-feed-card > a.alix-feed-reel-media { order: 2; }
+  body.route-home .alix-feed-card > .alix-post-caption { order: 3; }
+  body.route-home .alix-feed-card > .alix-tp-actions.alix-post-actions { order: 4; }
+  body.route-home .alix-feed-card > .alixx-comments { order: 5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.route-home .alix-feed-card .alix-post-actions > *:active,
+  body.route-home .alix-feed-card .alixx-comments-more {
+    transition: none;
+  }
+}

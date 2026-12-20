@@ -1,0 +1,4 @@
+#Sat Dec 19 14:26:49 UTC 2026
+base.0=/home/geniusasrtsales/alix-source/android/app/build/intermediates/dex/release/mergeDexRelease/classes.dex
+path.0=classes.dex
+renamed.0=classes.dex

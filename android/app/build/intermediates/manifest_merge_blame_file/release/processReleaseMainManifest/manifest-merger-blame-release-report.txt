@@ -1,0 +1,429 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.alix.app"
+4    android:versionCode="19"
+5    android:versionName="1.1.17" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="24"
+9        android:targetSdkVersion="34" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:7:5-67
+11-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:7:22-64
+12    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+12-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:8:5-79
+12-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:8:22-76
+13    <!-- Optional: find friends from phone contacts after explicit permission. -->
+14    <uses-permission android:name="android.permission.READ_CONTACTS" />
+14-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:10:5-72
+14-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:10:22-69
+15    <!-- Voice and video calls (Cloudflare Realtime). -->
+16    <uses-permission android:name="android.permission.CAMERA" />
+16-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:12:5-65
+16-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:12:22-62
+17    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+17-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:13:5-71
+17-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:13:22-68
+18    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+18-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:14:5-80
+18-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:14:22-77
+19    <!-- Ring for incoming calls while ALIX is in the background. -->
+20    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+20-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:16:5-77
+20-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:16:22-74
+21    <uses-permission android:name="android.permission.VIBRATE" />
+21-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:17:5-66
+21-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:17:22-63
+22    <uses-permission android:name="android.permission.WAKE_LOCK" />
+22-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:18:5-68
+22-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:18:22-65
+23    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+23-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:19:5-77
+23-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:19:22-74
+24    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+24-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:20:5-87
+24-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:20:22-84
+25    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+25-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:21:5-81
+25-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:21:22-78
+26
+27    <uses-feature
+27-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:23:5-85
+28        android:name="android.hardware.camera"
+28-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:23:19-57
+29        android:required="false" />
+29-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:23:58-82
+30    <uses-feature
+30-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:24:5-89
+31        android:name="android.hardware.microphone"
+31-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:24:19-61
+32        android:required="false" />
+32-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:24:62-86
+33
+34    <uses-permission
+34-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:25:5-27:38
+35        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+35-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:26:9-65
+36        android:maxSdkVersion="28" />
+36-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:27:9-35
+37    <!-- Required by older versions of Google Play services to create IID tokens -->
+38    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
+38-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:26:5-82
+38-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:26:22-79
+39
+40    <permission
+40-->[androidx.core:core:1.13.1] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/b880b986fd0679bcdf30cb1b3be6a5fc/transformed/core-1.13.1/AndroidManifest.xml:22:5-24:47
+41        android:name="com.alix.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+41-->[androidx.core:core:1.13.1] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/b880b986fd0679bcdf30cb1b3be6a5fc/transformed/core-1.13.1/AndroidManifest.xml:23:9-81
+42        android:protectionLevel="signature" />
+42-->[androidx.core:core:1.13.1] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/b880b986fd0679bcdf30cb1b3be6a5fc/transformed/core-1.13.1/AndroidManifest.xml:24:9-44
+43
+44    <uses-permission android:name="com.alix.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+44-->[androidx.core:core:1.13.1] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/b880b986fd0679bcdf30cb1b3be6a5fc/transformed/core-1.13.1/AndroidManifest.xml:26:5-97
+44-->[androidx.core:core:1.13.1] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/b880b986fd0679bcdf30cb1b3be6a5fc/transformed/core-1.13.1/AndroidManifest.xml:26:22-94
+45
+46    <application
+46-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:29:5-104:19
+47        android:allowBackup="true"
+47-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:30:9-35
+48        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+48-->[androidx.core:core:1.13.1] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/b880b986fd0679bcdf30cb1b3be6a5fc/transformed/core-1.13.1/AndroidManifest.xml:28:18-86
+49        android:extractNativeLibs="false"
+50        android:hardwareAccelerated="true"
+50-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:31:9-43
+51        android:icon="@mipmap/ic_launcher"
+51-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:33:9-43
+52        android:label="@string/app_name"
+52-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:35:9-41
+53        android:largeHeap="true"
+53-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:32:9-33
+54        android:roundIcon="@mipmap/ic_launcher_round"
+54-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:34:9-54
+55        android:supportsRtl="true"
+55-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:36:9-35
+56        android:theme="@style/AppTheme"
+56-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:37:9-40
+57        android:usesCleartextTraffic="false" >
+57-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:38:9-45
+58        <activity
+58-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:40:9-63:20
+59            android:name="com.alix.app.MainActivity"
+59-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:41:13-41
+60            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale"
+60-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:46:13-131
+61            android:exported="true"
+61-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:42:13-36
+62            android:launchMode="singleTask"
+62-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:43:13-44
+63            android:resizeableActivity="true"
+63-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:45:13-46
+64            android:supportsPictureInPicture="true"
+64-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:44:13-52
+65            android:theme="@style/AppTheme"
+65-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:48:13-44
+66            android:windowSoftInputMode="adjustResize" >
+66-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:47:13-55
+67            <intent-filter>
+67-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:50:13-53:29
+68                <action android:name="android.intent.action.MAIN" />
+68-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:51:17-69
+68-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:51:25-66
+69
+70                <category android:name="android.intent.category.LAUNCHER" />
+70-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:52:17-77
+70-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:52:27-74
+71            </intent-filter>
+72            <intent-filter>
+72-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:55:13-62:29
+73                <action android:name="android.intent.action.VIEW" />
+73-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:56:17-69
+73-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:56:25-66
+74
+75                <category android:name="android.intent.category.DEFAULT" />
+75-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:57:17-76
+75-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:57:27-73
+76                <category android:name="android.intent.category.BROWSABLE" />
+76-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:58:17-78
+76-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:58:27-75
+77
+78                <data
+78-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:59:17-61:68
+79                    android:host="alix.alphaandomegacollege.org"
+79-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:61:21-65
+80                    android:scheme="https" />
+80-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:60:21-43
+81            </intent-filter>
+82        </activity>
+83
+84        <provider
+84-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:65:9-69:50
+85            android:name="com.alix.app.FileShareProvider"
+85-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:66:13-46
+86            android:authorities="com.alix.app.files"
+86-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:67:13-53
+87            android:exported="false"
+87-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:68:13-37
+88            android:grantUriPermissions="true" />
+88-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:69:13-47
+89
+90        <!-- Native incoming call UI (CallStyle notification surface). -->
+91        <activity
+91-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:72:9-79:47
+92            android:name="com.alix.app.IncomingCallActivity"
+92-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:73:13-49
+93            android:excludeFromRecents="true"
+93-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:76:13-46
+94            android:exported="false"
+94-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:74:13-37
+95            android:launchMode="singleTop"
+95-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:75:13-43
+96            android:showWhenLocked="true"
+96-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:77:13-42
+97            android:theme="@style/AppTheme"
+97-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:79:13-44
+98            android:turnScreenOn="true" />
+98-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:78:13-40
+99
+100        <!-- Receives notification action broadcasts from the foreground service. -->
+101        <receiver
+101-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:82:9-88:20
+102            android:name="com.alix.app.NotificationActionReceiver"
+102-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:83:13-55
+103            android:exported="false" >
+103-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:84:13-37
+104            <intent-filter>
+104-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:85:13-87:29
+105                <action android:name="com.alix.app.ACTION_NOTIFICATION" />
+105-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:86:17-75
+105-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:86:25-72
+106            </intent-filter>
+107        </receiver>
+108
+109        <!-- Receives Firebase Cloud Messaging pushes (background/closed app). -->
+110        <service
+110-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:91:9-97:19
+111            android:name="com.alix.app.AlixMessagingService"
+111-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:92:13-49
+112            android:exported="false" >
+112-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:93:13-37
+113            <intent-filter>
+113-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:94:13-96:29
+114                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+114-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:95:17-78
+114-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:95:25-75
+115            </intent-filter>
+116        </service>
+117
+118        <!-- Keeps the call line open so incoming calls ring with the app closed. -->
+119        <service
+119-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:100:9-103:56
+120            android:name="com.alix.app.CallService"
+120-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:101:13-40
+121            android:exported="false"
+121-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:102:13-37
+122            android:foregroundServiceType="dataSync" />
+122-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:103:13-53
+123
+124        <receiver
+124-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:29:9-40:20
+125            android:name="com.google.firebase.iid.FirebaseInstanceIdReceiver"
+125-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:30:13-78
+126            android:exported="true"
+126-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:31:13-36
+127            android:permission="com.google.android.c2dm.permission.SEND" >
+127-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:32:13-73
+128            <intent-filter>
+128-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:33:13-35:29
+129                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+129-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:34:17-81
+129-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:34:25-78
+130            </intent-filter>
+131
+132            <meta-data
+132-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:37:13-39:40
+133                android:name="com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED"
+133-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:38:17-92
+134                android:value="true" />
+134-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:39:17-37
+135        </receiver>
+136        <!--
+137             FirebaseMessagingService performs security checks at runtime,
+138             but set to not exported to explicitly avoid allowing another app to call it.
+139        -->
+140        <service
+140-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:46:9-53:19
+141            android:name="com.google.firebase.messaging.FirebaseMessagingService"
+141-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:47:13-82
+142            android:directBootAware="true"
+142-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:48:13-43
+143            android:exported="false" >
+143-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:49:13-37
+144            <intent-filter android:priority="-500" >
+144-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:94:13-96:29
+145                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+145-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:95:17-78
+145-->/home/geniusasrtsales/alix-source/android/AndroidManifest.xml:95:25-75
+146            </intent-filter>
+147        </service>
+148        <service
+148-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:54:9-63:19
+149            android:name="com.google.firebase.components.ComponentDiscoveryService"
+149-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:55:13-84
+150            android:directBootAware="true"
+150-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:32:13-43
+151            android:exported="false" >
+151-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:56:13-37
+152            <meta-data
+152-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:57:13-59:85
+153                android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar"
+153-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:58:17-122
+154                android:value="com.google.firebase.components.ComponentRegistrar" />
+154-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:59:17-82
+155            <meta-data
+155-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:60:13-62:85
+156                android:name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar"
+156-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:61:17-119
+157                android:value="com.google.firebase.components.ComponentRegistrar" />
+157-->[com.google.firebase:firebase-messaging:26.0.2] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/e50b062310924c826de5fc9e2599806c/transformed/firebase-messaging-26.0.2/AndroidManifest.xml:62:17-82
+158            <meta-data
+158-->[com.google.firebase:firebase-installations:20.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/f67e576c8471772157b8eb803f0a8468/transformed/firebase-installations-20.0.0/AndroidManifest.xml:15:13-17:85
+159                android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar"
+159-->[com.google.firebase:firebase-installations:20.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/f67e576c8471772157b8eb803f0a8468/transformed/firebase-installations-20.0.0/AndroidManifest.xml:16:17-130
+160                android:value="com.google.firebase.components.ComponentRegistrar" />
+160-->[com.google.firebase:firebase-installations:20.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/f67e576c8471772157b8eb803f0a8468/transformed/firebase-installations-20.0.0/AndroidManifest.xml:17:17-82
+161            <meta-data
+161-->[com.google.firebase:firebase-installations:20.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/f67e576c8471772157b8eb803f0a8468/transformed/firebase-installations-20.0.0/AndroidManifest.xml:18:13-20:85
+162                android:name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar"
+162-->[com.google.firebase:firebase-installations:20.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/f67e576c8471772157b8eb803f0a8468/transformed/firebase-installations-20.0.0/AndroidManifest.xml:19:17-127
+163                android:value="com.google.firebase.components.ComponentRegistrar" />
+163-->[com.google.firebase:firebase-installations:20.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/f67e576c8471772157b8eb803f0a8468/transformed/firebase-installations-20.0.0/AndroidManifest.xml:20:17-82
+164            <meta-data
+164-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:35:13-37:85
+165                android:name="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar"
+165-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:36:17-109
+166                android:value="com.google.firebase.components.ComponentRegistrar" />
+166-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:37:17-82
+167            <meta-data
+167-->[com.google.firebase:firebase-datatransport:21.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/6da621349b1facee1f20b266f7fb0fed/transformed/firebase-datatransport-21.0.0/AndroidManifest.xml:25:13-27:85
+168                android:name="com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar"
+168-->[com.google.firebase:firebase-datatransport:21.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/6da621349b1facee1f20b266f7fb0fed/transformed/firebase-datatransport-21.0.0/AndroidManifest.xml:26:17-115
+169                android:value="com.google.firebase.components.ComponentRegistrar" />
+169-->[com.google.firebase:firebase-datatransport:21.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/6da621349b1facee1f20b266f7fb0fed/transformed/firebase-datatransport-21.0.0/AndroidManifest.xml:27:17-82
+170        </service>
+171
+172        <activity
+172-->[com.google.android.gms:play-services-base:18.9.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/2b4e1b3df69ca9903870db1ed968e29c/transformed/play-services-base-18.9.0/AndroidManifest.xml:20:9-22:45
+173            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+173-->[com.google.android.gms:play-services-base:18.9.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/2b4e1b3df69ca9903870db1ed968e29c/transformed/play-services-base-18.9.0/AndroidManifest.xml:20:19-85
+174            android:exported="false"
+174-->[com.google.android.gms:play-services-base:18.9.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/2b4e1b3df69ca9903870db1ed968e29c/transformed/play-services-base-18.9.0/AndroidManifest.xml:22:19-43
+175            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+175-->[com.google.android.gms:play-services-base:18.9.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/2b4e1b3df69ca9903870db1ed968e29c/transformed/play-services-base-18.9.0/AndroidManifest.xml:21:19-78
+176
+177        <provider
+177-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:23:9-28:39
+178            android:name="com.google.firebase.provider.FirebaseInitProvider"
+178-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:24:13-77
+179            android:authorities="com.alix.app.firebaseinitprovider"
+179-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:25:13-72
+180            android:directBootAware="true"
+180-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:26:13-43
+181            android:exported="false"
+181-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:27:13-37
+182            android:initOrder="100" />
+182-->[com.google.firebase:firebase-common:23.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c977698a878db2c648bc0524198a796e/transformed/firebase-common-23.0.0/AndroidManifest.xml:28:13-36
+183
+184        <meta-data
+184-->[com.google.android.gms:play-services-basement:18.9.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/547179bbe4247655cd0ca6038baa5668/transformed/play-services-basement-18.9.0/AndroidManifest.xml:21:9-23:69
+185            android:name="com.google.android.gms.version"
+185-->[com.google.android.gms:play-services-basement:18.9.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/547179bbe4247655cd0ca6038baa5668/transformed/play-services-basement-18.9.0/AndroidManifest.xml:22:13-58
+186            android:value="@integer/google_play_services_version" />
+186-->[com.google.android.gms:play-services-basement:18.9.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/547179bbe4247655cd0ca6038baa5668/transformed/play-services-basement-18.9.0/AndroidManifest.xml:23:13-66
+187
+188        <service
+188-->[com.google.android.datatransport:transport-backend-cct:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c1e5d0af9b2ff68e52e58894253f74e6/transformed/transport-backend-cct-5.0.0/AndroidManifest.xml:26:9-32:19
+189            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+189-->[com.google.android.datatransport:transport-backend-cct:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c1e5d0af9b2ff68e52e58894253f74e6/transformed/transport-backend-cct-5.0.0/AndroidManifest.xml:27:13-103
+190            android:exported="false" >
+190-->[com.google.android.datatransport:transport-backend-cct:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c1e5d0af9b2ff68e52e58894253f74e6/transformed/transport-backend-cct-5.0.0/AndroidManifest.xml:28:13-37
+191            <meta-data
+191-->[com.google.android.datatransport:transport-backend-cct:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c1e5d0af9b2ff68e52e58894253f74e6/transformed/transport-backend-cct-5.0.0/AndroidManifest.xml:29:13-31:39
+192                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+192-->[com.google.android.datatransport:transport-backend-cct:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c1e5d0af9b2ff68e52e58894253f74e6/transformed/transport-backend-cct-5.0.0/AndroidManifest.xml:30:17-94
+193                android:value="cct" />
+193-->[com.google.android.datatransport:transport-backend-cct:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/c1e5d0af9b2ff68e52e58894253f74e6/transformed/transport-backend-cct-5.0.0/AndroidManifest.xml:31:17-36
+194        </service>
+195        <service
+195-->[com.google.android.datatransport:transport-runtime:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/8efa986023148ad0ed2ede865f10567f/transformed/transport-runtime-5.0.0/AndroidManifest.xml:24:9-28:19
+196            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+196-->[com.google.android.datatransport:transport-runtime:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/8efa986023148ad0ed2ede865f10567f/transformed/transport-runtime-5.0.0/AndroidManifest.xml:25:13-117
+197            android:exported="false"
+197-->[com.google.android.datatransport:transport-runtime:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/8efa986023148ad0ed2ede865f10567f/transformed/transport-runtime-5.0.0/AndroidManifest.xml:26:13-37
+198            android:permission="android.permission.BIND_JOB_SERVICE" >
+198-->[com.google.android.datatransport:transport-runtime:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/8efa986023148ad0ed2ede865f10567f/transformed/transport-runtime-5.0.0/AndroidManifest.xml:27:13-69
+199        </service>
+200
+201        <receiver
+201-->[com.google.android.datatransport:transport-runtime:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/8efa986023148ad0ed2ede865f10567f/transformed/transport-runtime-5.0.0/AndroidManifest.xml:30:9-32:40
+202            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+202-->[com.google.android.datatransport:transport-runtime:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/8efa986023148ad0ed2ede865f10567f/transformed/transport-runtime-5.0.0/AndroidManifest.xml:31:13-132
+203            android:exported="false" />
+203-->[com.google.android.datatransport:transport-runtime:5.0.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/8efa986023148ad0ed2ede865f10567f/transformed/transport-runtime-5.0.0/AndroidManifest.xml:32:13-37
+204
+205        <provider
+205-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:24:9-32:20
+206            android:name="androidx.startup.InitializationProvider"
+206-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:25:13-67
+207            android:authorities="com.alix.app.androidx-startup"
+207-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:26:13-68
+208            android:exported="false" >
+208-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:27:13-37
+209            <meta-data
+209-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
+210                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+210-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
+211                android:value="androidx.startup" />
+211-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
+212        </provider>
+213
+214        <receiver
+214-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
+215            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+215-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
+216            android:directBootAware="false"
+216-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
+217            android:enabled="true"
+217-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
+218            android:exported="true"
+218-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
+219            android:permission="android.permission.DUMP" >
+219-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
+220            <intent-filter>
+220-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
+221                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+221-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
+221-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
+222            </intent-filter>
+223            <intent-filter>
+223-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
+224                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+224-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
+224-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
+225            </intent-filter>
+226            <intent-filter>
+226-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
+227                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+227-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
+227-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
+228            </intent-filter>
+229            <intent-filter>
+229-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
+230                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+230-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
+230-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/geniusasrtsales/.gradle/caches/9.9.2/transforms/d6b674e71f1c60043b2513a418e0fe35/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
+231            </intent-filter>
+232        </receiver>
+233    </application>
+234
+235</manifest>

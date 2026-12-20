@@ -1,0 +1,5296 @@
+/* ---- baked ALIX layer styles (loaded before first paint) ---- */
+
+/* /assets/alix-features.css */
+/* ALIX feature surfaces. Uses the app's own theme tokens so light/dark just work. */
+
+.ax-page {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 18px 16px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ax-page--wide { max-width: 1000px; }
+
+.ax-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+.ax-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  margin: 0;
+}
+.ax-title--sm { font-size: 0.9375rem; }
+.ax-sub { color: var(--text-muted); font-size: 0.8125rem; margin: 0; }
+.ax-spacer { flex: 1 1 auto; }
+
+.ax-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+}
+.ax-card--pad { padding: 16px; }
+.ax-card--flat { background: var(--surface-2); border-color: transparent; }
+
+.ax-stack { display: flex; flex-direction: column; gap: 10px; }
+.ax-row { display: flex; align-items: center; gap: 10px; }
+.ax-wrap-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ax-grow { flex: 1 1 auto; min-width: 0; }
+.ax-mono-num { font-variant-numeric: tabular-nums; }
+
+.ax-muted { color: var(--text-muted); }
+.ax-subtle { color: var(--text-subtle); }
+.ax-small { font-size: 0.75rem; }
+.ax-body { font-size: 0.875rem; }
+.ax-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* buttons ---------------------------------------------------------- */
+.ax-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+.ax-btn:hover { background: var(--surface-3); }
+.ax-btn:disabled { opacity: 0.5; cursor: default; }
+.ax-btn--primary { background: var(--accent); color: var(--accent-contrast); }
+.ax-btn--primary:hover { background: var(--accent-strong); }
+.ax-btn--ghost { background: transparent; border-color: var(--border); }
+.ax-btn--ghost:hover { background: var(--surface-2); }
+.ax-btn--danger { background: transparent; color: var(--danger); border-color: color-mix(in oklab, var(--danger) 35%, transparent); }
+.ax-btn--danger:hover { background: color-mix(in oklab, var(--danger) 12%, transparent); }
+.ax-btn--sm { height: 30px; padding: 0 10px; font-size: 0.75rem; border-radius: 8px; }
+.ax-btn--block { width: 100%; }
+
+.ax-iconbtn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.ax-iconbtn:hover { background: var(--surface-2); }
+
+.ax-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  border: 1px solid var(--accent-soft-border);
+  white-space: nowrap;
+}
+.ax-chip--plain { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+
+/* inputs ----------------------------------------------------------- */
+.ax-input, .ax-textarea, .ax-select {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 0.875rem;
+  padding: 9px 12px;
+  outline: none;
+  font-family: inherit;
+}
+.ax-input:focus, .ax-textarea:focus, .ax-select:focus {
+  border-color: var(--accent-soft-border);
+  background: var(--surface);
+}
+.ax-textarea { resize: vertical; min-height: 72px; line-height: 1.45; }
+.ax-field { display: flex; flex-direction: column; gap: 6px; }
+.ax-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+.ax-hint { font-size: 0.6875rem; color: var(--text-subtle); }
+.ax-error { color: var(--danger); font-size: 0.75rem; }
+
+/* tabs ------------------------------------------------------------- */
+.ax-tabs {
+  display: flex;
+  gap: 2px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.ax-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+}
+.ax-tab:hover { color: var(--text); }
+.ax-tab.is-on { color: var(--text); border-bottom-color: var(--text); }
+
+/* lists ------------------------------------------------------------ */
+.ax-list { display: flex; flex-direction: column; }
+.ax-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.ax-item:last-child { border-bottom: none; }
+.ax-itemlink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ax-avatar {
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface-3);
+}
+.ax-circle-avatar {
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface-3);
+}
+
+/* grids ------------------------------------------------------------ */
+.ax-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+.ax-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ax-cell {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 2px;
+}
+.ax-cell img, .ax-cell video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ax-cell-badge {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.ax-cell-meta {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 18px 8px 6px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.6));
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* sheet ------------------------------------------------------------ */
+.ax-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(6, 12, 24, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: ax-fade 0.16s ease-out;
+}
+@media (min-width: 640px) {
+  .ax-backdrop { align-items: center; }
+}
+.ax-sheet {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--elevated);
+  border-radius: 18px 18px 0 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 -20px 60px -20px rgba(4, 10, 22, 0.5);
+  animation: ax-rise 0.2s ease-out;
+}
+@media (min-width: 640px) {
+  .ax-sheet { border-radius: 18px; max-height: 84vh; }
+}
+.ax-sheet-head { display: flex; align-items: center; gap: 8px; }
+.ax-sheet-title { font-size: 1rem; font-weight: 700; margin: 0; color: var(--text); }
+.ax-sheet-body { display: flex; flex-direction: column; gap: 12px; }
+
+@keyframes ax-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ax-rise { from { transform: translateY(14px) } to { transform: translateY(0) } }
+
+/* empty / loading --------------------------------------------------- */
+.ax-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 44px 20px;
+  color: var(--text-muted);
+}
+.ax-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  margin-bottom: 2px;
+}
+.ax-empty-title { font-size: 0.9375rem; font-weight: 600; color: var(--text); }
+.ax-empty-text { font-size: 0.8125rem; max-width: 34ch; }
+
+.ax-skel {
+  background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2));
+  background-size: 200% 100%;
+  animation: ax-shimmer 1.2s linear infinite;
+  border-radius: 10px;
+}
+@keyframes ax-shimmer { from { background-position: 0 0 } to { background-position: -200% 0 } }
+
+.ax-spin { animation: ax-rotate 0.9s linear infinite; }
+@keyframes ax-rotate { to { transform: rotate(360deg) } }
+
+/* toggle ------------------------------------------------------------ */
+.ax-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  border: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+.ax-switch[aria-checked="true"] { background: var(--accent); }
+.ax-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  transition: transform 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.ax-switch[aria-checked="true"]::after { transform: translateX(18px); }
+
+/* notes ------------------------------------------------------------- */
+.ax-notes-strip {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 10px 2px 12px;
+  align-items: flex-end;
+  scrollbar-width: none;
+}
+.ax-notes-strip::-webkit-scrollbar { display: none; }
+.ax-note {
+  width: 74px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--text);
+}
+.ax-note-bubble {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+}
+.ax-note-text {
+  box-sizing: border-box;
+  width: 74px;
+  flex: none;
+  margin-bottom: 2px;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.625rem;
+  line-height: 1.25;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  box-shadow: 0 6px 18px -12px rgba(6, 12, 24, 0.6);
+}
+.ax-note-ring {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: conic-gradient(from 200deg, var(--mint), var(--electric), var(--emerald), var(--mint));
+}
+.ax-note-ring img { width: 56px; height: 56px; border-radius: 999px; display: block; object-fit: cover; border: 2px solid var(--bg); }
+.ax-note-name { font-size: 0.625rem; color: var(--text-muted); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* profile ----------------------------------------------------------- */
+.ax-profile-note { font-size: 0.8125rem; color: var(--text); line-height: 1.5; }
+.ax-linkrow { display: inline-flex; align-items: center; gap: 5px; color: var(--link); font-size: 0.8125rem; text-decoration: none; }
+.ax-linkrow:hover { text-decoration: underline; }
+.ax-accent-strip {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ax-accent, var(--accent)), transparent);
+}
+.ax-preview-card {
+  border-radius: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.ax-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.ax-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.ax-swatch.is-on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+
+/* chat -------------------------------------------------------------- */
+.ax-chat-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ax-chat-video {
+  width: 100%;
+  max-width: 260px;
+  border-radius: 12px;
+  display: block;
+  background: #000;
+}
+.ax-upload-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.ax-upload-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+.ax-theme-swatch {
+  height: 64px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  padding: 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.ax-theme-swatch.is-on { border-color: var(--accent); }
+
+.alix-chat { transition: background 0.2s ease; }
+.alix-chat[data-ax-theme="midnight"] { background: linear-gradient(180deg, #101b35, #0a1122); }
+.alix-chat[data-ax-theme="midnight"] .ax-chat-date { color: #9aa8c4; }
+.alix-chat[data-ax-theme="mint"] { background: linear-gradient(180deg, #eafaf3, #dff6ec); }
+.dark .alix-chat[data-ax-theme="mint"] { background: linear-gradient(180deg, #0f2a22, #0a1c17); }
+.alix-chat[data-ax-theme="sunset"] { background: linear-gradient(180deg, #fff1e6, #ffe6ef); }
+.dark .alix-chat[data-ax-theme="sunset"] { background: linear-gradient(180deg, #2a1620, #1e1018); }
+.alix-chat[data-ax-theme="mono"] { background: var(--surface-2); }
+.alix-chat[data-ax-bg="dots"] {
+  background-image: radial-gradient(color-mix(in oklab, var(--text) 12%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* wrapped ----------------------------------------------------------- */
+.ax-wrapped {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #0b1224;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ax-wrapped-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 6px;
+}
+.ax-wrapped-bars { display: flex; gap: 4px; padding: 0 16px; }
+.ax-wrapped-bars span {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+.ax-wrapped-bars span i { display: block; height: 100%; width: 0; background: #48e0b0; }
+.ax-wrapped-bars span.is-done i { width: 100%; }
+.ax-wrapped-bars span.is-on i { animation: ax-progress 6s linear forwards; }
+@keyframes ax-progress { from { width: 0 } to { width: 100% } }
+.ax-wrapped-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 22px 8px;
+  text-align: center;
+}
+.ax-wrapped-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: ax-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: 100%;
+  max-width: 420px;
+}
+@keyframes ax-pop { from { opacity: 0; transform: scale(0.94) translateY(10px) } to { opacity: 1; transform: none } }
+.ax-wrapped-kicker {
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8fb0ff;
+  font-weight: 700;
+}
+.ax-wrapped-number {
+  font-size: clamp(3rem, 18vw, 5.5rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  background: linear-gradient(160deg, #ffffff, #48e0b0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ax-wrapped-label { font-size: 1rem; color: #dbe3f5; font-weight: 600; }
+.ax-wrapped-note { font-size: 0.8125rem; color: #8d9ab7; }
+.ax-wrapped-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
+}
+.ax-wrapped-cta {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.ax-wrapped-cta--primary { background: #48e0b0; color: #04231a; border-color: transparent; }
+.ax-wrapped-highlight { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.ax-wrapped-highlight img { width: 108px; height: 108px; border-radius: 14px; object-fit: cover; }
+.ax-wrapped-friends { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.ax-wrapped-friend { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.75rem; color: #dbe3f5; }
+.ax-wrapped-friend img { width: 48px; height: 48px; border-radius: 999px; object-fit: cover; }
+
+/* memories ---------------------------------------------------------- */
+.ax-memories-group { display: flex; flex-direction: column; gap: 8px; }
+.ax-memories-day {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+.ax-year-tag {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+/* misc -------------------------------------------------------------- */
+.ax-divider { height: 1px; background: var(--border); margin: 2px 0; }
+.ax-badge-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.625rem;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+.ax-scroll-x { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.ax-scroll-x::-webkit-scrollbar { display: none; }
+
+@media (max-width: 767px) {
+  .ax-page { padding: 14px 14px 24px; }
+}
+
+/* ---------------------------------------------------------------- */
+/* Reels player, reel cards in the feed and video grid thumbnails.  */
+/* ---------------------------------------------------------------- */
+
+.alix-reel {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+.alix-reel-stage {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.alix-reel-video-box {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, #1b2b4d 0%, #0b1120 60%, #000 100%);
+}
+.alix-reel-video-box > video {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+@media (min-width: 768px) {
+  .alix-reel-stage { padding: 14px 0; }
+  .alix-reel-video-box {
+    height: min(100%, 92dvh);
+    max-width: min(100%, 520px);
+    border-radius: 20px;
+  }
+}
+.alix-reel-unavailable {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 32px 28px calc(3.5rem + env(safe-area-inset-bottom) + 9rem);
+  text-align: center;
+  background: linear-gradient(160deg, #16274a 0%, #0b1120 62%);
+}
+.alix-reel-unavailable-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.alix-reel-unavailable strong { font-size: 0.9375rem; }
+.alix-reel-unavailable p {
+  margin: 0;
+  max-width: 260px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.7);
+}
+.alix-reel-meta {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 56px 16px calc(3.5rem + env(safe-area-inset-bottom) + 7.75rem);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.35) 55%, transparent);
+}
+@media (min-width: 768px) {
+  .alix-reel-meta { padding-bottom: 5.75rem; }
+}
+.alix-reel-rail {
+  position: absolute;
+  right: 12px;
+  bottom: calc(3.5rem + env(safe-area-inset-bottom) + 8.75rem);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: #fff;
+}
+@media (min-width: 768px) {
+  .alix-reel-rail { bottom: 9rem; }
+}
+.alix-reel-controls {
+  position: fixed;
+  z-index: 45;
+  left: 8px;
+  right: 8px;
+  bottom: calc(3.5rem + env(safe-area-inset-bottom) + 8px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(10, 16, 30, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #fff;
+}
+@media (min-width: 768px) {
+  .alix-reel-controls {
+    left: 50%;
+    right: auto;
+    bottom: 14px;
+    width: min(560px, calc(100% - 32px));
+    transform: translateX(-50%);
+  }
+}
+.alix-reel-ctrl {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  height: 34px;
+  width: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  transition: background 0.15s ease;
+}
+.alix-reel-ctrl:hover { background: rgba(255, 255, 255, 0.22); }
+.alix-reel-ctrl:disabled { opacity: 0.35; }
+.alix-reel-ctrl-main { background: #fff; color: #101b35; }
+.alix-reel-ctrl-main:hover { background: #e9eef8; }
+.alix-reel-time {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+}
+.alix-reel-range {
+  flex: 1 1 auto;
+  min-width: 36px;
+  height: 22px;
+  accent-color: #48e0b0;
+}
+.alix-reel-count {
+  flex: 0 0 auto;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Feed media frames */
+.alix-feed-media {
+  position: relative;
+  overflow: hidden;
+  background: #0b1120;
+}
+@media (min-width: 768px) {
+  .alix-feed-media {
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card, 0 1px 3px rgba(16, 27, 53, 0.08));
+  }
+}
+.alix-feed-media-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(135deg, #101b35, #1c3559 55%, #16c784);
+}
+.alix-feed-media-fallback strong { font-size: 0.9375rem; }
+
+/* Profile / history video tiles */
+.alix-tile-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.9);
+  background: linear-gradient(135deg, #101b35, #1d3a5f 60%, #16c784);
+}
+.alix-tile-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent 55%);
+}
+.alix-tile-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.alix-reel-back { display: none; }
+@media (min-width: 768px) {
+  .alix-reel-back { display: none; }
+  .alix-reel-rail { right: max(12px, calc(50% - 330px)); }
+}
+@media (max-width: 767px) {
+  .alix-reel-back { display: grid; }
+}
+.alix-feed-reel-video {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 70vh;
+  object-fit: cover;
+  background: #0b1120;
+}
+
+/* Shared video thumbnails (ALIX video thumbnail component) */
+.alix-thumb {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #101b35, #16274a);
+  isolation: isolate;
+}
+.alix-thumb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.alix-thumb-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, rgba(72, 224, 176, 0.05) 8%, rgba(72, 224, 176, 0.12) 18%, rgba(72, 224, 176, 0.05) 33%);
+  background-size: 220% 100%;
+  animation: alix-thumb-sheen 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes alix-thumb-sheen {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+.alix-thumb-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.78);
+  background: linear-gradient(135deg, #101b35, #1d3a5f 60%, #16c784);
+}
+.alix-thumb-empty svg { opacity: 0.85; }
+.alix-thumb-badge {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 7px;
+  background: rgba(8, 14, 27, 0.62);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.alix-thumb-badge svg { width: 9px; height: 9px; }
+.alix-thumb-count {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 7px;
+  background: rgba(8, 14, 27, 0.62);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+.alix-media-flag {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 4;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(8, 14, 27, 0.6);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.alix-media-flag svg { width: 11px; height: 11px; }
+.alix-feed-media .alix-thumb-fill { position: absolute; inset: 0; }
+
+/* Reels creator follow + hashtags */
+.alix-reel-follow {
+  margin-left: 2px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.alix-reel-follow:active { transform: scale(0.97); }
+.alix-reel-follow.is-following {
+  border-color: rgba(72, 224, 176, 0.55);
+  background: rgba(22, 199, 132, 0.18);
+  color: #d9fff2;
+}
+.alix-reel-tag {
+  color: #48e0b0;
+  font-weight: 600;
+}
+.alix-thumb-empty-brand {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  color: rgba(255, 255, 255, 0.72);
+  text-indent: 0.28em;
+}
+
+/* ------------------------------------------------------------------
+   Homepage visual system: deep navy canvas, tonal header, calm cards.
+   The bottom navigation keeps its own existing design untouched.
+------------------------------------------------------------------ */
+.dark .alix-home-shell {
+  background-color: #081020;
+  background-image:
+    radial-gradient(1100px 520px at 12% -8%, rgba(37, 99, 235, 0.24), transparent 62%),
+    radial-gradient(900px 480px at 108% 2%, rgba(22, 199, 132, 0.13), transparent 58%),
+    linear-gradient(180deg, #0a142a 0%, #081020 46%, #070e1c 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+.dark .alix-home-header {
+  background-color: rgba(9, 17, 34, 0.86) !important;
+  border-bottom: 1px solid rgba(139, 168, 224, 0.14);
+}
+.dark .alix-home-header .text-ink { color: #f2f6ff !important; }
+.dark .alix-home-header .text-muted { color: #9fb0cc !important; }
+.dark .alix-home-header .text-subtle { color: #7f90af !important; }
+.dark .alix-home-header .bg-surface-2 { background-color: rgba(255, 255, 255, 0.08) !important; }
+.dark .alix-home-header .hover\:bg-surface-2:hover { background-color: rgba(255, 255, 255, 0.12) !important; }
+.dark .alix-home-header input { color: #f2f6ff; }
+.dark .alix-home-header input::placeholder { color: #7f90af; }
+.dark .alix-home-header .bg-surface { background-color: rgba(255, 255, 255, 0.1) !important; }
+
+.dark .alix-home-stories,
+.dark .alix-home-intro {
+  --bg: #0b1329;
+  --surface: #13213e;
+  --surface-2: #182a4c;
+  --surface-3: #1f3257;
+  --elevated: #162444;
+  --border: #283b60;
+  --text: #f1f5ff;
+  --text-muted: #a3b3cf;
+  --text-subtle: #7e90b1;
+  --line: #2a3c61;
+  --accent-soft: rgba(72, 224, 176, 0.12);
+  --accent-soft-border: rgba(72, 224, 176, 0.3);
+  --link: #8bb1ff;
+  color: var(--text);
+}
+.dark .alix-home-intro .bg-surface-2 { background-color: rgba(255, 255, 255, 0.06); }
+.dark .alix-home-intro .bg-surface { background-color: rgba(255, 255, 255, 0.1); }
+
+.alix-stories-track {
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.alix-story-item {
+  display: flex;
+  width: 68px;
+  flex: 0 0 68px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.alix-story-ring {
+  display: grid;
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  border-radius: 999px;
+  padding: 2px;
+}
+.alix-story-ring.is-unseen {
+  background: conic-gradient(from 210deg, #2563eb 0deg, #48e0b0 135deg, #16c784 240deg, #2563eb 360deg);
+}
+.alix-story-ring.is-seen { background: rgba(159, 176, 204, 0.32); }
+.alix-story-ring.is-empty { background: rgba(159, 176, 204, 0.2); }
+.alix-story-ring-inner {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--bg, #0b1329);
+}
+
+.alix-home-posts {
+  padding-inline: 12px;
+  padding-bottom: 4px;
+}
+@media (min-width: 768px) {
+  .alix-home-posts { padding-inline: 0; }
+  .alix-home-posts { gap: 14px !important; }
+}
+.alix-feed-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+@media (min-width: 768px) {
+  .alix-feed-card { border-radius: 20px; }
+}
+.alix-feed-card .alix-feed-media {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.alix-feed-image { background: #0b1120; }
+.alix-post-caption { padding: 10px 14px 0; }
+.alix-text-post-copy { font-size: 1rem; line-height: 1.65; padding-top: 2px; }
+.alix-caption-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.alix-see-more {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.alix-see-more:hover { color: var(--text); }
+.alix-feed-tag { color: var(--link); font-weight: 600; }
+.alix-post-actions { color: var(--text); }
+.dark .alix-home-caughtup { color: rgba(159, 176, 204, 0.78); }
+.alix-menu-mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.alix-menu-item { gap: 9px; }
+/* Keep the desktop discovery rail legible on the navy homepage canvas. */
+.dark .alix-home-shell main + aside {
+  --bg: #0b1329;
+  --surface: #13213e;
+  --surface-2: #182a4c;
+  --surface-3: #1f3257;
+  --border: #283b60;
+  --text: #f1f5ff;
+  --text-muted: #a3b3cf;
+  --text-subtle: #7e90b1;
+  --link: #8bb1ff;
+  color: var(--text);
+}
+/* Home-only desktop navigation tone; structure and mobile bottom nav are unchanged. */
+.dark .alix-home-shell > aside {
+  --bg: #081020;
+  --surface: #13213e;
+  --surface-2: #182a4c;
+  --surface-3: #1f3257;
+  --border: #283b60;
+  --text: #eef3fb;
+  --text-muted: #9fb0cc;
+  --text-subtle: #7f90af;
+  --muted: #9fb0cc;
+  --accent: #48e0b0;
+  --accent-strong: #8ff2d1;
+  --accent-soft: rgba(72, 224, 176, 0.12);
+  background-color: #081020 !important;
+  border-right: 1px solid rgba(139, 168, 224, 0.12);
+}
+
+/* ------------------------------------------------------------------
+   ALIX mobile navigation: floating seven-destination pill.
+------------------------------------------------------------------ */
+.alix-bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 0 10px calc(8px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(8, 16, 32, 0.5), rgba(8, 16, 32, 0) 72%);
+}
+.alix-bottom-nav-pill {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  overflow: visible;
+  border: 1px solid rgba(122, 157, 219, 0.18);
+  border-radius: 24px;
+  background: rgba(12, 22, 43, 0.97);
+  box-shadow:
+    0 16px 38px -18px rgba(0, 0, 0, 0.9),
+    0 2px 10px -4px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.alix-bottom-nav-list {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: clamp(1px, 0.8vw, 6px);
+  height: 62px;
+  padding: 6px 7px 4px;
+}
+.alix-bottom-nav-cell {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+}
+.alix-bottom-nav-item {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: rgba(226, 235, 250, 0.64);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  transition: color 0.18s ease;
+}
+.alix-bottom-nav-item:hover {
+  color: rgba(244, 248, 255, 0.92);
+}
+.alix-bottom-nav-item.is-active {
+  color: #4d8dff;
+}
+.alix-bottom-nav-icon {
+  position: relative;
+  display: grid;
+  min-width: 30px;
+  height: 27px;
+  place-items: center;
+  border-radius: 9px;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.alix-bottom-nav-item.is-active .alix-bottom-nav-icon {
+  background: rgba(37, 99, 235, 0.16);
+}
+.alix-bottom-nav-item.is-active:not(.is-create) .alix-bottom-nav-icon::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #4d8dff;
+  transform: translateX(-50%);
+}
+.alix-bottom-nav-label {
+  display: block;
+  max-width: 100%;
+  padding-inline: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+.alix-bottom-nav-label-short {
+  display: none;
+}
+.alix-bottom-nav-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  display: grid;
+  min-width: 14px;
+  height: 14px;
+  place-items: center;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #0c162b;
+}
+.alix-bottom-nav-create {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+  box-shadow:
+    0 8px 18px -8px rgba(37, 99, 235, 0.95),
+    0 0 0 3px rgba(59, 130, 246, 0.12);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.alix-bottom-nav-create.is-active {
+  transform: translateY(-1px);
+  box-shadow:
+    0 10px 22px -8px rgba(37, 99, 235, 1),
+    0 0 0 4px rgba(59, 130, 246, 0.18);
+}
+.alix-bottom-nav-item.is-create {
+  gap: 3px;
+}
+.alix-bottom-nav-avatar {
+  border-radius: 50%;
+  transition: box-shadow 0.18s ease;
+}
+.alix-bottom-nav-item.is-active .alix-bottom-nav-avatar {
+  box-shadow: 0 0 0 2px #4d8dff;
+}
+.alix-bottom-nav-item.is-active .alix-bottom-nav-label {
+  font-weight: 700;
+}
+
+@media (max-width: 359px) {
+  .alix-bottom-nav {
+    padding-inline: 7px;
+  }
+  .alix-bottom-nav-list {
+    height: 58px;
+    padding: 5px 4px 3px;
+    gap: 0;
+  }
+  .alix-bottom-nav-item {
+    gap: 3px;
+    font-size: 7.5px;
+    letter-spacing: -0.03em;
+  }
+  .alix-bottom-nav-icon {
+    min-width: 27px;
+    height: 25px;
+  }
+  .alix-bottom-nav-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+  .alix-bottom-nav-create {
+    width: 36px;
+    height: 36px;
+  }
+  .alix-bottom-nav-label-full {
+    display: none;
+  }
+  .alix-bottom-nav-label-short {
+    display: inline;
+  }
+}
+
+/* Final nav polish: clear glass, centered raised Create action. */
+.alix-bottom-nav {
+  background: linear-gradient(to top, rgba(8, 16, 32, 0.22), rgba(8, 16, 32, 0) 64%);
+}
+.alix-bottom-nav-pill {
+  border: 1px solid rgba(190, 214, 255, 0.3);
+  border-radius: 25px;
+  background: linear-gradient(180deg, rgba(21, 37, 64, 0.56), rgba(9, 19, 37, 0.44));
+  box-shadow:
+    0 18px 42px -18px rgba(0, 0, 0, 0.82),
+    0 2px 10px -4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  backdrop-filter: blur(26px) saturate(165%);
+}
+.alix-bottom-nav-item {
+  font-size: 8px;
+  letter-spacing: -0.015em;
+}
+.alix-bottom-nav-create {
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: linear-gradient(145deg, #60a5fa 0%, #2563eb 52%, #1d4ed8 100%);
+  box-shadow:
+    0 10px 24px -8px rgba(37, 99, 235, 0.9),
+    0 0 0 5px rgba(59, 130, 246, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.alix-bottom-nav-item.is-create {
+  gap: 1px;
+}
+.alix-bottom-nav-item.is-create .alix-bottom-nav-create {
+  margin-top: -10px;
+}
+@media (max-width: 429px) {
+  .alix-bottom-nav-label-full { display: none; }
+  .alix-bottom-nav-label-short { display: inline; }
+}
+@media (max-width: 359px) {
+  .alix-bottom-nav-create {
+    width: 38px;
+    height: 38px;
+    margin-top: -8px;
+  }
+}
+
+.alix-bottom-nav-label-tiny { display: none; }
+@media (max-width: 379px) {
+  .alix-bottom-nav-item { font-size: 7.5px; }
+  .alix-bottom-nav-label-short { display: none; }
+  .alix-bottom-nav-label-tiny { display: inline; }
+}
+
+/* ---------------------------------------------------------------- */
+/* Reels full-screen surface + top bar (was unstyled -> white gap)   */
+/* ---------------------------------------------------------------- */
+.alix-reels-scroll {
+  height: 100dvh;
+  height: 100svh;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+.alix-reels-scroll::-webkit-scrollbar { display: none; }
+.alix-reels-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 12px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+.alix-reels-topbar > * { pointer-events: auto; }
+.alix-reels-tabs { display: flex; gap: 6px; }
+.alix-reels-tab {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.alix-reels-tab.is-active { color: #fff; background: rgba(255, 255, 255, 0.16); }
+.alix-reels-topbtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.alix-reels-topbar > .alix-reels-topbtn:first-child { position: absolute; left: 12px; }
+.alix-reels-topbar > .alix-reels-topbtn:last-child { position: absolute; right: 12px; }
+
+/* ---------------------------------------------------------------- */
+/* Feed polish                                                       */
+/* ---------------------------------------------------------------- */
+.alix-feed-card {
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.alix-feed-card:hover { box-shadow: 0 10px 30px rgba(16, 27, 53, 0.12); }
+.alix-feed-media { isolation: isolate; }
+.alix-feed-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  z-index: 3;
+  pointer-events: none;
+}
+.alix-feed-progress > span {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transition: width 0.15s linear;
+}
+
+/* Reels: reclaim the space the removed bottom nav used to reserve */
+.alix-reel-meta { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.25rem); }
+.alix-reel-rail { bottom: calc(env(safe-area-inset-bottom, 0px) + 4.25rem); }
+@media (min-width: 768px) {
+  .alix-reel-meta { padding-bottom: 5rem; }
+  .alix-reel-rail { bottom: 6rem; }
+}
+
+/* Light mode: feed follows the theme (navy canvas is dark-only) */
+:root:not(.dark) .alix-home-shell {
+  background-image: none;
+  background-color: var(--bg);
+}
+:root:not(.dark) .alix-home-header {
+  background-color: var(--bg) !important;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Reels: TikTok-style — one reel per swipe, landing exactly on the next */
+.alix-reels-scroll {
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+.alix-reels-scroll > [id^="reel-"] {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  height: 100%;
+  min-height: 100%;
+}
+
+/* Feed tabs: segmented For You / Following switch */
+.alix-feed-filters {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 0.9rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.alix-feed-filters-pill {
+  position: absolute;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  left: 0.3rem;
+  width: calc(50% - 0.5rem);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 8px 20px -8px color-mix(in oklab, var(--accent) 75%, transparent);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+}
+.alix-feed-filter {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0.55rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+.alix-feed-filter:hover { color: var(--text); }
+.alix-feed-filter.is-active { color: var(--accent-contrast); }
+
+/* App top bar: header icons laid out horizontally */
+.alix-topbar-actions { display: flex; align-items: center; gap: 2px; }
+.alix-topbar-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--text);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.alix-topbar-btn:hover { background: var(--surface-2); }
+.alix-topbar-brand { display: flex; align-items: center; gap: 8px; }
+.alix-topbar-wordmark {
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  font-size: 15px;
+  color: var(--text);
+}
+.alix-topbar-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+/* ---------------------------------------------------------------- */
+/* Story viewer: black canvas, text stories, no broken-media icon    */
+/* ---------------------------------------------------------------- */
+.alix-story-stage { background: #000; }
+.alix-story-stage img { background: #000; }
+.alix-story-stage img:not([src]), .alix-story-stage img[src=""] { display: none; }
+.alix-story-text {
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  text-align: center;
+  background: linear-gradient(160deg, #16274a 0%, #0b1120 62%);
+  color: #fff;
+  font-size: clamp(20px, 5.2vw, 26px);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.alix-story-text p { margin: 0; max-width: 92%; white-space: pre-wrap; word-break: break-word; }
+
+/* ---------------------------------------------------------------- */
+/* Feed: Facebook-style card dimensions and rhythm                   */
+/* ---------------------------------------------------------------- */
+.alix-home-posts,
+.alix-home-intro,
+.alix-home-stories {
+  width: 100%;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.alix-home-posts { gap: 12px !important; }
+
+.alix-feed-card {
+  width: 100%;
+  max-width: 100%;
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+@media (max-width: 599px) {
+  .alix-feed-card { border-radius: 4px; }
+  .alix-home-posts { gap: 8px !important; }
+  .alix-home-posts,
+  .alix-home-intro,
+  .alix-home-stories { max-width: 100%; }
+}
+
+/* Post header */
+.alix-feed-card > header { padding: 0 0 8px; gap: 10px; }
+.alix-feed-card > header > a.shrink-0 > div,
+.alix-feed-card > header > a.shrink-0 > div > img {
+  width: 40px !important;
+  height: 40px !important;
+}
+/* Keep the verified tick small and unscaled */
+.alix-feed-card .alix-verified,
+.alix-feed-card .alix-verified svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+.alix-feed-card > header a { font-size: 15px; font-weight: 600; }
+.alix-feed-card > header p { font-size: 12px; }
+.alix-feed-card > header button {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+/* Post text */
+.alix-post-caption { padding: 8px 0 0; font-size: 15px; line-height: 21px; }
+.alix-text-post-copy { font-size: 15px; line-height: 21px; }
+:root:not(.dark) .alix-post-caption,
+:root:not(.dark) .alix-text-post-copy { color: #1c1e21; }
+
+/* Media */
+.alix-feed-card .alix-feed-media {
+  width: 100%;
+  max-width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.alix-feed-card .alix-feed-media img,
+.alix-feed-card .alix-feed-media video { max-width: 100%; }
+
+/* Engagement actions: three equal 44px targets */
+.alix-feed-card .alix-post-actions {
+  height: 44px;
+  padding: 0;
+  margin-top: 8px;
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+.alix-feed-card .alix-post-actions > * {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- */
+/* Feed v2: full-bleed media, tighter vertical rhythm (FB mobile)    */
+/* ---------------------------------------------------------------- */
+.alix-feed-card {
+  padding: 0;
+  padding-bottom: 4px;
+  overflow: hidden;
+}
+.alix-feed-card > header { padding: 10px 12px 8px; }
+.alix-post-caption { padding: 8px 12px 0; }
+.alix-text-post-copy { padding: 8px 12px; }
+.alix-feed-card .alix-feed-media {
+  border-radius: 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.alix-feed-card .alix-feed-media img,
+.alix-feed-card .alix-feed-media video,
+.alix-feed-card .alix-feed-video-el,
+.alix-feed-card .alix-feed-image {
+  max-height: 70vh;
+}
+.alix-feed-card .alix-post-actions {
+  height: 40px;
+  margin-top: 0;
+  padding: 0 4px;
+}
+.alix-feed-card .alix-post-actions > * { height: 40px; }
+@media (max-width: 599px) {
+  .alix-feed-card { border-radius: 0; padding-bottom: 2px; }
+  .alix-feed-card .alix-feed-media img,
+  .alix-feed-card .alix-feed-media video,
+  .alix-feed-card .alix-feed-video-el,
+  .alix-feed-card .alix-feed-image {
+    max-height: 60vh;
+  }
+}
+
+/* Reels is a full-screen player: no bottom navigation. */
+html.alix-reels-mode .alix-bottom-nav,
+html.alix-reels-mode [class*="alix-bottom-nav-list"],
+html.alix-reels-mode nav[class*="bottom-nav"],
+html.alix-reels-mode [class*="alix-bottom-nav"] {
+  display: none !important;
+}
+
+/* Trim editor must sit above the bottom navigation. */
+.alix-trim-overlay {
+  z-index: 90 !important;
+  padding-bottom: 104px;
+}
+@media (min-width: 640px) {
+  .alix-trim-overlay { padding-bottom: 28px; }
+}
+
+/* Immersive views (search, a chat, a profile, reels): no bottom nav. */
+html.alix-immersive [class*="alix-bottom-nav"] {
+  display: none !important;
+}
+
+/* Floating back arrow for immersive sub-pages. */
+#alix-back-arrow {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 12px;
+  z-index: 80;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.92);
+  color: #101b35;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(8px);
+}
+html.dark #alix-back-arrow {
+  background: rgba(18, 26, 43, 0.92);
+  color: #eef3fb;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+/* Text-only post: a clean, readable card. */
+.alix-feed-card.alix-text-post {
+  background-image: linear-gradient(160deg, rgba(0, 168, 120, 0.07), rgba(0, 168, 120, 0));
+}
+.alix-feed-card.alix-text-post p,
+.alix-feed-card.alix-text-post .alix-feed-caption {
+  font-size: 17px;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+  color: var(--alix-ink, #101b35);
+  padding: 4px 2px 10px;
+  white-space: pre-wrap;
+}
+html.dark .alix-feed-card.alix-text-post p,
+html.dark .alix-feed-card.alix-text-post .alix-feed-caption {
+  color: #eef3fb;
+}
+
+/* Long content must never break the layout. */
+.alix-feed-card p,
+.alix-feed-card a,
+.alix-feed-card span,
+.alix-feed-card div {
+  overflow-wrap: anywhere;
+}
+
+/* Hide scrollbars everywhere; scrolling still works. */
+html,
+body,
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+*::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+
+/* /assets/alix-tweaks.css */
+/* ALIX tweaks — additive styles loaded after the app bundle.
+   Uses the app's design tokens so both themes stay readable. */
+
+/* ---------------------------------------------------------------- chat */
+
+/* Transparent chat top bar: the contact name and badge sit on the
+   conversation background instead of a separate bar. */
+.alix-chat > header {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  position: relative;
+  z-index: 2;
+}
+
+/* Keep the verified badge from being squeezed next to long names. */
+.alix-chat > header svg {
+  flex-shrink: 0;
+}
+
+/* Transparent composer strip (the pill keeps its own surface). */
+.alix-chat > form {
+  background: transparent !important;
+}
+
+/* Custom chat background lives on the chat element itself. */
+.alix-chat[data-alix-bg] {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Chat background picker sheet. */
+.alix-bg-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(4, 8, 18, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.alix-bg-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: var(--shadow-card);
+}
+.alix-bg-card h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.alix-bg-card p {
+  margin: 0 0 14px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.alix-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.alix-bg-swatch {
+  height: 58px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  padding: 0;
+}
+.alix-bg-swatch.is-on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.alix-bg-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.alix-bg-btn {
+  flex: 1 1 auto;
+  min-width: 120px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alix-bg-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
+/* --------------------------------------------------------- notifications */
+
+body.route-notifications main > div {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+body.route-notifications main ul li img {
+  width: 44px;
+  height: 44px;
+}
+
+/* --------------------------------------------------------------- profile */
+
+/* The profile is a fixed, centred column instead of stretching with the
+   viewport. Header rows stop flex-stretching. */
+@media (min-width: 768px) {
+  body.route-profile main > div {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+body.route-profile main > div > section > div {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* --------------------------------------------------- theme text visibility */
+
+/* Hard-coded slate/black text used in a few surfaces does not follow the
+   theme tokens; pin it to the readable token per theme. */
+html.dark .text-black,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-gray-900,
+html.dark .text-gray-800 {
+  color: var(--text) !important;
+}
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-gray-600,
+html.dark .text-gray-500 {
+  color: var(--text-muted) !important;
+}
+/* Inputs and placeholders follow the theme everywhere. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-subtle) !important;
+}
+
+/* ------------------------------------------- messages menu theming */
+
+/* Menus and sheets opened from Messages (appearance, gallery, attachment)
+   inherit the active theme instead of hard-coded light text. */
+.ax-sheet,
+.ax-sheet *,
+.ax-card,
+.ax-cell,
+.ax-page {
+  color: inherit;
+}
+.ax-sheet {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+.ax-sheet .ax-hint,
+.ax-sheet .ax-label {
+  color: var(--text-muted) !important;
+}
+.ax-sheet button:not(.ax-theme-swatch):not(.ax-swatch) {
+  color: var(--text);
+}
+.alix-chat .ax-input,
+.alix-chat .ax-sheet .ax-input {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Chat header menus should follow the theme too. */
+.alix-chat header .ax-iconbtn { color: var(--text); }
+
+/* ---------------------------------------------------------------- polish */
+
+/* Taps should not flash a grey highlight (reads as a glitch on mobile). */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* Media elements settle instead of snapping while the feed scrolls. */
+img,
+video {
+  backface-visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  #alix-tabbar,
+  #alix-create-fab { transition: none !important; }
+}
+
+
+/* /assets/alix-search.css */
+/* ALIX Search — immersive discovery surface (reference layout). */
+
+#alix-search-page {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  opacity: 1;
+  transition: opacity .14s ease;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg, #f6f8fb);
+  color: var(--text, #0f172a);
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+.dark #alix-search-page { background: #050608; }
+
+.asp-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+  background: color-mix(in srgb, var(--bg, #f6f8fb) 90%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.dark .asp-top { background: rgba(5, 6, 8, 0.9); }
+
+.asp-head { display: flex; align-items: center; gap: 8px; }
+.asp-bar {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface-2, #edf1f7);
+}
+.dark .asp-bar { background: #1d1e21; }
+.asp-bar svg { flex: 0 0 auto; color: var(--text-muted, #6b7280); }
+.dark .asp-bar svg { color: #b9bdc5; }
+.asp-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+}
+.asp-input::placeholder { color: var(--text-muted, #6b7280); }
+.dark .asp-input::placeholder { color: #9aa0a9; }
+.asp-clear {
+  flex: 0 0 auto;
+  display: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(127, 138, 155, 0.26);
+  color: inherit;
+  cursor: pointer;
+}
+.asp-clear.on { display: grid; }
+.asp-clear svg { width: 14px; height: 14px; }
+
+.asp-saved {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text, #0f172a);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dark .asp-saved { color: #f4f6fa; }
+.asp-saved:active { transform: scale(0.92); }
+.asp-saved svg { width: 23px; height: 23px; }
+
+.asp-chips {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.asp-chips::-webkit-scrollbar { display: none; }
+.asp-chip {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 15px;
+  border: 1px solid var(--border, #dbe2ec);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.dark .asp-chip { border-color: #33363c; color: #eef1f6; }
+.asp-chip.on {
+  background: var(--surface-2, #edf1f7);
+  border-color: transparent;
+}
+.dark .asp-chip.on { background: #2a2c31; border-color: transparent; color: #fff; }
+.asp-chip:active { transform: scale(0.97); }
+
+.asp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 14px 8px;
+  min-height: 0;
+  color: var(--text-muted, #6b7280);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.asp-meta:empty { display: none; }
+
+.asp-accounts {
+  display: flex;
+  gap: 14px;
+  padding: 4px 14px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.asp-accounts::-webkit-scrollbar { display: none; }
+.asp-account {
+  flex: 0 0 auto;
+  width: 68px;
+  text-align: center;
+  color: inherit;
+  text-decoration: none;
+  font-size: 11px;
+}
+.asp-account img,
+.asp-account .asp-ava {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 5px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2, #e8edf4);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-muted, #6b7280);
+}
+.dark .asp-account .asp-ava { background: #202228; }
+.asp-account span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+}
+.asp-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #14161a;
+  text-decoration: none;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+.asp-tile img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+/* A tile whose poster could not be resolved stays a calm neutral block
+   instead of spawning a <video> decoder. */
+.asp-tile img:not([src]) { opacity: 0; }
+.asp-tile.is-fallback {
+  background: linear-gradient(145deg, #1b1e24, #101216);
+}
+#alix-search-page.is-closing {
+  opacity: 0;
+  pointer-events: none;
+}
+.asp-tile::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  background: linear-gradient(to top, rgba(0, 0, 0, .55), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+.asp-count {
+  position: absolute;
+  left: 8px;
+  bottom: 7px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .7);
+}
+.asp-count svg { width: 13px; height: 13px; }
+
+.asp-skel { aspect-ratio: 3 / 4; background: var(--surface-2, #e9eef5); animation: aspPulse 1.25s ease-in-out infinite; }
+.dark .asp-skel { background: #15171b; }
+@keyframes aspPulse { 0%, 100% { opacity: .55; } 50% { opacity: .95; } }
+
+.asp-empty {
+  display: none;
+  padding: 56px 24px;
+  text-align: center;
+  color: var(--text-muted, #6b7280);
+  font-size: 14px;
+}
+.asp-empty.on { display: block; }
+
+@media (min-width: 768px) {
+  #alix-search-page { padding-bottom: 16px; }
+  .asp-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .asp-top { padding-top: 14px; max-width: 980px; margin: 0 auto; }
+}
+
+
+/* /assets/alix-smooth.css */
+/* ALIX route switching — instant. No page transition animations. */
+
+html,
+body {
+  background-color: var(--bg, #f6f8fb);
+}
+
+/* Any legacy entry animation is disabled for instant switching. */
+.alix-page-in { animation: none !important; }
+
+
+/* /assets/alix-home-v2.css */
+/* ALIX homepage — Instagram-style feed modelled on the Figma UI screens.
+   Loaded last so it can refine the existing home surface without touching
+   other routes. The bottom navigation is intentionally left untouched. */
+
+/* ------------------------------------------------------------------ */
+/* Motion system                                                       */
+/* ------------------------------------------------------------------ */
+@keyframes alixRise {
+  from { opacity: 0; transform: translateY(10px) scale(0.994); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes alixFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes alixRingPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(72, 224, 176, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(72, 224, 176, 0.12); }
+}
+@keyframes alixHeartPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); }
+  70% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+@keyframes alixShimmer {
+  from { background-position: 140% 0; }
+  to { background-position: -140% 0; }
+}
+@keyframes alixSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Opacity only: a retained transform on a feed card turns it into the
+   containing block for position:fixed comment sheets, which pushed those
+   sheets off-screen and left a white band above the bottom nav. */
+.alix-motion-in {
+  animation: alixFade 0.36s ease-out both;
+}
+html.alix-route-enter main {
+  animation: alixFade 0.24s ease-out both;
+}
+
+/* Smooth page change: a fixed scrim fades out over the newly rendered route.
+   It sits on <html>, so it never becomes an ancestor of fixed sheets. */
+html.alix-route-enter::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background: var(--bg, #f6f8fb);
+  animation: alixScrimOut 0.3s ease-out forwards;
+}
+html.dark.alix-route-enter::after {
+  background: var(--bg, #0b1526);
+}
+@keyframes alixScrimOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Comment/reaction bottom sheets: slide up from the edge, safe-area aware. */
+[role="dialog"].fixed.inset-0.items-end > div.relative {
+  animation: alixSheetIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  padding-bottom: env(safe-area-inset-bottom);
+  will-change: transform;
+}
+@keyframes alixSheetIn {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+/* Grab handle + a visible close affordance on comment sheets. */
+[role="dialog"].fixed.inset-0.items-end > div.relative > header {
+  position: relative;
+  padding-top: 18px;
+}
+[role="dialog"].fixed.inset-0.items-end > div.relative > header::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 38px;
+  height: 4px;
+  margin-left: -19px;
+  border-radius: 999px;
+  background: var(--border, #d7dee9);
+}
+[role="dialog"].fixed.inset-0.items-end > div.relative > header button {
+  border-radius: 999px;
+}
+[role="dialog"].fixed.inset-0.items-end > div.relative > header button:hover {
+  background: var(--surface-2, #eef2f7);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.alix-route-enter::after { animation: none; opacity: 0; }
+  [role="dialog"].fixed.inset-0.items-end > div.relative { animation: none; }
+}
+.alix-like-pop svg {
+  animation: alixHeartPop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile top bar: camera · script wordmark · send                     */
+/* ------------------------------------------------------------------ */
+.alix-home-header {
+  position: sticky;
+}
+.alix-figma-cam {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  color: var(--text);
+}
+.alix-figma-cam:active { transform: scale(0.92); }
+
+@media (max-width: 767px) {
+  .alix-home-header {
+    /* Keep the top bar pinned while the feed scrolls. Absolute children
+       (camera + wordmark) still use this bar as their containing block. */
+    position: sticky;
+    top: 0;
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+    will-change: transform;
+    /* The bundle hides the bar on scroll-down with -translate-y-[120%];
+       the top bar must stay available on every page. */
+    translate: 0 0 !important;
+    justify-content: center;
+    height: 52px;
+    padding-inline: 12px;
+  }
+  .alix-home-header .alix-topbar-brand {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .alix-home-header .alix-topbar-logo { display: none; }
+  .alix-home-header .alix-topbar-wordmark {
+    font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", cursive;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1;
+    text-transform: none;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--text);
+  }
+  .alix-figma-cam {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .alix-home-header .alix-topbar-actions {
+    margin-left: auto;
+    margin-right: 2px;
+  }
+  .alix-home-header .alix-topbar-actions > *:not(:last-child) {
+    display: none;
+  }
+  .alix-home-header .alix-topbar-actions > a {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+  }
+
+  /* Reading down the feed slides the bar out of the way; scrolling back up
+     (or reaching the top) brings it straight back. The sticky slot stays in
+     flow, so posts do not jump. */
+  html.alix-header-hidden .alix-home-header {
+    transform: translateY(calc(-100% - 2px));
+  }
+  /* The + sits inside the header band; hiding it with the bar keeps the
+     top edge clean instead of stranding a floating button over media. */
+  html.alix-header-hidden #alix-create-fab {
+    opacity: 0 !important;
+    transform: scale(.82) !important;
+    pointer-events: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alix-home-header { transition: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Stories: larger rings, calmer labels                                */
+/* ------------------------------------------------------------------ */
+@media (max-width: 767px) {
+  .alix-home-stories { padding: 4px 0 2px; }
+  .alix-stories-track {
+    gap: 14px;
+    padding: 6px 14px 0;
+    margin: 0;
+  }
+  /* Story rail sits directly against the feed's tab strip. */
+  .alix-home-stories + .alix-home-intro { margin-top: -16px; }
+  .alix-home-intro + .alix-home-posts { margin-top: -16px; }
+  .alix-story-item {
+    width: 76px;
+    flex-basis: 76px;
+    gap: 7px;
+  }
+  .alix-story-ring {
+    width: 72px;
+    height: 72px;
+    padding: 2.5px;
+  }
+  .alix-story-ring-inner { width: 67px; height: 67px; }
+  .alix-story-ring-inner img { width: 56px !important; height: 56px !important; }
+  .alix-story-ring.is-unseen {
+    background: conic-gradient(from 210deg, #f43f5e 0deg, #a855f7 90deg, #3b82f6 180deg, #22d3ee 270deg, #f43f5e 360deg);
+    animation: alixRingPulse 3.4s ease-in-out infinite;
+  }
+  .alix-story-label,
+  .alix-story-item > span:last-child {
+    font-size: 11px;
+    color: var(--text);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Feed: Figma-style edge-to-edge posts                                 */
+/* ------------------------------------------------------------------ */
+.alix-home-posts { gap: 14px !important; }
+
+.alix-feed-card {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.alix-feed-card > header {
+  padding: 10px 14px 8px;
+  gap: 10px;
+}
+.alix-feed-card > header > a.shrink-0 > div,
+.alix-feed-card > header > a.shrink-0 > div > img {
+  width: 36px !important;
+  height: 36px !important;
+}
+.alix-feed-card > header a {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.alix-feed-card > header p { font-size: 11.5px; }
+
+.alix-feed-card .alix-feed-media {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #0b1120;
+}
+/* Keep a video post's frame from collapsing before metadata loads. */
+.alix-feed-card .alix-feed-video-el,
+.alix-feed-card .alix-feed-reel-video {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: cover;
+  display: block;
+}
+
+.alix-post-caption {
+  padding: 8px 14px 0;
+  line-height: 1.45;
+}
+.alix-post-caption p { font-size: 14px; }
+.alix-feed-card .alix-post-actions {
+  border-top: 0;
+  height: 44px;
+  padding: 0 8px;
+  margin-top: 2px;
+  gap: 2px;
+}
+.alix-feed-card .alix-post-actions > * {
+  height: 44px;
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding-inline: 6px;
+  border-radius: 12px;
+  justify-content: flex-start;
+}
+.alix-feed-card .alix-post-actions > *:first-child { flex: 0 0 auto; }
+.alix-feed-card .alix-post-actions > * svg { width: 25px; height: 25px; }
+.alix-feed-card .alix-post-actions > * span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.alix-feed-card .alix-post-actions > *:active {
+  transform: scale(0.93);
+  transition: transform 0.12s ease;
+}
+
+/* Figma reading order: header, media, actions, caption */
+@media (max-width: 767px) {
+  .alix-feed-card {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: var(--bg);
+  }
+  .alix-feed-card > header { order: 1; background: var(--bg); }
+  .alix-feed-card > .alix-feed-media,
+  .alix-feed-card > a.alix-feed-reel-media { order: 2; }
+  .alix-feed-card > .alix-post-actions { order: 3; }
+  .alix-feed-card > .alix-post-caption { order: 4; padding-bottom: 10px; }
+  .alix-feed-card > div:first-child { order: 0; }
+
+  /* Conjoint feed: no seams or gaps between cards. */
+  .alix-home-posts { padding-inline: 0; gap: 0 !important; }
+  .alix-home-posts > .alix-feed-card + .alix-feed-card {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+  }
+  .alix-home-posts > .alix-feed-card {
+    border-radius: 0;
+    margin: 0;
+  }
+  .alix-feed-card .alix-feed-image,
+  .alix-feed-card .alix-feed-video-el {
+    aspect-ratio: 4 / 5;
+    width: 100%;
+    max-height: 78vh;
+    object-fit: cover;
+  }
+  .alix-feed-card .alix-feed-reel-video {
+    aspect-ratio: 4 / 5;
+    max-height: 78vh;
+  }
+  .alix-feed-card .alix-feed-media {
+    background: var(--bg);
+  }
+
+  /* -------------------------------------------------------------- */
+  /* Media posts carry their author over the media itself           */
+  /* -------------------------------------------------------------- */
+  .alix-feed-card:has(.alix-feed-media) {
+    position: relative;
+    background: var(--bg);
+  }
+  .alix-feed-card:has(.alix-feed-media) .alix-feed-media { background: #000; }
+  .alix-feed-card:has(.alix-feed-media) > header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 25;
+    padding: 10px 12px 26px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
+    pointer-events: none;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header a,
+  .alix-feed-card:has(.alix-feed-media) > header .relative {
+    pointer-events: auto;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header a,
+  .alix-feed-card:has(.alix-feed-media) > header a span:not(.alix-verified),
+  .alix-feed-card:has(.alix-feed-media) > header p,
+  .alix-feed-card:has(.alix-feed-media) > header p span {
+    color: #fff !important;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  }
+  /* Keep the badge's own blue/gold/green/violet colour over media. */
+  .alix-feed-card:has(.alix-feed-media) > header .alix-verified span,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-verified {
+    text-shadow: none;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header > a.shrink-0 > div {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  }
+  /* Verified tick: full badge colour on media, sized and lifted for contrast. */
+  .alix-feed-card:has(.alix-feed-media) > header .alix-verified,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-verified svg {
+    width: 15px !important;
+    height: 15px !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+  }
+  /* The ⋯ dropdown is a real surface: keep its own light-theme text colours. */
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu a,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu a span,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu button,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu button span {
+    color: var(--text) !important;
+    text-shadow: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-radius: 0 !important;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu .is-danger,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu .is-danger span {
+    color: var(--danger) !important;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu button:hover,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu a:hover {
+    background: var(--surface-2) !important;
+  }
+  /* Options button becomes a frosted glass pill over the media. */
+  .alix-feed-card:has(.alix-feed-media) > header .relative > button {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 999px !important;
+    color: #fff !important;
+    background: rgba(0, 0, 0, 0.38);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .alix-feed-card:has(.alix-feed-media) > header .relative > button:hover {
+    background: rgba(0, 0, 0, 0.55) !important;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header .relative > button svg {
+    color: #fff !important;
+  }
+  /* Live comment previews belong under the caption, not the top of a card. */
+  .alixx-comments { order: 6; padding-bottom: 10px; }
+  .alix-feed-card.alix-reel-card .alix-feed-media {
+    aspect-ratio: 4 / 5;
+    max-height: 82vh;
+  }
+  .alix-feed-card.alix-reel-card .alix-feed-video-el,
+  .alix-feed-card.alix-reel-card .alix-feed-reel-video {
+    aspect-ratio: 4 / 5;
+    max-height: 82vh;
+    object-fit: cover;
+  }
+}
+
+/* Greeting + filters become a quiet tab strip, Instagram-like. */
+.alix-home-intro {
+  padding: 2px 14px 0;
+}
+.alix-home-intro > div:first-child { display: none; }
+.alix-feed-filters {
+  max-width: 100%;
+  margin-top: 4px;
+  display: flex;
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--border);
+}
+.alix-feed-filters-pill { display: none; }
+.alix-feed-filter {
+  padding: 9px 2px 10px;
+  border-radius: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  background: none;
+}
+.alix-feed-filter.is-active {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 0 var(--text);
+}
+.alix-feed-filter.is-active {
+  color: var(--text);
+  border-bottom: 2px solid var(--text);
+}
+
+/* ------------------------------------------------------------------ */
+/* Desktop: single calm column, Instagram proportions                  */
+/* ------------------------------------------------------------------ */
+@media (min-width: 768px) {
+  .alix-home-posts,
+  .alix-home-intro,
+  .alix-home-stories { max-width: 620px; }
+  .alix-feed-card { border-radius: 14px; }
+  .alix-feed-card > header { padding: 12px 14px 10px; }
+  .alix-post-caption { padding: 10px 14px 0; }
+  .alix-feed-card .alix-post-actions { padding: 0 10px; }
+  .alix-feed-card .alix-feed-media { border-radius: 0; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile: fixed, deliberate layout (no fluid stretch)                */
+/* ------------------------------------------------------------------ */
+html.alix-on-profile .alix-topbar-wordmark,
+html.alix-on-profile .alix-topbar-logo {
+  display: inline-flex;
+}
+html.alix-on-profile main {
+  max-width: 820px !important;
+  width: 100%;
+}
+html.alix-on-profile main > div > section:first-child {
+  padding-top: 16px;
+}
+html.alix-on-profile main > div > section:first-child > div:first-child {
+  align-items: center;
+  gap: 28px !important;
+}
+html.alix-on-profile main > div > section:first-child > div:first-child > div:first-child {
+  flex: 0 0 108px;
+  width: 108px;
+}
+html.alix-on-profile main > div > section:first-child > div:first-child > div:first-child img {
+  width: 108px !important;
+  height: 108px !important;
+}
+html.alix-on-profile main > div > section:first-child dl {
+  gap: 30px;
+}
+html.alix-on-profile main ul.grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+}
+html.alix-on-profile main ul.grid > li {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+}
+html.alix-on-profile .ax-tabs { border-bottom: 1px solid var(--border); }
+
+@media (max-width: 767px) {
+  html.alix-on-profile main > div > section:first-child {
+    padding-inline: 16px;
+  }
+  html.alix-on-profile main > div > section:first-child > div:first-child {
+    gap: 16px !important;
+  }
+  html.alix-on-profile main > div > section:first-child > div:first-child > div:first-child,
+  html.alix-on-profile main > div > section:first-child > div:first-child > div:first-child img {
+    flex-basis: 86px;
+    width: 86px !important;
+    height: 86px !important;
+  }
+  html.alix-on-profile main > div > section:first-child dl { gap: 22px; }
+  html.alix-on-profile main ul.grid { gap: 2px !important; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Loading skeleton polish for the home feed                           */
+/* ------------------------------------------------------------------ */
+.alix-feed-card.animate-pulse,
+.alix-home-shell .animate-pulse {
+  position: relative;
+  overflow: hidden;
+}
+.alix-home-shell .animate-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, transparent 66%);
+  background-size: 220% 100%;
+  animation: alixShimmer 1.3s linear infinite;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Watch reel: every video card opens that exact reel                  */
+/* ------------------------------------------------------------------ */
+.alixx-watch-reel {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.alixx-watch-reel:active { transform: scale(0.95); }
+.alixx-watch-reel-icon { font-size: 9px; line-height: 1; }
+.alixx-watch-reel.is-inline { pointer-events: auto; }
+
+/* ------------------------------------------------------------------ */
+/* Resistive pull-to-refresh indicator                                 */
+/* ------------------------------------------------------------------ */
+.alixx-pull {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 650;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -62px);
+  transition: opacity 0.16s ease;
+  box-shadow: 0 12px 32px -12px rgba(9, 14, 26, 0.45), 0 0 0 1px var(--border);
+  will-change: transform, opacity;
+}
+.alixx-pull.is-ready {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 12px 32px -12px rgba(9, 14, 26, 0.45);
+}
+.alixx-pull-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0.75;
+}
+.alixx-pull.is-busy .alixx-pull-dot { animation: alixSpin 0.7s linear infinite; opacity: 1; }
+
+/* Stop the browser/app from reloading when a downward swipe starts at the
+   top of a page. This was the "reload while scrolling" behaviour, separate
+   from the native pull-to-refresh gesture. */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* Respect reduced-motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+  .alix-motion-in,
+  html.alix-route-enter main,
+  .alix-story-ring.is-unseen {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Feed videos: show the whole frame (never a cropped/blank card)      */
+/* ------------------------------------------------------------------ */
+.alix-feed-card .alix-feed-media {
+  background: #000;
+}
+.alix-feed-card .alix-feed-video-el,
+.alix-feed-card .alix-feed-reel-video {
+  /* Keep a stable 4:5 frame so the feed does not jump when metadata loads,
+     but show the whole video inside it instead of cropping. */
+  aspect-ratio: 4 / 5 !important;
+  width: 100% !important;
+  max-height: 78vh;
+  object-fit: contain !important;
+  background: #000;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.alix-feed-card .alix-feed-media video::-webkit-media-controls {
+  display: none !important;
+}
+@media (max-width: 767px) {
+  .alix-feed-card .alix-feed-video-el,
+  .alix-feed-card .alix-feed-reel-video {
+    aspect-ratio: 4 / 5 !important;
+    max-height: 78vh;
+    object-fit: contain !important;
+  }
+}
+
+/* Multi-media feed posts: phones swipe, desktop keeps the arrow buttons. */
+@media (max-width: 767px) {
+  .alix-feed-media { touch-action: pan-y; }
+  .alix-feed-media button[aria-label="Previous photo"].z-10,
+  .alix-feed-media button[aria-label="Next photo"].z-10 {
+    display: none !important;
+  }
+}
+
+
+/* /assets/alix-settings.css */
+/* ALIX settings v2 — reference layout. */
+html.alix-settings-v2 main,
+html.alix-settings-v2 #alix-back-arrow,
+html.alix-settings-v2 .alix-topbar {
+  display: none !important;
+}
+
+#axs-page {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg, #fff);
+  color: var(--text, #0f172a);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.axs-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: calc(64px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 14px 0 10px;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--border, #eceff3);
+  background: var(--bg, #fff);
+}
+
+.axs-back {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+}
+
+.axs-back:active { background: var(--surface-2, #f1f4f8); }
+.axs-back svg { width: 25px; height: 25px; }
+
+.axs-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  color: var(--text, #0f172a);
+}
+
+.axs-ref {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2, #eef1f5);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.axs-ref svg { width: 19px; height: 19px; }
+.axs-ref:active { transform: scale(.98); }
+
+.axs-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: 28px;
+}
+
+.axs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.axs-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 14px 14px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.axs-row:active { background: var(--surface-2, #f6f8fb); }
+
+.axs-row::after {
+  content: "";
+  position: absolute;
+  left: 88px;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border, #eceff3);
+}
+
+.axs-list li:last-child .axs-row::after { display: none; }
+
+.axs-tile {
+  display: grid;
+  place-items: center;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--text, #0f172a) 6%, transparent);
+  color: var(--text, #0f172a);
+}
+
+.axs-tile svg { width: 27px; height: 27px; }
+
+.axs-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.axs-row-title {
+  font-size: 16.5px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  color: var(--text, #0f172a);
+}
+
+.axs-row-sub {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-muted, #6b7280);
+}
+
+.axs-row-chev { flex: 0 0 auto; color: var(--text, #0f172a); display: grid; place-items: center; }
+.axs-row-chev svg { width: 21px; height: 21px; }
+
+.axs-foot {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted, #9aa3af);
+}
+
+/* Panels */
+.axs-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg, #fff);
+  color: var(--text, #0f172a);
+}
+
+.axs-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: calc(62px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 14px 0 8px;
+  border-bottom: 1px solid var(--border, #eceff3);
+  flex: 0 0 auto;
+}
+
+.axs-panel-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+
+.axs-panel-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.axs-group { margin-bottom: 22px; }
+
+.axs-group-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted, #8a94a3);
+}
+
+.axs-ctl {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border, #eceff3);
+}
+
+.axs-ctl:last-child { border-bottom: 0; }
+
+.axs-ctl-text { flex: 1 1 auto; min-width: 0; }
+.axs-ctl-label { display: block; font-size: 15px; font-weight: 600; }
+.axs-ctl-desc { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--text-muted, #6b7280); }
+
+.axs-switch { flex: 0 0 auto; position: relative; display: inline-flex; width: 48px; height: 29px; }
+.axs-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.axs-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--surface-3, #d5dae1);
+  transition: background .16s ease;
+}
+.axs-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
+  transition: transform .16s ease;
+}
+.axs-switch input:checked + .axs-switch-track { background: #1a73e8; }
+.axs-switch input:checked + .axs-switch-track::after { transform: translateX(19px); }
+
+.axs-select {
+  flex: 0 0 auto;
+  max-width: 46%;
+  height: 36px;
+  padding: 0 30px 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2, #f1f4f8);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 13.5px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 15px;
+}
+
+.axs-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+
+.axs-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--surface-2, #f1f4f8);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.axs-action:active { transform: scale(.99); }
+.axs-action:disabled { opacity: .55; }
+.axs-action.is-primary { background: var(--text, #0f172a); color: var(--bg, #fff); }
+.axs-action.is-danger { background: color-mix(in srgb, #dc2626 12%, transparent); color: #dc2626; }
+
+.axs-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted, #6b7280);
+}
+
+.axs-field { display: block; margin-bottom: 11px; }
+.axs-field-label { display: block; margin-bottom: 5px; font-size: 12.5px; font-weight: 600; color: var(--text-muted, #6b7280); }
+
+.axs-input,
+.axs-textarea {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid var(--border, #dde2e9);
+  border-radius: 12px;
+  background: var(--surface-2, #f7f9fc);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 14.5px;
+  outline: none;
+}
+
+.axs-input:focus,
+.axs-textarea:focus { border-color: #1a73e8; background: var(--bg, #fff); }
+
+.axs-textarea { min-height: 92px; resize: vertical; }
+
+.axs-theme {
+  display: inline-flex;
+  margin-right: 8px;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--border, #dde2e9);
+  border-radius: 12px;
+  background: var(--bg, #fff);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.axs-theme.is-active { border-color: var(--text, #0f172a); background: var(--surface-2, #f1f4f8); }
+
+.axs-profile { display: flex; align-items: center; gap: 14px; padding: 4px 0 14px; }
+.axs-profile img, .axs-profile-fallback {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 58px;
+}
+.axs-profile-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2, #eef1f5);
+  font-size: 22px;
+  font-weight: 700;
+}
+.axs-profile-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.axs-profile-meta strong { font-size: 17px; font-weight: 700; }
+.axs-profile-meta span { font-size: 13.5px; color: var(--text-muted, #6b7280); }
+
+.axs-counts { display: flex; gap: 10px; }
+.axs-count {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 18px 8px;
+  border: 1px solid var(--border, #e6eaf0);
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.axs-count strong { font-size: 24px; font-weight: 750; letter-spacing: -0.02em; }
+.axs-count span { font-size: 13px; color: var(--text-muted, #6b7280); }
+
+.axs-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border, #eceff3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.axs-person:last-child { border-bottom: 0; }
+.axs-person img, .axs-person-fallback {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.axs-person-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2, #eef1f5);
+  font-weight: 700;
+}
+.axs-person-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.axs-person-text strong { font-size: 14.5px; font-weight: 650; }
+.axs-person-text span { font-size: 12.5px; color: var(--text-muted, #6b7280); }
+
+.axs-code {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px;
+  border-radius: 16px;
+  background: var(--surface-2, #f1f4f8);
+}
+.axs-code strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 740;
+  letter-spacing: -0.01em;
+  word-break: break-all;
+}
+.axs-copy {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: var(--bg, #fff);
+  color: var(--text, #0f172a);
+  cursor: pointer;
+}
+.axs-copy svg { width: 19px; height: 19px; }
+
+.axs-progress {
+  height: 9px;
+  margin-top: 16px;
+  border-radius: 999px;
+  background: var(--surface-3, #e2e7ee);
+  overflow: hidden;
+}
+.axs-progress-bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00a878, #4edba5);
+}
+
+.axs-progress-label { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--text-muted, #5f6b7a); }
+
+.axs-faq {
+  border-bottom: 1px solid var(--border, #eceff3);
+  padding: 12px 0;
+}
+.axs-faq summary { font-size: 14.5px; font-weight: 650; cursor: pointer; }
+.axs-faq p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text-muted, #6b7280); }
+
+.axs-about-name { margin: 0 0 4px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+
+.axs-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(34px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  transform: translate(-50%, 10px);
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: rgba(12, 20, 34, .94);
+  color: #fff;
+  font-size: 13.5px;
+  box-shadow: 0 14px 34px rgba(2, 8, 20, .32);
+  opacity: 0;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.axs-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 768px) {
+  #axs-page { left: 50%; width: 640px; margin-left: -320px; border-left: 1px solid var(--border, #eceff3); border-right: 1px solid var(--border, #eceff3); }
+  .axs-panel { left: 50%; width: 640px; margin-left: -320px; border-left: 1px solid var(--border, #eceff3); border-right: 1px solid var(--border, #eceff3); }
+}
+
+/* Signed-in accounts */
+.axs-accounts { display: flex; flex-direction: column; }
+.axs-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border, #eceff3);
+}
+.axs-account:last-of-type { border-bottom: 0; }
+.axs-account-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.axs-account.is-active .axs-account-main { cursor: default; }
+.axs-account img, .axs-account-fallback {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.axs-account-fallback {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2, #eef1f5);
+  font-weight: 700;
+}
+.axs-account-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.axs-account-text strong { font-size: 14.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.axs-account-text span { font-size: 12.5px; color: var(--text-muted, #6b7280); }
+.axs-account-badge {
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #00a878 14%, transparent);
+  color: #007a57;
+  font-size: 11px;
+  font-weight: 700;
+}
+.axs-account-remove {
+  flex: 0 0 auto;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  color: #dc2626;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.axs-account-remove:disabled { opacity: .5; }
+.axs-accounts .axs-note { margin: 10px 0 0; }
+
+.axs-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 3px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--surface-2, #f1f4f8);
+}
+.axs-tab {
+  flex: 1 1 0;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted, #6b7280);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 620;
+  cursor: pointer;
+}
+.axs-tab.is-active {
+  background: var(--bg, #fff);
+  color: var(--text, #0f172a);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .14);
+}
+.axs-add-form .axs-actions { margin-top: 12px; }
+.axs-check { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; font-size: 13px; color: var(--text-muted, #6b7280); }
+.axs-check input { width: 17px; height: 17px; accent-color: #1a73e8; }
+
+
+/* /assets/alix-mfa.css */
+/* Two-factor settings card */
+.alix-mfa-card { margin: 0; }
+.alix-mfa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+}
+.alix-mfa-row + .alix-mfa-row { border-top: 1px solid var(--border); }
+.alix-mfa-copy { min-width: 0; }
+.alix-mfa-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.alix-mfa-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.alix-mfa-state {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.alix-mfa-rows { margin: 6px 0 0; }
+.alix-mfa-foot-sheet {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-subtle);
+}
+.alix-mfa-foot {
+  margin: 0;
+  padding: 10px 16px 14px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-subtle);
+  border-top: 1px solid var(--border);
+}
+
+/* Buttons */
+.alix-mfa-btn {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.alix-mfa-btn:active { transform: scale(0.97); }
+.alix-mfa-btn:disabled { opacity: 0.55; }
+.alix-mfa-btn.is-small { padding: 0 13px; font-size: 12px; }
+.alix-mfa-btn.is-primary {
+  border-color: transparent;
+  background: var(--navy, #101b35);
+  color: #fff;
+}
+.alix-mfa-btn.is-ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+.alix-mfa-btn.is-danger {
+  border-color: transparent;
+  background: #b42318;
+  color: #fff;
+}
+
+/* Sheets */
+.alix-mfa-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(6, 12, 24, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: alix-mfa-fade 0.18s ease both;
+}
+.alix-mfa-sheet {
+  width: 100%;
+  max-width: 440px;
+  max-height: 88vh;
+  overflow: auto;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px 20px 0 0;
+  background: var(--surface, #fff);
+  color: var(--text, #101b35);
+  box-shadow: 0 -18px 50px rgba(4, 10, 22, 0.35);
+  animation: alix-mfa-rise 0.22s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.alix-mfa-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.alix-mfa-sheet-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.alix-mfa-close {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px;
+  cursor: pointer;
+}
+.alix-mfa-code {
+  width: 100%;
+  height: 50px;
+  margin: 12px 0 6px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2, #f4f6fa);
+  color: var(--text);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-align: center;
+}
+.alix-mfa-code:focus {
+  outline: 2px solid var(--navy, #101b35);
+  outline-offset: 1px;
+}
+.alix-mfa-note {
+  margin: 6px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.alix-mfa-note.is-error { color: #c4322a; min-height: 1em; }
+.alix-mfa-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.alix-mfa-actions .alix-mfa-btn { min-height: 42px; padding: 0 18px; }
+.alix-mfa-secret {
+  display: block;
+  margin: 10px 0 2px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface-2, #f4f6fa);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  word-break: break-word;
+  user-select: all;
+}
+.alix-mfa-link {
+  display: inline-block;
+  margin: 4px 0 6px;
+  color: #1d63d1;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.alix-mfa-recovery {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 10px 0;
+}
+.alix-mfa-recovery code {
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--surface-2, #f4f6fa);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+@keyframes alix-mfa-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes alix-mfa-rise { from { transform: translateY(18px); opacity: 0.7; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .alix-mfa-modal, .alix-mfa-sheet { animation: none; }
+}
+
+
+/* /assets/alix-home-redesign.css */
+/* ALIX homepage experience layer. */
+.alix-home-header .alix-topbar-actions > a[aria-label="Search"] {
+  display: none !important;
+}
+.alix-home-header .alix-topbar-actions > * {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Greeting block */
+.alixx-kicker {
+  color: var(--text-muted, #5b6980) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  font-size: 0.75rem !important;
+}
+.alixx-sub {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-subtle, #8a97ad);
+}
+
+/* Feed tabs as a restrained segmented control */
+.alix-feed-filters.alix-feed-filters {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-2, #eef2f7);
+  border: 1px solid var(--border, #e2e8f0);
+  width: fit-content;
+}
+.alixx-tab {
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 7px 16px !important;
+  font-size: 0.6875rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  color: var(--text-muted, #5b6980) !important;
+  background: transparent !important;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.alixx-tab.is-active {
+  background: var(--surface, #fff) !important;
+  color: var(--text, #101b35) !important;
+  box-shadow: 0 1px 3px rgba(16, 27, 53, 0.12);
+}
+
+/* Comment previews */
+.alixx-comments {
+  padding: 0 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.alixx-comment {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text, #101b35);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alixx-comment strong {
+  font-weight: 700;
+  margin-right: 4px;
+}
+.alixx-comments-more {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--text-subtle, #8a97ad);
+  cursor: pointer;
+}
+.alixx-comments-more:hover {
+  color: var(--text-muted, #5b6980);
+}
+
+/* Double-tap heart */
+.alixx-heart {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 35;
+}
+.alixx-heart svg {
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
+  animation: alixx-heart-pop 0.7s ease-out forwards;
+}
+@keyframes alixx-heart-pop {
+  0% { transform: scale(0.3); opacity: 0; }
+  35% { transform: scale(1.12); opacity: 1; }
+  70% { transform: scale(0.98); opacity: 1; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+/* Skeletons */
+.alixx-skeleton {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-lg, 16px);
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.alixx-sk-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.alixx-sk-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  flex: 0 0 38px;
+  background: var(--surface-2, #eef2f7);
+}
+.alixx-sk-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.alixx-sk-lines i,
+.alixx-sk-line {
+  display: block;
+  height: 9px;
+  border-radius: 6px;
+  background: var(--surface-2, #eef2f7);
+}
+.alixx-sk-lines i:first-child { width: 38%; }
+.alixx-sk-lines i:last-child { width: 24%; height: 7px; }
+.alixx-sk-media {
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  background: var(--surface-2, #eef2f7);
+}
+.alixx-sk-line { width: 82%; }
+.alixx-sk-line.short { width: 52%; }
+.alixx-sk-avatar,
+.alixx-sk-lines i,
+.alixx-sk-line,
+.alixx-sk-media {
+  animation: alixx-shimmer 1.3s ease-in-out infinite;
+}
+@keyframes alixx-shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Community + discovery modules */
+.alixx-modules {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 0 4px 18px;
+}
+.alixx-module {
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #fff);
+  border-radius: var(--radius-lg, 16px);
+  padding: 14px;
+  animation: alixx-rise 0.35s ease-out both;
+}
+@keyframes alixx-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.alixx-module-head { margin-bottom: 10px; }
+.alixx-module-kicker {
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-strong, #0b7a57);
+}
+.alixx-module-head h2 {
+  margin: 2px 0 2px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--text, #101b35);
+}
+.alixx-module-head p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted, #5b6980);
+}
+
+.alixx-community-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 6px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+.alixx-community-row + .alixx-community-row { border-top: 1px solid var(--border, #e2e8f0); }
+.alixx-community-row:hover { background: var(--surface-2, #eef2f7); }
+.alixx-community-row img,
+.alixx-avatar-fallback {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2, #eef2f7);
+  color: var(--accent-strong, #0b7a57);
+  font-weight: 800;
+  font-size: 0.8125rem;
+}
+.alixx-community-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.alixx-community-main strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text, #101b35);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alixx-community-main span {
+  font-size: 0.72rem;
+  color: var(--text-muted, #5b6980);
+}
+.alixx-community-go {
+  color: var(--text-subtle, #8a97ad);
+  font-size: 18px;
+}
+
+.alixx-discover-track {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+}
+.alixx-discover-track::-webkit-scrollbar { display: none; }
+.alixx-creator {
+  flex: 0 0 108px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+}
+.alixx-creator-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  color: inherit;
+  width: 100%;
+}
+.alixx-creator img,
+.alixx-creator .alixx-avatar-fallback {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  font-size: 1rem;
+}
+.alixx-creator strong {
+  font-size: 0.75rem;
+  font-weight: 800;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alixx-creator-link > span:last-child {
+  font-size: 0.6875rem;
+  color: var(--text-muted, #5b6980);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alixx-verified { color: #1d9bf0; }
+.alixx-follow {
+  width: 100%;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 8px;
+  font: 700 0.6875rem/1 inherit;
+  background: var(--accent, #16c784);
+  color: #fff;
+  cursor: pointer;
+}
+.alixx-follow.is-on {
+  background: transparent;
+  color: var(--text-muted, #5b6980);
+  border: 1px solid var(--border, #e2e8f0);
+}
+.alixx-follow[disabled] { opacity: 0.6; }
+
+/* Empty state */
+.alixx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 30px 20px 34px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--surface, #fff);
+  color: var(--text, #101b35);
+}
+.alixx-empty svg { color: var(--text-muted, #5b6980); margin-bottom: 4px; }
+.alixx-empty h3 { margin: 0; font-size: 0.9375rem; font-weight: 800; }
+.alixx-empty p { margin: 0; max-width: 260px; font-size: 0.78rem; color: var(--text-muted, #5b6980); }
+.alixx-empty-cta {
+  margin-top: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font: 700 0.75rem/1 inherit;
+  background: var(--accent, #16c784);
+  color: #fff;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alixx-module,
+  .alixx-heart svg,
+  .alixx-skeleton * {
+    animation: none !important;
+  }
+}
+
+
+/* /assets/alix-feed-polish.css */
+/**
+ * Home feed spacing only.
+ *
+ * Earlier versions of this file restyled tabs, media frames, icons and
+ * controls. That changed the look of the feed, so everything visual has been
+ * removed; this file now only gives the feed breathing room and keeps the last
+ * card clear of the fixed glass tab bar.
+ */
+
+.alix-home-posts {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.alix-home-posts .alix-feed-card {
+  margin-bottom: 14px !important;
+  border-radius: 4px !important;
+}
+
+.alix-home-posts .alix-feed-card .alix-feed-media,
+.alix-home-posts .alix-feed-card .alix-feed-reel-media {
+  border-radius: 4px !important;
+}
+
+/* ------------------------------------------------ full-width feed tabs */
+
+body.route-home .alix-home-stories {
+  padding-bottom: 10px !important;
+}
+
+/* The greeting row is already hidden; turn its wrapper into a bare strip. */
+body.route-home .alix-home-intro {
+  padding: 0 !important;
+}
+
+body.route-home .alix-feed-filters {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 10px 0 12px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.route-home .alix-feed-filters-pill {
+  display: none !important;
+}
+
+body.route-home .alix-feed-filter {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 0 !important;
+  color: transparent !important;
+}
+
+/* The bundled labels are literal uppercase and React re-renders them, so the
+   title-case labels are painted here while the real text stays in the DOM. */
+body.route-home .alix-feed-filter::before {
+  content: "For You";
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.005em;
+  color: var(--text-muted);
+}
+
+body.route-home .alix-feed-filter:last-of-type::before {
+  content: "Following";
+}
+
+body.route-home .alix-feed-filter.is-active::before {
+  color: var(--text);
+}
+
+body.route-home .alix-feed-filter.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 44px;
+  height: 2px;
+  margin-left: -22px;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  body.route-home .alix-feed-filters {
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  }
+}
+
+/* --------------------------------------------- continuous navy feed surface */
+
+/* Card chrome inherits the page navy; black is reserved for the media frame. */
+body.route-home .alix-feed-card {
+  margin-bottom: 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+body.route-home .alix-feed-card > header {
+  padding: 12px 14px 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+body.route-home .alix-feed-card .alix-post-caption,
+body.route-home .alix-feed-card .alix-post-actions,
+body.route-home .alix-feed-card .alixx-comments {
+  background: transparent !important;
+}
+
+body.route-home .alix-feed-card .alix-feed-media,
+body.route-home .alix-feed-card .alix-feed-reel-media {
+  border-radius: 0 !important;
+  background: #000 !important;
+}
+
+/* Keep author, caption and actions fully clear of the glass tab bar. */
+body.route-home .alix-home-posts {
+  gap: 10px !important;
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* The promo strip sat between the tabs and the first post; remove it so the
+   tab bar leads straight into the feed. */
+body.route-home .alix-ref-banner {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------- scrollbars */
+
+/* The home feed is a touch surface, not a desktop document: no visible
+   scrollbar tracks, but scrolling itself is untouched. */
+html:has(body.route-home),
+html:has(body.route-home) *,
+body.route-home,
+body.route-home * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html:has(body.route-home)::-webkit-scrollbar,
+html:has(body.route-home) *::-webkit-scrollbar,
+body.route-home::-webkit-scrollbar,
+body.route-home *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* ------------------------------------------------------- page transitions */
+
+/* One short fade/rise when the top-level route changes. It never waits for
+   data and never animates in-place updates like a new reel id. */
+@keyframes alix-page-in {
+  from { opacity: 0.72; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+main.alix-page-enter {
+  animation: alix-page-in 0.18s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main.alix-page-enter { animation: none !important; }
+}
+
+
+/* /assets/alix-messages-redesign.css */
+/* ALIX messages redesign — warm, WhatsApp-inspired, mobile first. */
+
+/* ---------- conversation list ---------- */
+body.alix-route-messages main {
+  background: var(--bg, #f7f9fc);
+}
+body.alix-route-messages main > .flex.h-full.flex-col > header {
+  padding-top: 18px;
+  padding-bottom: 6px;
+}
+body.alix-route-messages main > .flex.h-full.flex-col > header h1 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.15;
+}
+.amx-heading {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.amx-greeting {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-muted, #5b6980);
+}
+body.alix-route-messages main header button,
+body.alix-route-messages main header a {
+  border-radius: 999px;
+}
+
+/* search */
+body.alix-route-messages main input[placeholder] {
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e5eaf2);
+  box-shadow: 0 1px 2px rgba(16, 27, 53, 0.04);
+  font-size: 0.875rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+body.alix-route-messages main input[placeholder]:focus {
+  border-color: color-mix(in srgb, var(--accent, #16c784) 55%, var(--border, #e5eaf2));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #16c784) 14%, transparent);
+}
+
+/* recent contacts rail */
+.amx-rail {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 12px 16px 14px;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.amx-rail::-webkit-scrollbar { display: none; }
+.amx-person {
+  flex: 0 0 auto;
+  width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  color: inherit;
+  scroll-snap-align: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.amx-avatar {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(140deg, #1f4ead, #1d3d7c);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.15rem;
+  box-shadow: 0 2px 8px rgba(16, 27, 53, 0.1);
+  transition: transform 0.16s ease;
+}
+.amx-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.amx-person:active .amx-avatar { transform: scale(0.95); }
+.amx-avatar.is-new {
+  background: color-mix(in srgb, var(--accent, #16c784) 16%, var(--surface, #fff));
+  color: var(--accent-strong, #0b7a57);
+  border: 1px dashed color-mix(in srgb, var(--accent, #16c784) 55%, transparent);
+  box-shadow: none;
+}
+.amx-person-name {
+  max-width: 78px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-muted, #5b6980);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.amx-person-preview {
+  max-width: 78px;
+  margin-top: -2px;
+  font-size: 0.6rem;
+  line-height: 1.2;
+  color: var(--text-subtle, #8a97a8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.amx-person.has-unread .amx-person-name {
+  color: var(--text, #101b35);
+  font-weight: 750;
+}
+.amx-person.has-unread .amx-person-preview {
+  color: var(--text-muted, #5b6980);
+  font-weight: 600;
+}
+.amx-person.has-unread .amx-avatar {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #16c784) 60%, transparent), 0 2px 8px rgba(16, 27, 53, 0.1);
+}
+.amx-unread-dot {
+  position: absolute;
+  right: 0;
+  top: 0;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--accent, #16c784);
+  color: #04101f;
+  font-size: 0.6rem;
+  font-weight: 800;
+  border: 2px solid var(--bg, #f7f9fc);
+}
+.amx-rail-divider {
+  height: 1px;
+  margin: 0 16px 6px;
+  background: color-mix(in srgb, var(--border, #e5eaf2) 70%, transparent);
+}
+
+/* conversation rows */
+body.alix-route-messages main ul {
+  gap: 2px;
+}
+body.alix-route-messages main ul li a {
+  padding: 11px 12px;
+  border-radius: 18px;
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+body.alix-route-messages main ul li a:hover {
+  background: var(--surface, #fff) !important;
+  box-shadow: 0 1px 2px rgba(16, 27, 53, 0.05);
+}
+body.alix-route-messages main ul li a:active { transform: scale(0.994); }
+body.alix-route-messages main ul li a > span:first-child {
+  width: 54px !important;
+  height: 54px !important;
+  font-size: 1.05rem !important;
+  box-shadow: 0 2px 8px rgba(16, 27, 53, 0.08);
+}
+body.alix-route-messages main ul li a p:first-of-type {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+body.alix-route-messages main ul li a p:last-of-type {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text-muted, #5b6980);
+  margin-top: 3px;
+}
+body.alix-route-messages main ul li a .bg-accent,
+body.alix-route-messages main ul li a span[class*="rounded-full"][class*="bg-"] {
+  font-weight: 700;
+}
+
+/* empty state */
+.amx-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 40px 28px 48px;
+  gap: 8px;
+  color: var(--text, #101b35);
+}
+.amx-empty svg { color: var(--text-muted, #5b6980); margin-bottom: 6px; }
+.amx-empty h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.amx-empty p {
+  margin: 0;
+  max-width: 280px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted, #5b6980);
+}
+.amx-empty button {
+  margin-top: 12px;
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 22px;
+  font: 700 0.85rem/1 inherit;
+  background: var(--accent, #16c784);
+  color: #04101f;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -10px rgba(22, 199, 132, 0.7);
+}
+
+/* header menu */
+.amx-menu {
+  position: fixed;
+  top: 58px;
+  right: 14px;
+  z-index: 60;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e5eaf2);
+  box-shadow: 0 18px 40px -16px rgba(16, 27, 53, 0.35);
+  display: none;
+}
+.amx-menu.is-open { display: block; }
+.amx-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+  padding: 11px 12px;
+  font: 600 0.84rem/1 inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.amx-menu button:hover { background: var(--surface-2, #eef2f7); }
+
+/* ---------- conversation screen (chat layer) ---------- */
+#alix-chat-v2 .cv2-wall {
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, #16c784 9%, transparent), transparent 60%),
+    linear-gradient(180deg, #fbfdfb, #f4f8f6);
+}
+html.dark #alix-chat-v2 .cv2-wall {
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, #16c784 10%, transparent), transparent 60%),
+    linear-gradient(180deg, #0d1524, #0b1220);
+}
+#alix-chat-v2 .cv2-top {
+  background: color-mix(in srgb, var(--surface, #fff) 86%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+#alix-chat-v2 .cv2-avatar {
+  box-shadow: 0 2px 8px rgba(16, 27, 53, 0.12);
+}
+#alix-chat-v2 .cv2-log {
+  padding: 14px 14px 10px;
+  gap: 4px;
+}
+#alix-chat-v2 .cv2-bubble {
+  border-radius: 16px !important;
+  padding: 9px 13px;
+  box-shadow: 0 1px 1px rgba(16, 27, 53, 0.06);
+  animation: amx-bubble-in 0.18s ease-out both;
+}
+#alix-chat-v2 .cv2-row.them .cv2-bubble {
+  background: var(--surface, #fff) !important;
+  color: var(--text, #101b35) !important;
+  border: 1px solid color-mix(in srgb, var(--border, #e5eaf2) 70%, transparent) !important;
+  border-bottom-left-radius: 5px !important;
+}
+#alix-chat-v2 .cv2-row.me .cv2-bubble {
+  background: #d9fdd3 !important;
+  color: #10241b !important;
+  border-bottom-right-radius: 5px !important;
+}
+html.dark #alix-chat-v2 .cv2-row.me .cv2-bubble {
+  background: #1f5c46 !important;
+  color: #ecfff7 !important;
+}
+#alix-chat-v2 .cv2-time {
+  font-size: 10px;
+  opacity: 0.55;
+}
+#alix-chat-v2 .cv2-bar {
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+  background: color-mix(in srgb, var(--surface, #fff) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid color-mix(in srgb, var(--border, #e5eaf2) 65%, transparent);
+}
+#alix-chat-v2 .cv2-field {
+  border-radius: 22px !important;
+  background: var(--surface-2, #eef2f7) !important;
+  padding: 3px 4px 3px 14px !important;
+}
+#alix-chat-v2 .cv2-input {
+  font-size: 15px;
+}
+#alix-chat-v2 .cv2-send {
+  background: var(--accent, #16c784) !important;
+  color: #04101f !important;
+  border-radius: 999px !important;
+}
+#alix-chat-v2 .cv2-sheet-card {
+  border-radius: 22px 22px 0 0;
+}
+@keyframes amx-bubble-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #alix-chat-v2 .cv2-bubble { animation: none; }
+}
+
+/* ---------- inbox 2.0: filters ---------- */
+.amx-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 16px 10px;
+  scrollbar-width: none;
+}
+.amx-filters::-webkit-scrollbar { display: none; }
+.amx-filter {
+  flex: 0 0 auto;
+  border: 1px solid var(--border, #e5eaf2);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--text-muted, #5b6980);
+  padding: 7px 13px;
+  font: 600 0.75rem/1 inherit;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.amx-filter.is-on {
+  background: color-mix(in srgb, var(--accent, #16c784) 14%, var(--surface, #fff));
+  border-color: color-mix(in srgb, var(--accent, #16c784) 45%, transparent);
+  color: var(--text, #101b35);
+}
+.amx-filter-empty {
+  padding: 28px 24px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-muted, #5b6980);
+}
+.amx-filters[hidden] { display: none; }
+
+/* ---------- inbox 2.0: row menu ---------- */
+body.alix-route-messages main ul li a { position: relative; }
+.amx-row-menu {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 26px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-subtle, #8a97a8);
+  cursor: pointer;
+}
+.amx-row-menu:hover { background: var(--surface-2, #eef2f7); color: var(--text, #101b35); }
+
+/* ---------- inbox 2.0: selection ---------- */
+.amx-check {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border, #dbe3ef);
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #04101f;
+  background: var(--surface, #fff);
+}
+body.alix-route-messages main ul li a.is-selected { background: color-mix(in srgb, var(--accent, #16c784) 9%, transparent); }
+body.alix-route-messages main ul li a.is-selected .amx-check {
+  background: var(--accent, #16c784);
+  border-color: var(--accent, #16c784);
+}
+.amx-bulk {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  z-index: 62;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px 9px 14px;
+  border-radius: 16px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e5eaf2);
+  box-shadow: 0 16px 36px -14px rgba(16, 27, 53, 0.35);
+}
+.amx-bulk-count {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text, #101b35);
+}
+.amx-bulk button {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font: 600 0.74rem/1 inherit;
+  background: var(--surface-2, #eef2f7);
+  color: inherit;
+  cursor: pointer;
+}
+.amx-bulk button[data-bulk="done"] { background: var(--accent, #16c784); color: #04101f; }
+.amx-bulk button:disabled { opacity: 0.45; }
+
+/* ---------- inbox 2.0: conversation sheet ---------- */
+.amx-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: rgba(4, 10, 20, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.amx-sheet-card {
+  width: 100%;
+  max-width: 480px;
+  max-height: 80dvh;
+  overflow-y: auto;
+  padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--surface, #fff);
+  color: var(--text, #101b35);
+  border: 1px solid var(--border, #e5eaf2);
+}
+.amx-sheet-card h3 {
+  margin: 2px 4px 10px;
+  font-size: 0.98rem;
+  font-weight: 750;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.amx-sheet-action {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  padding: 13px 12px;
+  text-align: left;
+  font: 600 0.86rem/1.2 inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.amx-sheet-action:hover { background: var(--surface-2, #eef2f7); }
+.amx-sheet-action.is-on { color: var(--accent-strong, #0b7a57); }
+.amx-sheet-action.is-danger { color: #c23b3b; }
+
+/* ---------- inbox 2.0: toast ---------- */
+.amx-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 90;
+  max-width: 84vw;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: var(--text, #101b35);
+  color: var(--bg, #fff);
+  font: 600 0.76rem/1 inherit;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- inbox live typing ---------- */
+.amx-typing-text,
+body.alix-route-messages main ul li a p.amx-typing-text {
+  color: var(--accent-strong, #0b7a57);
+  font-weight: 650;
+}
+.amx-typing-text::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+  animation: amx-typing-pulse 1s ease-in-out infinite;
+}
+html.dark .amx-typing-text,
+html.dark body.alix-route-messages main ul li a p.amx-typing-text { color: #48e0b0; }
+@keyframes amx-typing-pulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .amx-typing-text::after { animation: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Compact inbox chrome: title, search, recent rail and filters take   */
+/* far less vertical space so the conversation list gets the screen.   */
+/* ------------------------------------------------------------------ */
+@media (max-width: 767px) {
+  body.alix-route-messages main > .flex.h-full.flex-col > header {
+    padding: 3px 14px 4px;
+    gap: 8px;
+  }
+  body.alix-route-messages main > .flex.h-full.flex-col > header h1,
+  body.alix-route-messages .amx-heading {
+    font-size: 0.98rem;
+    letter-spacing: -0.02em;
+  }
+  /* The page title is enough; the greeting line doubles the header height. */
+  body.alix-route-messages .amx-greeting { display: none; }
+  body.alix-route-messages main > .flex.h-full.flex-col > header h1 { gap: 0; }
+
+  body.alix-route-messages main header .flex.items-center.gap-1 button,
+  body.alix-route-messages main header .flex.items-center.gap-1 a {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  body.alix-route-messages main header .flex.items-center.gap-1 svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* search field */
+  body.alix-route-messages main > .flex.h-full.flex-col > header + div {
+    padding: 0 14px 4px;
+  }
+  body.alix-route-messages main input[placeholder] {
+    height: 32px;
+    border-radius: 11px;
+    font-size: 0.78rem;
+  }
+  body.alix-route-messages main > .flex.h-full.flex-col > header + div .relative svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* recent contacts rail */
+  .amx-rail {
+    gap: 8px;
+    padding: 4px 12px 4px;
+  }
+  .amx-person {
+    width: 54px;
+    gap: 2px;
+  }
+  .amx-rail .amx-avatar {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 0.82rem !important;
+    box-shadow: 0 1px 4px rgba(16, 27, 53, 0.1);
+  }
+  .amx-unread-dot {
+    min-width: 14px;
+    height: 14px;
+    font-size: 0.52rem;
+  }
+  .amx-person-name {
+    max-width: 54px;
+    font-size: 0.57rem;
+    line-height: 1.1;
+  }
+  .amx-person-preview {
+    max-width: 54px;
+    font-size: 0.51rem;
+  }
+  .amx-rail-divider { margin: 0 14px 1px; }
+
+  /* filter chips */
+  .amx-filters {
+    gap: 5px;
+    padding: 3px 12px 4px;
+  }
+  .amx-filter {
+    padding: 4px 9px;
+    font-size: 0.66rem;
+  }
+}
+
+/* The list-only floating actions must never follow you into a chat. */
+body:not(.alix-route-messages) #alix-new-group { display: none !important; }
+
+/* ---------- fixed header + recent rail, scrolling list ---------- */
+/* The bundle's flex column has no min-height:0 on its scroll child, so tall
+   conversation lists stretched the column and the whole page scrolled, taking
+   the header and the contacts rail with it. Bound the column and let only the
+   conversation list scroll. */
+body.alix-route-messages main,
+body.alix-route-messages main > .flex.h-full.flex-col {
+  height: 100%;
+  min-height: 0;
+}
+body.alix-route-messages main > .flex.h-full.flex-col {
+  overflow: hidden;
+}
+body.alix-route-messages main > .flex.h-full.flex-col > header,
+body.alix-route-messages main > .flex.h-full.flex-col > .px-4,
+body.alix-route-messages .amx-rail,
+body.alix-route-messages .amx-rail-divider {
+  flex: 0 0 auto;
+}
+body.alix-route-messages main > .flex.h-full.flex-col > .flex-1.overflow-y-auto {
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  /* Clear the fixed tab bar so the last conversations are reachable. */
+  padding-bottom: calc(6.6rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(6.6rem + env(safe-area-inset-bottom, 0px));
+}
+body.alix-route-messages .amx-rail {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+}
+
+
+/* /assets/alix-messages-polish.css */
+/**
+ * Messages screen polish: one search, one composer entry point, cleaner rail,
+ * clearer filters, aligned rows and a FAB that clears the glass tab bar.
+ */
+
+/* ------------------------------------------------------------ top layers */
+
+/* The app bar already duplicates what the messages header and the bottom nav
+   do. On this route keep only notifications. */
+body.alix-route-messages .alix-topbar-actions > a[aria-label="Search"],
+body.alix-route-messages .alix-topbar-actions > a[aria-label="Messages"] {
+  display: none !important;
+}
+
+/* One place to start a conversation: the floating button. */
+body.alix-route-messages main header button[aria-label="New message"] {
+  display: none !important;
+}
+
+/* Search stays a single, full-width field with a consistent 1.8 stroke. */
+body.alix-route-messages main input[placeholder*="Search"] {
+  height: 42px;
+  border-radius: 12px;
+}
+
+body.alix-route-messages main input[placeholder*="Search"]::placeholder {
+  letter-spacing: 0.01em;
+}
+
+body.alix-route-messages main svg {
+  stroke-width: 1.8 !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --------------------------------------------------------------- the rail */
+
+/* The contacts rail has been removed from the messages screen. */
+body.alix-route-messages .amx-rail,
+body.alix-route-messages .amx-rail-divider {
+  display: none !important;
+}
+
+body.alix-route-messages .amx-rail {
+  gap: 12px;
+  padding: 8px 14px 8px;
+  min-height: 74px;
+  height: auto;
+  align-items: flex-start;
+  overflow-y: hidden;
+}
+
+/* The strip carries names only; shrink the avatars so the header row is
+   shorter without losing the tap target. */
+body.alix-route-messages .amx-rail .amx-avatar {
+  width: 46px !important;
+  height: 46px !important;
+  font-size: 15px !important;
+}
+
+body.alix-route-messages .amx-rail .amx-person {
+  width: 56px;
+  min-height: 66px;
+  gap: 4px;
+}
+
+body.alix-route-messages .amx-rail .amx-person-name {
+  max-width: 56px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+body.alix-route-messages .amx-person {
+  width: 62px;
+  gap: 6px;
+  align-items: center;
+  min-height: 80px;
+}
+
+body.alix-route-messages .amx-person-name {
+  display: block;
+  width: 100%;
+  max-width: 62px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  padding-bottom: 2px;
+}
+
+/* The clipped mini previews are removed at the source; this also cleans any
+   row rendered before the update. */
+body.alix-route-messages .amx-person-preview {
+  display: none !important;
+}
+
+body.alix-route-messages .amx-avatar {
+  box-shadow: inset 0 0 0 1px rgba(16, 27, 53, 0.08);
+}
+
+/* ------------------------------------------------------------- filter chips */
+
+body.alix-route-messages .amx-filters {
+  gap: 6px;
+  padding: 10px 12px 8px;
+}
+
+body.alix-route-messages .amx-filter {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #fff);
+  color: var(--text-muted, #5b6980);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: none;
+}
+
+body.alix-route-messages .amx-filter.is-on {
+  background: #101b35;
+  border-color: #101b35;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(16, 27, 53, 0.22);
+}
+
+body.alix-route-messages .amx-filter:active {
+  transform: scale(0.97);
+}
+
+/* --------------------------------------------------------------- the rows */
+
+body.alix-route-messages main ul li a {
+  padding: 10px 12px !important;
+  border-radius: 14px;
+  gap: 12px;
+}
+
+body.alix-route-messages main ul li a > img,
+body.alix-route-messages main ul li a > div:first-child {
+  box-shadow: inset 0 0 0 1px rgba(16, 27, 53, 0.07);
+}
+
+/* No more three-dot button: the timestamp owns the right edge. */
+body.alix-route-messages .amx-row-menu {
+  display: none !important;
+}
+
+body.alix-route-messages main ul li a > :last-child {
+  margin-left: auto;
+  flex: 0 0 auto;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Avatar initials keep the same navy platform and readable white type. */
+body.alix-route-messages .amx-avatar {
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* ------------------------------------------------------- one composer FAB */
+
+.alix-msg-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 61;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: #101b35;
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(4, 10, 20, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.alix-msg-fab:active {
+  transform: scale(0.94);
+}
+
+.alix-msg-fab svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.9 !important;
+}
+
+.alix-msg-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(4, 10, 20, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.alix-msg-sheet-card {
+  width: 100%;
+  max-width: 460px;
+  margin: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--surface, #fff);
+  color: var(--text, #101b35);
+  box-shadow: 0 24px 60px rgba(2, 8, 20, 0.4);
+}
+
+.alix-msg-sheet-head {
+  padding: 8px 10px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle, #8a97ad);
+}
+
+.alix-msg-sheet button[data-new] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.alix-msg-sheet button[data-new]:active {
+  background: var(--surface-2, #eef2f7);
+}
+
+.alix-msg-sheet .alix-msg-sheet-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(16, 27, 53, 0.07);
+  color: #101b35;
+  flex: 0 0 auto;
+}
+
+.alix-msg-sheet small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted, #5b6980);
+}
+
+/* Dark theme keeps the same navy identity with a lighter outline. */
+.dark .alix-msg-fab {
+  background: #1b2a4a;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.dark .alix-msg-sheet .alix-msg-sheet-ic {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.dark body.alix-route-messages .amx-filter {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark body.alix-route-messages .amx-filter.is-on {
+  background: #1b2a4a;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+
+/* /assets/alix-interact.css */
+/* ALIX interaction layer.
+ *
+ * One motion language for the whole app: every press gives feedback, keyboard
+ * focus is visible, and media settles in instead of snapping. Everything is
+ * written with :where() so its specificity stays at zero and no existing
+ * component rule is overridden.
+ */
+
+:root {
+  --ax-tap: 120ms;
+  --ax-tap-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------------------------------------------------------- presses */
+
+/* Only properties used for feedback transition, and only on the elements that
+   actually take a tap. No layout properties are animated. */
+:where(button, [role="button"], .atb-item, .alix-tap) {
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform var(--ax-tap) var(--ax-tap-ease), opacity var(--ax-tap) ease;
+}
+
+:where(button, [role="button"], .atb-item, .alix-tap):active {
+  transform: scale(0.972);
+}
+
+/* Full-width rows read better with a slight press-in rather than a shrink. */
+:where(button, [role="button"]).ax-press-row:active {
+  transform: none;
+  opacity: 0.72;
+}
+
+/* --------------------------------------------------------------- keyboard */
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ax-focus, #16a34a);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Touch devices never show the ring for a finger press. */
+@media (pointer: coarse) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* --------------------------------------------------------------- disabled */
+
+:where(button, [role="button"])[disabled],
+:where(button, [role="button"])[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------------------------- media */
+
+/* Feed and post media fade in once decoded; no white flash, no layout shift. */
+main img.ax-img-pending {
+  opacity: 0;
+}
+main img {
+  transition: opacity 0.22s ease;
+}
+main img.ax-img-in {
+  animation: axImgIn 0.22s ease both;
+}
+@keyframes axImgIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* A video that has painted a frame should not flash its poster again. */
+main video {
+  background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], .atb-item, .alix-tap) {
+    transition: none !important;
+  }
+  :where(button, [role="button"], .atb-item, .alix-tap):active {
+    transform: none !important;
+  }
+  main img,
+  main img.ax-img-in {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

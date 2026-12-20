@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="Download ALIX for Android. Join the community, share moments and stay connected with friends, creators and communities." />
+  <title>Download ALIX</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/logo-192.png" />
+  <style>
+    :root {
+      --navy: #0a2a66;
+      --navy-soft: #33456b;
+      --green: #00b285;
+      --green-deep: #009a72;
+      --mint: #e8faf4;
+      --line: #e7ecf3;
+      --page: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--page);
+      color: var(--navy);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; }
+
+    /* soft mint shapes from the artwork */
+    .glow {
+      position: fixed;
+      z-index: -1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #d6f7ea, #eefbf6 65%, transparent 72%);
+      pointer-events: none;
+    }
+    .glow.a { width: 620px; height: 620px; top: -260px; right: -200px; }
+    .glow.b { width: 520px; height: 520px; bottom: -300px; left: -240px; }
+
+    .bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 22px 6px;
+    }
+    .brand img { display: block; width: 176px; height: auto; }
+    .open {
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--navy);
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(10, 42, 102, .06);
+    }
+    .open:hover { border-color: #cfd9e8; }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 6px 22px 40px; }
+
+    .hero { margin-top: 10px; }
+    .poster {
+      display: block;
+      border-radius: 22px;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .poster img { display: block; width: 100%; height: auto; }
+    .poster:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
+
+    .get {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+      gap: 34px;
+      align-items: start;
+      margin-top: 34px;
+      padding: 30px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: 0 18px 48px rgba(10, 42, 102, .07);
+    }
+    .chip {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--mint);
+      color: var(--green-deep);
+      font-size: 12.5px;
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+    .get h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(26px, 3.4vw, 38px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      color: var(--navy);
+    }
+    .get p.lead {
+      margin: 0 0 20px;
+      max-width: 46ch;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--navy-soft);
+    }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 54px;
+      padding: 0 26px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #00c08b, #00a97c);
+      color: #fff;
+      font-size: 16.5px;
+      font-weight: 750;
+      text-decoration: none;
+      box-shadow: 0 12px 26px rgba(0, 178, 133, .32);
+    }
+    .cta:hover { filter: brightness(1.03); }
+    .cta:active { transform: translateY(1px); }
+    .cta svg { width: 22px; height: 22px; }
+    .cta small {
+      font-size: 12px;
+      font-weight: 650;
+      opacity: .9;
+      padding-left: 2px;
+    }
+    .meta {
+      margin: 12px 0 0;
+      font-size: 12.5px;
+      color: #6b7c99;
+    }
+
+    .stores { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .store {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 14px;
+      border-radius: 11px;
+      background: #0d0f14;
+      color: #fff;
+      text-decoration: none;
+      cursor: default;
+    }
+    .store svg { width: 20px; height: 20px; flex: 0 0 auto; }
+    .store span { display: flex; flex-direction: column; line-height: 1.15; }
+    .store em { font-style: normal; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+    .store b { font-size: 14px; font-weight: 650; }
+
+    .steps {
+      margin: 0;
+      padding: 20px 22px;
+      border-radius: 18px;
+      background: #f7f9fc;
+      list-style: none;
+      counter-reset: step;
+    }
+    .steps li {
+      position: relative;
+      counter-increment: step;
+      padding: 0 0 16px 34px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--navy-soft);
+    }
+    .steps li:last-child { padding-bottom: 0; }
+    .steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: -2px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .steps strong { color: var(--navy); font-weight: 700; }
+
+    footer {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 22px 48px;
+      font-size: 12.5px;
+      color: #7b89a3;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      justify-content: space-between;
+    }
+    footer a { color: #4a5a7a; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 820px) {
+      .get { grid-template-columns: 1fr; gap: 24px; padding: 22px; }
+      .bar { padding: 16px 16px 4px; }
+      .brand img { width: 142px; }
+      main { padding: 4px 16px 32px; }
+      .poster { border-radius: 16px; }
+      .cta { width: 100%; }
+    }
+    @media (max-width: 480px) {
+      .open { padding: 9px 14px; font-size: 13px; }
+      .get { padding: 18px; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow a" aria-hidden="true"></div>
+  <div class="glow b" aria-hidden="true"></div>
+
+  <header class="bar">
+    <a class="brand" href="/" aria-label="ALIX home">
+      <img src="/download/alix-logo-lockup.webp" alt="ALIX — connect, share, belong" width="425" height="212" />
+    </a>
+    <a class="open" href="/login">Open ALIX</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <a class="poster" id="posterLink" href="/download/alix-1.1.14.apk" download aria-label="Download the ALIX app for Android">
+        <picture>
+          <source srcset="/download/alix-download-showcase.webp" type="image/webp" />
+          <img src="/download/alix-download-showcase.webp" alt="Download ALIX today: connect, share, chat and explore with friends, creators and communities." width="1400" height="930" />
+        </picture>
+      </a>
+    </section>
+
+    <section class="get" id="get">
+      <div class="get-copy">
+        <span class="chip" id="versionChip">Version 1.1.14</span>
+        <h1>Get ALIX on your Android phone</h1>
+        <p class="lead">Download the installation file, open it once and allow installs from ALIX. Your account, chats and communities carry over — nothing else to set up.</p>
+        <a class="cta" id="cta" href="/download/alix-1.1.14.apk" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" /><path d="m7 11 5 5 5-5" /><path d="M4.5 20h15" />
+          </svg>
+          <span>Download ALIX</span>
+          <small id="apkSize">3.0 MB</small>
+        </a>
+        <p class="meta" id="metaLine">Android 7.0 or newer · APK package · Free</p>
+
+        <div class="stores" aria-label="Store availability">
+          <span class="store" title="Google Play release coming soon">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.6 2.3a1.4 1.4 0 0 0-.6 1.2v17a1.4 1.4 0 0 0 .6 1.2l9.1-9.7-9.1-9.7Zm10.5 8.5 2.6-2.8L5.4 1.9a1 1 0 0 0-.5-.2l9.2 9.1Zm0 2.4-9.2 9.1c.2 0 .3 0 .5-.2l11.3-6.1-2.6-2.8Zm4-3.4-2.4 2.6 2.4 2.6 2.2-1.2c.9-.5.9-1.9 0-2.4l-2.2-1.6Z"/></svg>
+            <span><em>Get it on</em><b>Google Play</b></span>
+          </span>
+          <span class="store" title="App Store release coming soon">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.5 12.6c0-2 1.6-3 1.7-3-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.7-3.1.7-.7 0-1.7-.7-2.8-.7-1.4 0-2.7.8-3.5 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.6 2.2 2.7 2.2 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1 2.6-2.1.8-1.2 1.2-2.4 1.2-2.5 0 0-2.4-.9-2.5-3.7ZM14.6 6.6c.6-.7 1-1.7.9-2.6-.9 0-2 .6-2.6 1.3-.6.6-1.1 1.7-.9 2.6 1 .1 2-.6 2.6-1.3Z"/></svg>
+            <span><em>Download on the</em><b>App Store</b></span>
+          </span>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li><strong>Tap “Download ALIX”.</strong> The installation file saves to your phone.</li>
+        <li><strong>Open the downloaded file.</strong> If Android asks, allow installs from this source once.</li>
+        <li><strong>Sign in and go.</strong> Your account, chats and communities are already waiting.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>
+    <span>© ALIX · Connect • Share • Belong</span>
+    <span><a href="/login">Sign in</a> · <a href="/register">Create account</a> · <a href="/">Open the web app</a></span>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      var APK = '/download/alix-1.1.14.apk';
+      var cta = document.getElementById('cta');
+      var poster = document.getElementById('posterLink');
+      var versionChip = document.getElementById('versionChip');
+      var sizeEl = document.getElementById('apkSize');
+
+      function mb(bytes) {
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      fetch('/download/version.json?ts=' + Date.now(), { cache: 'no-store' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (info) {
+          if (!info) return;
+          if (info.url) {
+            APK = info.url.charAt(0) === '/' ? info.url : '/download/' + info.url;
+            cta.href = APK;
+            poster.href = APK;
+          }
+          if (info.version) versionChip.textContent = 'Version ' + info.version;
+          if (info.versionCode) document.getElementById('metaLine').textContent = 'Android 7.0 or newer · APK package · Build ' + info.versionCode + ' · Free';
+        })
+        .catch(function () {})
+        .then(function () {
+          return fetch(APK, { method: 'HEAD', cache: 'no-store' });
+        })
+        .then(function (res) {
+          var length = Number(res.headers.get('content-length'));
+          if (length) sizeEl.textContent = mb(length);
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

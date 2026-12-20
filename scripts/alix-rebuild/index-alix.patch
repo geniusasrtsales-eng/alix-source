@@ -1,0 +1,4039 @@
+--- a/index-ALIX.js
++++ b/index-ALIX.js
+@@ -17993,15 +17993,19 @@
+     let u = await import(n.module);
+     return (s[n.id] = u), u;
+   } catch (u) {
+-    return (
+-      console.error(
+-        `Error loading route module \`${n.module}\`, reloading page...`,
+-      ),
+-      console.error(u),
+-      window.__reactRouterContext && window.__reactRouterContext.isSpaMode,
+-      window.location.reload(),
+-      new Promise(() => {})
+-    );
++    // A single failed chunk request used to reload the whole page, which on a
++    // flaky mobile connection looked like the app randomly refreshing. Retry
++    // the import once with a cache-buster instead of restarting the app.
++    console.error(`Error loading route module \`${n.module}\`, retrying...`);
++    console.error(u);
++    try {
++      const retry = n.module + (n.module.indexOf("?") === -1 ? "?" : "&") + "retry=" + Date.now();
++      const loaded = await import(retry);
++      return ((s[n.id] = loaded), loaded);
++    } catch (retryError) {
++      console.error("Route module retry failed", retryError);
++      return new Promise(() => {});
++    }
+   }
+ }
+ function aN(n) {
+@@ -19579,7 +19583,7 @@
+     role: "img",
+     "aria-label": "Verified account",
+     title: "Verified account",
+-    className: ae("inline-flex shrink-0", dw[s], u),
++    className: ae("alix-verified inline-flex shrink-0", dw[s], u),
+     children: i.jsxs("svg", {
+       width: n,
+       height: n,
+@@ -19671,7 +19675,8 @@
+         c && c.id === s.id ? { ...c, followState: u } : c,
+       ),
+         n.invalidateQueries({ queryKey: ["profile"] }),
+-        n.invalidateQueries({ queryKey: ["feed"] });
++        n.invalidateQueries({ queryKey: ["feed"] }),
++        n.invalidateQueries({ queryKey: ["suggestions"] });
+     },
+   });
+ }
+@@ -20141,8 +20146,10 @@
+   const T =
+     "grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface-2 md:hidden";
+   return i.jsxs("div", {
+-    className: "flex h-full flex-col",
++    className: "flex h-full flex-col alix-chat",
++    id: "alix-chat-" + n,
+     children: [
++      i.jsx(AlixSlot, { name: "ChatTheme", props: { conversationId: n } }),
+       i.jsxs("header", {
+         className: "flex h-[4.25rem] shrink-0 items-center gap-3 px-3 md:px-5",
+         children: [
+@@ -20208,6 +20215,8 @@
+                   "hidden h-10 w-10 cursor-not-allowed place-items-center rounded-full text-ink opacity-40 sm:grid",
+                 children: i.jsx(lw, { size: 22, strokeWidth: 1.8 }),
+               }),
++              i.jsx(AlixSlot, { name: "ChatGallery", props: { conversationId: n } }),
++              i.jsx(AlixSlot, { name: "ChatAppearance", props: { conversationId: n } }),
+               i.jsx(ee, {
+                 to: y ? `/u/${y.username}` : "/messages",
+                 "aria-label": "View profile",
+@@ -20373,6 +20382,11 @@
+                                     }),
+                                   ],
+                                 }),
++                              _.attachment &&
++                                i.jsx(AlixSlot, {
++                                  name: "ChatAttachment",
++                                  props: { attachment: _.attachment, mine: U, caption: _.body },
++                                }),
+                               _.body &&
+                                 i.jsx("p", {
+                                   className: "whitespace-pre-line break-words",
+@@ -20417,6 +20431,7 @@
+           className:
+             "flex items-center gap-1 rounded-full bg-surface-2 py-1 pl-4 pr-1",
+           children: [
++            i.jsx(AlixSlot, { name: "ChatAttach", props: { conversationId: n } }),
+             i.jsx("input", {
+               value: g,
+               onChange: (_) => b(_.target.value),
+@@ -20640,11 +20655,22 @@
+   { to: "/create", label: "Create", icon: Pf },
+   { to: "/reels", label: "Reels", icon: bv },
+   { to: "/messages", label: "Messages", icon: Ha },
++  { to: "/more", label: "More", icon: AlixIconMore },
+ ];
+ function Aw({ mode: n = "normal" }) {
+   const { data: s } = Et(),
+     { pathname: u } = Zt(),
+-    c = $f(n === "scroll" ? 60 : Number.MAX_SAFE_INTEGER);
++    c = er().data?.unread ?? 0,
++    d = Av().data?.items ?? [],
++    f = d.reduce((b, v) => b + (v.unreadCount || 0), 0),
++    h = [
++      { to: "/", label: "Home", icon: Cv, end: !0 },
++      { to: "/search", label: "Search", icon: Rl },
++      { to: "/reels", label: "Reels", icon: bv },
++      { to: "/create", label: "Create", icon: Pf, create: !0 },
++      { to: "/messages", label: "Messages", icon: Ha, badge: f },
++      { to: "/notifications", label: "Notifications", icon: Zf, badge: c },
++    ];
+   return (
+     j.useEffect(() => {
+       window.dispatchEvent(new Event("scroll"));
+@@ -20653,84 +20679,106 @@
+       ? null
+       : i.jsx("nav", {
+           "aria-label": "Primary",
+-          className: ae(
+-            "fixed inset-x-0 bottom-0 z-40 bg-bg/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl transition-transform duration-300 ease-out md:hidden",
+-            c ? "translate-y-full" : "translate-y-0",
+-          ),
+-          children: i.jsxs("ul", {
+-            className: "flex h-[3.5rem] items-stretch px-0.5",
+-            children: [
+-              zw.map(({ to: d, label: f, icon: h, ...p }) =>
+-                i.jsx(
+-                  "li",
+-                  {
+-                    className: "flex-1",
+-                    children: i.jsx(Wa, {
+-                      to: d,
+-                      end: "end" in p ? p.end : !1,
+-                      "aria-label": f,
+-                      className: ({ isActive: g }) =>
+-                        ae(
+-                          "flex h-full flex-col items-center justify-center gap-0.5 text-[0.5625rem] font-medium transition-colors",
+-                          g ? "text-accent-strong" : "text-muted",
+-                        ),
+-                      children: ({ isActive: g }) =>
+-                        i.jsxs(i.Fragment, {
+-                          children: [
+-                            i.jsx("span", {
+-                              className: ae(
+-                                "grid h-7 w-11 place-items-center rounded-full transition-colors",
+-                                g && "bg-accent-soft",
+-                              ),
+-                              children: i.jsx(h, {
+-                                size: 20,
+-                                strokeWidth: g ? 2.3 : 1.8,
++          className: "alix-bottom-nav md:hidden",
++          children: i.jsx("div", {
++            className: "alix-bottom-nav-pill",
++            children: i.jsxs("ul", {
++              className: "alix-bottom-nav-list",
++              children: [
++                h.map(({ to: p, label: g, icon: b, badge: v, create: y }) =>
++                  i.jsx(
++                    "li",
++                    {
++                      className: "alix-bottom-nav-cell",
++                      children: i.jsx(Wa, {
++                        to: p,
++                        end: p === "/",
++                        "aria-label": g,
++                        className: ({ isActive: w }) =>
++                          "alix-bottom-nav-item" + (w ? " is-active" : "") + (y ? " is-create" : ""),
++                        children: ({ isActive: w }) =>
++                          i.jsxs(i.Fragment, {
++                            children: [
++                              y
++                                ? i.jsx("span", {
++                                    className:
++                                      "alix-bottom-nav-create" + (w ? " is-active" : ""),
++                                    children: i.jsx(b, {
++                                      size: 22,
++                                      strokeWidth: 2.4,
++                                    }),
++                                  })
++                                : i.jsxs("span", {
++                                    className: "alix-bottom-nav-icon",
++                                    children: [
++                                      i.jsx(b, {
++                                        size: 21,
++                                        strokeWidth: w ? 2.25 : 1.8,
++                                      }),
++                                      v > 0 &&
++                                        i.jsx("span", {
++                                          className: "alix-bottom-nav-badge",
++                                          children: v > 9 ? "9+" : v,
++                                        }),
++                                    ],
++                                  }),
++                              i.jsxs("span", {
++                                className: "alix-bottom-nav-label",
++                                children: [
++                                  i.jsx("span", {
++                                    className: "alix-bottom-nav-label-full",
++                                    children: g,
++                                  }),
++                                  i.jsx("span", {
++                                    className: "alix-bottom-nav-label-short",
++                                    children: g === "Notifications" ? "Alerts" : g,
++                                  }),
++                                  i.jsx("span", {
++                                    className: "alix-bottom-nav-label-tiny",
++                                    children:
++                                      g === "Messages"
++                                        ? "Msgs"
++                                        : g === "Notifications"
++                                          ? "Alerts"
++                                          : g,
++                                  }),
++                                ],
+                               }),
+-                            }),
+-                            i.jsx("span", {
+-                              className: ae("truncate", g && "font-semibold"),
+-                              children: f,
+-                            }),
+-                          ],
+-                        }),
+-                    }),
+-                  },
+-                  d,
++                            ],
++                          }),
++                      }),
++                    },
++                    p,
++                  ),
+                 ),
+-              ),
+-              i.jsx("li", {
+-                className: "flex-1",
+-                children: i.jsx(Wa, {
+-                  to: s ? `/u/${s.username}` : "/login",
+-                  "aria-label": "Profile",
+-                  className: ({ isActive: d }) =>
+-                    ae(
+-                      "flex h-full flex-col items-center justify-center gap-0.5 text-[0.5625rem] font-medium",
+-                      d ? "text-accent-strong" : "text-muted",
+-                    ),
+-                  children: ({ isActive: d }) =>
+-                    i.jsxs(i.Fragment, {
+-                      children: [
+-                        i.jsx("span", {
+-                          className: ae(
+-                            "grid h-7 w-11 place-items-center rounded-full transition-colors",
+-                            d && "bg-accent-soft",
+-                          ),
+-                          children: i.jsx(Ke, {
+-                            src: s?.avatarUrl,
+-                            name: s?.fullName ?? "You",
+-                            size: 20,
++                i.jsx("li", {
++                  className: "alix-bottom-nav-cell",
++                  children: i.jsx(Wa, {
++                    to: s ? `/u/${s.username}` : "/login",
++                    "aria-label": "Profile",
++                    className: ({ isActive: p }) =>
++                      "alix-bottom-nav-item" + (p ? " is-active" : ""),
++                    children: ({ isActive: p }) =>
++                      i.jsxs(i.Fragment, {
++                        children: [
++                          i.jsx("span", {
++                            className: "alix-bottom-nav-icon alix-bottom-nav-avatar",
++                            children: i.jsx(Ke, {
++                              src: s?.avatarUrl,
++                              name: s?.fullName ?? "You",
++                              size: 23,
++                            }),
+                           }),
+-                        }),
+-                        i.jsx("span", {
+-                          className: ae(d && "font-semibold"),
+-                          children: "Profile",
+-                        }),
+-                      ],
+-                    }),
++                          i.jsx("span", {
++                            className: "alix-bottom-nav-label",
++                            children: "Profile",
++                          }),
++                        ],
++                      }),
++                  }),
+                 }),
+-              }),
+-            ],
++              ],
++            }),
+           }),
+         })
+   );
+@@ -20741,63 +20789,55 @@
+     d = $f(n === "scroll" ? 40 : Number.MAX_SAFE_INTEGER);
+   return n === "hidden"
+     ? null
+-    : i.jsxs("header", {
++          : i.jsxs("header", {
+         className: ae(
+-          "sticky top-0 z-30 flex h-[3.25rem] items-center justify-between bg-bg/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl transition-transform duration-300 ease-out md:hidden",
++          "alix-topbar sticky top-0 z-30 flex h-[3.625rem] items-center justify-between bg-bg/90 px-3.5 pt-[env(safe-area-inset-top)] backdrop-blur-xl transition-transform duration-300 ease-out md:hidden",
+           d ? "-translate-y-[120%]" : "translate-y-0",
++          window.location.pathname === "/" && "alix-home-header",
+         ),
+         children: [
+           i.jsxs(Wa, {
+             to: "/",
+             "aria-label": "ALIX home",
+-            className: "inline-flex items-center gap-1.5",
++            className: "alix-topbar-brand",
+             children: [
+               i.jsx("img", {
+                 src: "/logo-mark.png",
+                 alt: "",
+-                height: 22,
+-                style: { height: 22, width: "auto" },
+-              }),
+-              i.jsx("span", {
+-                className:
+-                  "text-[1.0625rem] font-extrabold tracking-[-0.045em] text-ink",
+-                children: "ALIX",
++                height: 30,
++                style: { height: 30, width: "auto" },
++                className: "alix-topbar-logo",
+               }),
++              i.jsx("span", { className: "alix-topbar-wordmark", children: "ALIX" }),
+             ],
+           }),
+           i.jsxs("div", {
+-            className: "flex items-center gap-0.5",
++            className: "alix-topbar-actions",
+             children: [
+               i.jsx(Wa, {
+-                to: "/messages",
+-                "aria-label": "Messages",
+-                className:
+-                  "grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-surface-2",
+-                children: i.jsx(Ha, { size: 20, strokeWidth: 1.8 }),
++                to: "/search",
++                "aria-label": "Search",
++                className: "alix-topbar-btn",
++                children: i.jsx(Rl, { size: 22, strokeWidth: 1.8 }),
+               }),
+               i.jsxs(Wa, {
+                 to: "/notifications",
+                 "aria-label": "Notifications",
+-                className:
+-                  "relative grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-surface-2",
++                className: "alix-topbar-btn",
+                 children: [
+-                  i.jsx(Zf, { size: 20, strokeWidth: 1.8 }),
++                  i.jsx(Zf, { size: 22, strokeWidth: 1.8 }),
+                   c > 0 &&
+                     i.jsx("span", {
+-                      className:
+-                        "absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-[var(--bg)]",
++                      className: "alix-topbar-badge",
++                      children: c > 9 ? "9+" : c,
+                     }),
+                 ],
+               }),
+               i.jsx(Wa, {
+-                to: s ? `/u/${s.username}` : "/login",
+-                "aria-label": "Profile",
+-                className: "ml-1",
+-                children: i.jsx(Ke, {
+-                  src: s?.avatarUrl,
+-                  name: s?.fullName ?? "You",
+-                  size: 28,
+-                }),
++                to: "/messages",
++                "aria-label": "Messages",
++                className: "alix-topbar-btn",
++                children: i.jsx(Ha, { size: 22, strokeWidth: 1.8 }),
+               }),
+             ],
+           }),
+@@ -20834,12 +20874,27 @@
+           }),
+         ],
+       }),
+-      i.jsx("button", {
+-        onClick: () => s.mutate({ userId: n.id, following: !1 }),
+-        className:
+-          "rounded-full border border-accent-soft-border px-3 py-1 text-[0.6875rem] font-bold text-accent-strong hover:bg-accent-soft",
+-        children: "Follow",
+-      }),
++      i.jsx(
++        "button",
++        {
++          onClick: () =>
++            s.mutate({
++              userId: n.id,
++              following: n.followState === "following" || n.followState === "requested",
++            }),
++          className:
++            n.followState === "following" || n.followState === "requested"
++              ? "rounded-full border border-line px-3 py-1 text-[0.6875rem] font-bold text-muted hover:bg-surface-2"
++              : "rounded-full border border-accent-soft-border px-3 py-1 text-[0.6875rem] font-bold text-accent-strong hover:bg-accent-soft",
++          children:
++            n.followState === "following"
++              ? "Following"
++              : n.followState === "requested"
++                ? "Requested"
++                : "Follow",
++        },
++        "follow-" + n.id,
++      ),
+     ],
+   });
+ }
+@@ -21077,6 +21132,8 @@
+     { to: "/create", label: "Create", icon: Pf },
+     { to: "/reels", label: "Reels", icon: bv },
+     { to: "/messages", label: "Messages", icon: Ha, badge: "messages" },
++    { to: "/circles", label: "Circles", icon: AlixIconUsers },
++    { to: "/more", label: "More", icon: AlixIconMore },
+     {
+       to: "/notifications",
+       label: "Notifications",
+@@ -21093,14 +21150,7 @@
+     b =
+       f === "dark" ||
+       (f === "system" && document.documentElement.classList.contains("dark")),
+-    v = (y) =>
+-      ae(
+-        "group relative flex items-center rounded-xl py-2.5 text-[0.9375rem] transition-colors",
+-        n ? "justify-center px-2" : "gap-3 px-3",
+-        y
+-          ? "bg-accent-soft font-semibold text-accent-strong"
+-          : "text-ink hover:bg-surface-2",
+-      );
++    v = (y) => ae("alix-app-navlink", y ? "is-active" : "");
+   return i.jsxs("aside", {
+     className: ae(
+       "fixed inset-y-0 left-0 z-40 hidden flex-col bg-bg py-5 transition-[width,padding] duration-200 md:flex",
+@@ -21108,18 +21158,12 @@
+     ),
+     children: [
+       i.jsx("div", {
+-        className: ae("mb-6 flex", n ? "justify-center" : "px-2"),
+-        children: i.jsx("button", {
+-          onClick: s,
+-          "aria-label": n ? "Expand sidebar" : "Collapse sidebar",
+-          title: n ? "Expand sidebar" : "Collapse sidebar",
+-          className: ae(
+-            "flex items-center rounded-xl p-0.5 transition-opacity hover:opacity-80",
+-            !n && "w-full",
+-          ),
+-          children: n
+-            ? i.jsx(Ol, { height: 32 })
+-            : i.jsx(Ol, { height: 44, withWordmark: !0, stacked: !0 }),
++        className: "mb-5 flex justify-center",
++        children: i.jsx("a", {
++          href: "/",
++          "aria-label": "ALIX home",
++          className: "flex items-center rounded-xl p-0.5",
++          children: i.jsx(Ol, { height: 30 }),
+         }),
+       }),
+       i.jsxs("nav", {
+@@ -21141,7 +21185,7 @@
+                   i.jsxs(i.Fragment, {
+                     children: [
+                       i.jsx(E, { size: 21, strokeWidth: q ? 2.3 : 1.8 }),
+-                      !n && i.jsx("span", { className: "flex-1", children: w }),
++                      i.jsx("span", { children: w }),
+                       _ &&
+                         (n
+                           ? i.jsx("span", {
+@@ -21176,7 +21220,7 @@
+             className: ({ isActive: y }) => v(y),
+             children: [
+               i.jsx(nw, { size: 21, strokeWidth: 1.8 }),
+-              !n && i.jsx("span", { className: "flex-1", children: "Profile" }),
++              i.jsx("span", { children: "Profile" }),
+             ],
+           }),
+           i.jsxs(Wa, {
+@@ -21186,8 +21230,7 @@
+             className: ({ isActive: y }) => v(y),
+             children: [
+               i.jsx(Kf, { size: 21, strokeWidth: 1.8 }),
+-              !n &&
+-                i.jsx("span", { className: "flex-1", children: "Settings" }),
++              i.jsx("span", { children: "Settings" }),
+             ],
+           }),
+         ],
+@@ -21200,8 +21243,8 @@
+             title: b ? "Switch to Light Mode" : "Switch to Dark Mode",
+             "aria-label": b ? "Switch to Light Mode" : "Switch to Dark Mode",
+             className: ae(
+-              "flex items-center rounded-xl bg-accent-soft py-2.5 text-[0.8125rem] font-semibold text-accent-strong transition-colors hover:brightness-[0.98]",
+-              n ? "justify-center px-2" : "gap-2.5 px-3",
++              "alix-app-navlink alix-app-railtool",
++              n ? "" : "justify-start",
+             ),
+             children: [
+               b ? i.jsx(mf, { size: 17 }) : i.jsx(Ev, { size: 17 }),
+@@ -21221,8 +21264,8 @@
+                 : void 0,
+               "aria-label": n ? "Log out" : void 0,
+               className: ae(
+-                "flex items-center rounded-xl py-2.5 text-left text-ink transition-colors hover:bg-surface-2 disabled:cursor-wait",
+-                n ? "justify-center px-2" : "gap-2.5 px-3",
++                "alix-app-navlink alix-app-railtool",
++                n ? "" : "justify-start",
+               ),
+               children: [
+                 c.isPending && n
+@@ -21285,7 +21328,7 @@
+     f = $f(),
+     h = u.data?.unread ?? 0;
+   return i.jsxs("header", {
+-    className: `sticky top-0 z-30 hidden h-[70px] items-center gap-4 bg-bg/85 px-6 backdrop-blur-md transition-[transform,opacity] duration-300 ease-out md:flex ${f ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"}`,
++    className: `sticky top-0 z-30 hidden h-[70px] items-center gap-4 bg-bg/85 px-6 backdrop-blur-md transition-[transform,opacity] duration-300 ease-out md:flex ${f ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"}${window.location.pathname === "/" ? " alix-home-header" : ""}`,
+     children: [
+       i.jsxs("form", {
+         onSubmit: (p) => {
+@@ -21322,6 +21365,13 @@
+               "grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-ink hover:bg-[var(--surface-3)]",
+             children: i.jsx(Pf, { size: 19, strokeWidth: 1.8 }),
+           }),
++          i.jsx("button", {
++            onClick: () => n("/messages"),
++            "aria-label": "Messages",
++            className:
++              "grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-ink hover:bg-[var(--surface-3)]",
++            children: i.jsx(Ha, { size: 19, strokeWidth: 1.8 }),
++          }),
+           i.jsxs("button", {
+             onClick: () => n("/notifications"),
+             "aria-label":
+@@ -21365,11 +21415,11 @@
+     c = n.startsWith("/reels"),
+     d = u || c,
+     f =
+-      s === "hidden" ? "pb-0" : "pb-[calc(3.5rem+env(safe-area-inset-bottom))]",
++      s === "hidden" ? "pb-0" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]",
+     h = M2({ mutationKey: ["logout"] }) > 0,
+     [p, g] = j.useState(!0);
+   return i.jsxs("div", {
+-    className: `min-h-full bg-bg ${f} md:pb-0`,
++    className: `min-h-full bg-bg ${f} md:pb-0${n === "/" ? " alix-home-shell" : ""}`,
+     children: [
+       i.jsx(Qw, { collapsed: p, onToggle: () => g((b) => !b) }),
+       i.jsxs("div", {
+@@ -25005,11 +25055,20 @@
+   });
+ }
+ function Vv(n, s, u, c) {
+-  return new Promise((d, f) => {
++  return new Promise(async (d, f) => {
+     const h = new FormData();
+     h.append("file", n),
+       h.append("purpose", s),
+       h.append("kind", n.type.startsWith("video/") ? "video" : "image");
++    if (
++      n.type.startsWith("video/") &&
++      window.AlixThumbs &&
++      window.AlixThumbs.extractFromFile
++    )
++      try {
++        const thumb = await window.AlixThumbs.extractFromFile(n);
++        thumb && h.append("thumbnail", thumb, "thumbnail.jpg");
++      } catch (e) {}
+     const p = new XMLHttpRequest();
+     p.open("POST", "/api/media/upload", !0),
+       (p.withCredentials = !0),
+@@ -25177,7 +25236,7 @@
+     });
+   }
+   async function U() {
+-    if (h.length === 0) return;
++    if (h.length === 0 && !g.trim()) return;
+     G(null), f("publishing"), q(0), (Z.current = new AbortController());
+     const fe =
+       h.length > 0 && h.every((pe) => pe.kind === "image")
+@@ -25304,7 +25363,7 @@
+               i.jsx(Ae, {
+                 size: "sm",
+                 onClick: U,
+-                disabled: d === "publishing" || h.length === 0,
++                disabled: d === "publishing" || (h.length === 0 && !g.trim()),
+                 children: d === "publishing" ? "Publishing…" : "Share",
+               }),
+             ],
+@@ -25492,9 +25551,11 @@
+ function Gv(n = !0) {
+   return lt({
+     queryKey: ["stories"],
+-    queryFn: () => Fe("/api/stories"),
++    queryFn: () => Fe(`/api/stories?live=${Date.now()}`),
+     enabled: n,
+-    staleTime: 3e4,
++    staleTime: 0,
++    refetchInterval: 3e3,
++    refetchIntervalInBackground: !1,
+   });
+ }
+ function XS(n) {
+@@ -26054,7 +26115,7 @@
+                 ],
+               }),
+               i.jsxs("div", {
+-                className: "relative min-h-0 flex-1 overflow-hidden",
++                className: "relative min-h-0 flex-1 overflow-hidden alix-story-stage",
+                 onPointerDown: () => w(!0),
+                 onPointerUp: () => w(!1),
+                 onPointerLeave: () => w(!1),
+@@ -26078,16 +26139,27 @@
+                         },
+                         B.id,
+                       )
+-                    : i.jsx(
+-                        "img",
+-                        {
+-                          src: B.media.url ?? void 0,
+-                          alt: B.caption || `Story by ${U.author.username}`,
+-                          className: "h-full w-full object-cover",
+-                          draggable: !1,
+-                        },
+-                        B.id,
+-                      ),
++                    : B.media.url
++                      ? i.jsx(
++                          "img",
++                          {
++                            src: B.media.url,
++                            alt: B.caption || `Story by ${U.author.username}`,
++                            className: "h-full w-full object-cover",
++                            draggable: !1,
++                          },
++                          B.id,
++                        )
++                      : i.jsx(
++                          "div",
++                          {
++                            className: "alix-story-text h-full w-full",
++                            children: i.jsx("p", {
++                              children: alixPlainCaption(B.caption || ""),
++                            }),
++                          },
++                          B.id,
++                        ),
+                   i.jsx("audio", { ref: musicRef, loop: !0, preload: "auto" }),
+                   Bm &&
+                     i.jsxs("div", {
+@@ -26267,27 +26339,38 @@
+     h = s.data?.groups ?? [],
+     p = h.findIndex((b) => b.author.id === n?.id),
+     g = p >= 0 ? h[p] : void 0;
++  j.useEffect(() => {
++    window.__alixStoryOpen = u !== null;
++    u !== null &&
++      window.dispatchEvent(
++        new CustomEvent("alix-feed-video", { detail: "story-viewer" }),
++      );
++  }, [u]);
+   return i.jsxs(i.Fragment, {
+     children: [
+       i.jsx("section", {
+-        className: "px-4 py-2 md:px-0",
++        className: "alix-home-stories px-4 pb-1 pt-2 md:px-0",
+         children: i.jsxs("div", {
+           className:
+-            "-mx-1 flex gap-4 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
++            "alix-stories-track -mx-1 flex gap-3 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+           children: [
+             i.jsxs("button", {
+               onClick: () => (g ? c(p) : f(!0)),
+-              className: "flex w-[72px] shrink-0 flex-col items-center gap-1.5",
++              className: "alix-story-item",
+               children: [
+                 i.jsxs("span", {
+                   className: "relative",
+                   children: [
+                     i.jsx("span", {
+-                      className: `grid h-[58px] w-[58px] place-items-center rounded-full ring-2 ring-offset-2 ring-offset-[var(--bg)] ${g ? "ring-accent" : "ring-line/60"}`,
+-                      children: i.jsx(Ke, {
+-                        src: n?.avatarUrl,
+-                        name: n?.fullName ?? "You",
+-                        size: 50,
++                      className:
++                        "alix-story-ring " + (g ? "is-unseen" : "is-empty"),
++                      children: i.jsx("span", {
++                        className: "alix-story-ring-inner",
++                        children: i.jsx(Ke, {
++                          src: n?.avatarUrl,
++                          name: n?.fullName ?? "You",
++                          size: 48,
++                        }),
+                       }),
+                     }),
+                     i.jsx("span", {
+@@ -26298,8 +26381,8 @@
+                       tabIndex: 0,
+                       "aria-label": "Add to your story",
+                       className:
+-                        "absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-accent text-white ring-2 ring-[var(--bg)]",
+-                      children: i.jsx(Gf, { size: 13, strokeWidth: 3 }),
++                        "alix-story-plus absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-accent text-white ring-2 ring-[var(--bg)]",
++                      children: i.jsx(Gf, { size: 12, strokeWidth: 3 }),
+                     }),
+                   ],
+                 }),
+@@ -26315,11 +26398,10 @@
+                 i.jsxs(
+                   "div",
+                   {
+-                    className:
+-                      "flex w-[72px] shrink-0 flex-col items-center gap-1.5",
++                    className: "alix-story-item",
+                     children: [
+                       i.jsx(ot, {
+-                        className: "h-[58px] w-[58px] rounded-full",
++                        className: "h-[62px] w-[62px] rounded-full",
+                       }),
+                       i.jsx(ot, { className: "h-2.5 w-12" }),
+                     ],
+@@ -26334,15 +26416,19 @@
+                     "button",
+                     {
+                       onClick: () => c(v),
+-                      className:
+-                        "flex w-[72px] shrink-0 flex-col items-center gap-1.5",
++                      className: "alix-story-item",
+                       children: [
+                         i.jsx("span", {
+-                          className: `rounded-full ring-2 ring-offset-2 ring-offset-[var(--bg)] ${b.hasUnseen ? "ring-accent" : "ring-line/50"}`,
+-                          children: i.jsx(Ke, {
+-                            src: b.author.avatarUrl,
+-                            name: b.author.fullName,
+-                            size: 54,
++                          className:
++                            "alix-story-ring " +
++                            (b.hasUnseen ? "is-unseen" : "is-seen"),
++                          children: i.jsx("span", {
++                            className: "alix-story-ring-inner",
++                            children: i.jsx(Ke, {
++                              src: b.author.avatarUrl,
++                              name: b.author.fullName,
++                              size: 48,
++                            }),
+                           }),
+                         }),
+                         i.jsxs("span", {
+@@ -26364,13 +26450,6 @@
+                     b.author.id,
+                   ),
+             ),
+-            !s.isPending &&
+-              h.length <= 1 &&
+-              i.jsx("p", {
+-                className:
+-                  "flex w-[170px] shrink-0 items-center text-[0.75rem] leading-snug text-subtle",
+-                children: "Follow people to see their stories here.",
+-              }),
+           ],
+         }),
+       }),
+@@ -26727,10 +26806,16 @@
+     ],
+   });
+ }
+-function a5({ src: n }) {
+-  const s = j.useRef(null),
++function a5({ src: n, media: mediaProp, like: alixLike, liked: alixLiked, postId: alixPostId }) {
++  const [alixMuted, alixToggleMuted] = alixUseMuted(),
++    [alixPoster] = useAlixThumb(mediaProp),
++    s = j.useRef(null),
++    alixInView = j.useRef(!1),
+     [u, c] = j.useState(!0),
+-    [d, f] = j.useState(!1);
++    [d, f] = j.useState(!1),
++    [alixProgress, alixSetProgress] = j.useState(0),
++    [alixBurst, alixSetBurst] = j.useState(0),
++    alixTapRef = j.useRef(0);
+   j.useEffect(() => {
+     const p = s.current;
+     return () => {
+@@ -26739,9 +26824,53 @@
+       }, 0);
+     };
+   }, []);
++  j.useEffect(() => {
++    const p = s.current;
++    if (!p) return;
++    const alixKey = alixPostId || n;
++    const claim = () =>
++      window.dispatchEvent(
++        new CustomEvent("alix-feed-video", { detail: alixKey }),
++      );
++    const onOther = (e) => {
++      e.detail !== alixKey && !p.paused && p.pause();
++    };
++    window.addEventListener("alix-feed-video", onOther);
++    const io = new IntersectionObserver(
++      (entries) => {
++        const e = entries[0];
++        const on = !!(e && e.isIntersecting && e.intersectionRatio >= 0.6);
++        alixInView.current = on;
++        if (on) claim(), p.play().catch(() => {});
++        else p.pause();
++      },
++      { threshold: [0, 0.6] },
++    );
++    return (
++      io.observe(p),
++      () => {
++        io.disconnect(),
++          window.removeEventListener("alix-feed-video", onOther),
++          p.pause();
++      }
++    );
++  }, [alixPostId, n]);
+   const h = () => {
+     const p = s.current;
+-    p && (p.paused ? p.play().catch(() => {}) : p.pause());
++    if (!p) return;
++    const now = Date.now();
++    if (now - alixTapRef.current < 300) {
++      alixTapRef.current = 0;
++      alixLiked || (alixLike && alixLike());
++      alixSetBurst((v) => v + 1);
++      return;
++    }
++    alixTapRef.current = now;
++    window.setTimeout(() => {
++      if (alixTapRef.current !== now) return;
++      alixTapRef.current = 0;
++      p.paused ? p.play().catch(() => {}) : p.pause();
++    }, 240);
+   };
+   return i.jsxs("div", {
+     className: "relative",
+@@ -26749,17 +26878,18 @@
+       i.jsx("video", {
+         ref: s,
+         src: n,
++        poster:
++          alixPoster || (mediaProp && mediaProp.thumbUrl) || void 0,
+         controls: !1,
+-        autoPlay: !0,
+-        muted: !0,
++        muted: alixMuted,
+         loop: !0,
+         playsInline: !0,
+-        preload: "auto",
++        preload: "metadata",
+         disablePictureInPicture: !0,
+         disableRemotePlayback: !0,
+         onClick: h,
+         onCanPlay: (p) => {
+-          c(!1), p.currentTarget.play().catch(() => {});
++          c(!1), alixInView.current && p.currentTarget.play().catch(() => {});
+         },
+         onPlay: () => f(!1),
+         onPause: () => f(!0),
+@@ -26767,7 +26897,12 @@
+         onWaiting: () => c(!0),
+         onStalled: () => c(!0),
+         onError: () => c(!1),
+-        className: "max-h-[75vh] w-full cursor-pointer bg-black object-contain",
++        onTimeUpdate: (p) => {
++          const v = p.currentTarget;
++          alixSetProgress(v.duration ? v.currentTime / v.duration : 0);
++        },
++        className:
++          "alix-feed-video-el max-h-[75vh] w-full cursor-pointer bg-black object-contain",
+       }),
+       u &&
+         i.jsx("div", {
+@@ -26807,6 +26942,40 @@
+             }),
+           }),
+         }),
++      alixBurst > 0 &&
++        i.jsx(
++          "span",
++          {
++            "aria-hidden": !0,
++            className:
++              "alix-like-burst alix-feed-heart pointer-events-none absolute inset-0 z-30 grid place-items-center",
++            children: i.jsx(Sa, {
++              size: 88,
++              className:
++                "fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]",
++            }),
++          },
++          alixBurst,
++        ),
++      i.jsx("button", {
++        type: "button",
++        onClick: (E) => {
++          E.preventDefault(), E.stopPropagation(), alixToggleMuted();
++        },
++        "aria-label": alixMuted ? "Unmute video" : "Mute video",
++        className:
++          "absolute bottom-3 right-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white shadow-lg ring-1 ring-white/20 backdrop-blur",
++        children: alixMuted ? i.jsx(Rv, { size: 17 }) : i.jsx(Tv, { size: 17 }),
++      }),
++      i.jsx("span", {
++        className: "alix-feed-progress",
++        "aria-hidden": !0,
++        children: i.jsx("span", {
++          style: {
++            width: Math.max(0, Math.min(1, alixProgress)) * 100 + "%",
++          },
++        }),
++      }),
+     ],
+   });
+ }
+@@ -26900,11 +27069,52 @@
+     [f, h] = j.useState(!1),
+     [p, g] = j.useState(!1),
+     [b, v] = j.useState(0),
++    [alixHidden, alixHide] = j.useState(!1),
++    [alixReposted, alixSetReposted] = j.useState(!!n.repostedByMe),
++    [alixRepostCount, alixSetRepostCount] = j.useState(n.repostCount || 0),
++    [alixCaptionOpen, alixSetCaptionOpen] = j.useState(!1),
++    alixLongCaption = (n.caption || "").length > 120,
+     y = s?.id === n.author.id,
+     w = n.media[b] ?? n.media[0];
++  if (alixHidden) return null;
+   return i.jsxs("article", {
+-    className: "overflow-hidden bg-transparent md:py-1.5",
++    className: "alix-feed-card",
+     children: [
++      n.repostedBy
++        ? i.jsxs("div", {
++            className:
++              "flex items-center gap-1.5 px-3.5 pt-2.5 text-[0.75rem] font-semibold text-muted",
++            children: [
++              i.jsxs("svg", {
++                width: 14,
++                height: 14,
++                viewBox: "0 0 24 24",
++                fill: "none",
++                stroke: "currentColor",
++                strokeWidth: 1.9,
++                strokeLinecap: "round",
++                strokeLinejoin: "round",
++                className: "text-muted",
++                children: [
++                  i.jsx("path", { d: "m17 2 4 4-4 4" }),
++                  i.jsx("path", { d: "M3 11v-1a4 4 0 0 1 4-4h14" }),
++                  i.jsx("path", { d: "m7 22-4-4 4-4" }),
++                  i.jsx("path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }),
++                ],
++              }),
++              i.jsxs("span", {
++                children: [
++                  "Reposted by ",
++                  i.jsx(ee, {
++                    to: `/u/${n.repostedBy.username}`,
++                    className: "font-bold text-ink hover:underline",
++                    children: n.repostedBy.username,
++                  }),
++                ],
++              }),
++            ],
++          })
++        : null,
+       i.jsxs("header", {
+         className: "flex items-center gap-2.5 px-3.5 py-3",
+         children: [
+@@ -26933,11 +27143,46 @@
+                     i.jsx(nt, { size: 14, color: n.author.badgeColor }),
+                 ],
+               }),
+-              n.location &&
+-                i.jsx("p", {
+-                  className: "truncate text-[0.75rem] text-muted",
+-                  children: n.location,
+-                }),
++              i.jsxs("p", {
++                className: "flex min-w-0 items-center gap-1 text-[0.72rem] text-muted",
++                children: [
++                  i.jsx("span", { children: da(n.createdAt) }),
++                  n.location &&
++                    i.jsxs(i.Fragment, {
++                      children: [
++                        i.jsx("span", { "aria-hidden": !0, children: "\xB7" }),
++                        i.jsx("span", {
++                          className: "truncate",
++                          children: n.location,
++                        }),
++                      ],
++                    }),
++                ],
++              }),
++              n.collaborators && n.collaborators.length
++                ? i.jsxs("p", {
++                    className: "truncate text-[0.75rem] text-muted",
++                    children: [
++                      "with ",
++                      n.collaborators.map(function (c, idx) {
++                        return i.jsxs(
++                          i.Fragment,
++                          {
++                            children: [
++                              idx > 0 ? ", " : "",
++                              i.jsx(ee, {
++                                to: "/u/" + c.username,
++                                className: "font-semibold text-ink hover:underline",
++                                children: "@" + c.username,
++                              }),
++                            ],
++                          },
++                          c.id,
++                        );
++                      }),
++                    ],
++                  })
++                : null,
+             ],
+           }),
+           i.jsxs("div", {
+@@ -26951,57 +27196,56 @@
+                 children: i.jsx(Nv, { size: 18 }),
+               }),
+               p &&
+-                i.jsxs(i.Fragment, {
+-                  children: [
+-                    i.jsx("button", {
+-                      className: "fixed inset-0 z-10 cursor-default",
+-                      "aria-hidden": !0,
+-                      onClick: () => g(!1),
+-                    }),
+-                    i.jsx("div", {
+-                      className:
+-                        "absolute right-0 top-9 z-20 w-44 overflow-hidden rounded-xl bg-elevated shadow-xl",
+-                      children: y
+-                        ? i.jsxs("button", {
+-                            onClick: () => {
+-                              g(!1),
+-                                confirm("Delete this post permanently?") &&
+-                                  d.mutate(n.id);
+-                            },
+-                            className:
+-                              "flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-danger hover:bg-surface-2",
+-                            children: [i.jsx(ac, { size: 15 }), " Delete post"],
+-                          })
+-                        : i.jsxs("button", {
+-                            onClick: () => {
+-                              g(!1),
+-                                alert(
+-                                  "Report submitted. Our team will review it.",
+-                                );
+-                            },
+-                            className:
+-                              "flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-ink hover:bg-surface-2",
+-                            children: [i.jsx(QN, { size: 15 }), " Report post"],
+-                          }),
+-                    }),
+-                  ],
++                i.jsx(AlixOptionsMenu, {
++                  post: n,
++                  kind: "post",
++                  own: y,
++                  onClose: () => g(!1),
++                  onDismiss: () => {
++                    g(!1), alixHide(!0);
++                  },
++                  onDelete: () => {
++                    confirm("Delete this post permanently?") && d.mutate(n.id);
++                  },
+                 }),
+             ],
+           }),
+         ],
+       }),
+-      i.jsxs("div", {
+-        className: "relative bg-black",
++      w &&
++        i.jsxs("div", {
++        className: "relative overflow-hidden bg-[#0b1120] alix-feed-media",
+         children: [
+           w?.kind === "video"
+-            ? i.jsx(a5, { src: w.url ?? void 0 }, w.id)
++            ? [
++                i.jsx(
++                  a5,
++                  {
++                    src: w.url ?? void 0,
++                    media: w,
++                    liked: n.likedByMe,
++                    like: () => u.mutate({ postId: n.id, liked: false }),
++                    postId: n.id,
++                  },
++                  w.id,
++                ),
++                i.jsx(
++                  "span",
++                  {
++                    className: "alix-media-flag",
++                    "aria-label": "Video",
++                    children: i.jsx(Vl, { size: 11, fill: "currentColor" }),
++                  },
++                  "flag",
++                ),
++              ]
+             : w
+               ? i.jsx("img", {
+                   src: w.url ?? void 0,
+                   alt: n.caption || `Post by ${n.author.username}`,
+                   loading: "lazy",
+                   decoding: "async",
+-                  className: "max-h-[75vh] w-full object-contain",
++                  className: "alix-feed-image max-h-[75vh] w-full object-contain",
+                 })
+               : i.jsx("div", {
+                   className:
+@@ -27057,11 +27301,60 @@
+             }),
+         ],
+       }),
++      (n.caption || n.audioTitle) &&
++        i.jsxs("div", {
++          className: "alix-post-caption",
++          children: [
++            n.caption &&
++              i.jsxs("p", {
++                className:
++                  "text-[0.875rem] leading-relaxed text-ink" +
++                  (!w ? " alix-text-post-copy" : ""),
++                children: [
++                  i.jsx(ee, {
++                    to: `/u/${n.author.username}`,
++                    className: "mr-1.5 font-bold",
++                    children: n.author.username,
++                  }),
++                  n.author.isVerified &&
++                    i.jsx(nt, {
++                      size: 12,
++                      color: n.author.badgeColor,
++                      className: "mr-1 align-[-0.125em]",
++                    }),
++                  i.jsx("span", {
++                    className:
++                      "whitespace-pre-line" +
++                      (alixLongCaption && !alixCaptionOpen
++                        ? " alix-caption-clamp"
++                        : ""),
++                    children: alixFeedText(n.caption),
++                  }),
++                ],
++              }),
++            alixLongCaption &&
++              i.jsx("button", {
++                type: "button",
++                className: "alix-see-more",
++                onClick: () => alixSetCaptionOpen(!alixCaptionOpen),
++                children: alixCaptionOpen ? "See less" : "See more",
++              }),
++            n.audioTitle &&
++              i.jsxs("p", {
++                className:
++                  "mt-1.5 inline-flex max-w-full items-center gap-1.5 text-[0.6875rem] text-muted",
++                children: [
++                  i.jsx(Ki, { size: 12, className: "shrink-0" }),
++                  i.jsx("span", { className: "truncate", children: n.audioTitle }),
++                ],
++              }),
++          ],
++        }),
+       n.music &&
+         n.media.every((E) => E.kind === "image") &&
+         i.jsx(n5, { music: n.music }),
+       i.jsxs("div", {
+-        className: "flex items-center gap-3 px-3 pt-2.5",
++        className: "alix-post-actions flex items-center gap-3 px-3.5 pt-2 pb-3",
+         children: [
+           i.jsxs("button", {
+             onClick: () => u.mutate({ postId: n.id, liked: n.likedByMe }),
+@@ -27101,6 +27394,55 @@
+                 }),
+             ],
+           }),
++          i.jsxs("button", {
++            onClick: async () => {
++              const E = !alixReposted;
++              alixSetReposted(E),
++                alixSetRepostCount((D) => Math.max(0, D + (E ? 1 : -1)));
++              try {
++                await (E
++                  ? Ve(`/api/posts/${n.id}/repost`)
++                  : Bl(`/api/posts/${n.id}/repost`)),
++                  nav_toast(
++                    E ? "Reposted to your followers" : "Repost removed",
++                  );
++              } catch {
++                alixSetReposted(!E),
++                  alixSetRepostCount((D) => Math.max(0, D + (E ? -1 : 1))),
++                  nav_toast("Could not repost, try again");
++              }
++            },
++            "aria-pressed": alixReposted,
++            "aria-label": alixReposted ? "Undo repost" : "Repost",
++            className:
++              "inline-flex items-center gap-1.5 rounded-lg py-1 hover:opacity-80",
++            children: [
++              i.jsxs("svg", {
++                width: 21,
++                height: 21,
++                viewBox: "0 0 24 24",
++                fill: "none",
++                stroke: "currentColor",
++                strokeWidth: 1.9,
++                strokeLinecap: "round",
++                strokeLinejoin: "round",
++                className: alixReposted
++                  ? "text-[var(--success,#16C784)]"
++                  : "text-ink",
++                children: [
++                  i.jsx("path", { d: "m17 2 4 4-4 4" }),
++                  i.jsx("path", { d: "M3 11v-1a4 4 0 0 1 4-4h14" }),
++                  i.jsx("path", { d: "m7 22-4-4 4-4" }),
++                  i.jsx("path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }),
++                ],
++              }),
++              alixRepostCount > 0 &&
++                i.jsx("span", {
++                  className: "text-[0.8125rem] font-semibold text-ink",
++                  children: Dl(alixRepostCount),
++                }),
++            ],
++          }),
+           i.jsx("button", {
+             onClick: async () => {
+               const E = `${location.origin}/p/${n.id}`;
+@@ -27131,42 +27473,35 @@
+           }),
+         ],
+       }),
+-      i.jsxs("div", {
+-        className: "px-3.5 pt-1.5",
+-        children: [
+-          n.caption &&
+-            i.jsxs("p", {
+-              className: "text-[0.875rem] leading-relaxed text-ink",
+-              children: [
+-                i.jsx(ee, {
+-                  to: `/u/${n.author.username}`,
+-                  className: "mr-1.5 font-bold",
+-                  children: n.author.username,
+-                }),
+-                n.author.isVerified &&
+-                  i.jsx(nt, {
+-                    size: 12,
+-                    color: n.author.badgeColor,
+-                    className: "mr-1 align-[-0.125em]",
+-                  }),
+-                i.jsx("span", {
+-                  className: "whitespace-pre-line",
+-                  children: n.caption,
+-                }),
+-              ],
+-            }),
+-        ],
+-      }),
+-      i.jsx("p", {
+-        className: "px-3.5 pb-3 text-[0.6875rem] text-subtle",
+-        children: da(n.createdAt),
+-      }),
+       f && i.jsx(t5, { post: n, onClose: () => h(!1) }),
+     ],
+   });
+ }
++function alixUseMuted() {
++  const [m, setM] = j.useState(window.__alixMuted ?? !0);
++  j.useEffect(() => {
++    const h = (e) => setM(e.detail);
++    return (
++      window.addEventListener("alix-mute", h),
++      () => window.removeEventListener("alix-mute", h)
++    );
++  }, []);
++  return [
++    m,
++    (v) => {
++      const next =
++          typeof v === "boolean" ? v : !(window.__alixMuted ?? !0),
++        changed = next !== (window.__alixMuted ?? !0);
++      (window.__alixMuted = next),
++        changed &&
++          window.dispatchEvent(new CustomEvent("alix-mute", { detail: next }));
++    },
++  ];
++}
+ function l5({ reel: n }) {
+-  const { data: me } = Et(),
++  const [alixMuted, alixToggleMuted] = alixUseMuted(),
++    [alixPoster] = useAlixThumb(n.media),
++    { data: me } = Et(),
+     qc = Te(),
+     myReel = me?.username === n.author.username,
+     s = j.useRef(null),
+@@ -27177,22 +27512,44 @@
+     h = j.useRef(!1),
+     p = j.useRef(null),
+     [g, b] = j.useState(0),
+-    v = `/reels?r=${n.id}`;
++    [alixMenuOpen, alixSetMenu] = j.useState(!1),
++    [alixCaptionOpen, alixSetCaptionOpen] = j.useState(!1),
++    alixLongCaption = (n.caption || "").length > 120,
++    [alixHidden, alixHide] = j.useState(!1),
++    [alixFailed, alixSetFailed] = j.useState(!1),
++    v = `/reels/${n.id}`;
+   return (
+     j.useEffect(() => {
+       const y = s.current;
+       if (!y) return;
++      const claim = () =>
++        window.dispatchEvent(
++          new CustomEvent("alix-feed-video", { detail: n.id }),
++        );
++      const onOther = (E) => {
++        E.detail !== n.id && !y.paused && y.pause();
++      };
++      window.addEventListener("alix-feed-video", onOther);
+       const w = new IntersectionObserver(
+         (E) => {
+           const D = E[0];
+-          D?.isIntersecting && D.intersectionRatio >= 0.5
+-            ? (y.play().catch(() => {}),
+-              h.current || ((h.current = !0), f.mutate(n.id)))
+-            : y.pause();
++          if (window.__alixStoryOpen) return;
++          if (D?.isIntersecting && D.intersectionRatio >= 0.6) {
++            claim(),
++              y.play().catch(() => {}),
++              h.current || ((h.current = !0), f.mutate(n.id));
++          } else y.pause();
+         },
+-        { threshold: [0, 0.5] },
++        { threshold: [0, 0.6] },
++      );
++      return (
++        w.observe(y),
++        () => {
++          w.disconnect(),
++            window.removeEventListener("alix-feed-video", onOther),
++            y.pause();
++        }
+       );
+-      return w.observe(y), () => w.disconnect();
+     }, []),
+     j.useEffect(
+       () => () => {
+@@ -27201,7 +27558,7 @@
+       [],
+     ),
+     i.jsxs("article", {
+-      className: "overflow-hidden bg-transparent md:py-1.5",
++      className: ae("alix-feed-card", alixHidden && "alix-dismissed"),
+       children: [
+         i.jsxs("header", {
+           className: "flex items-center gap-2.5 px-3.5 py-3",
+@@ -27237,25 +27594,44 @@
+                 }),
+               ],
+             }),
++          i.jsxs("div", {
++            className: "relative ml-auto",
++            children: [
++              i.jsx("button", {
++                type: "button",
++                onClick: () => alixSetMenu(!0),
++                "aria-label": "Reel options",
++                "aria-haspopup": "menu",
++                className:
++                  "grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-surface-2",
++                children: i.jsx(Nv, { size: 18 }),
++              }),
++              alixMenuOpen &&
++                i.jsx(AlixOptionsMenu, {
++                  post: n,
++                  kind: "reel",
++                  own: myReel,
++                  muted: alixMuted,
++                  onToggleMute: alixToggleMuted,
++                  onClose: () => alixSetMenu(!1),
++                  onDismiss: () => {
++                    alixSetMenu(!1), alixHide(!0);
++                  },
++                  onDelete: () => {
++                    confirm("Delete this reel permanently?") &&
++                      Bl("/api/reels/" + n.id)
++                        .then(() => {
++                          qc.invalidateQueries({ queryKey: ["reels"] }),
++                            qc.invalidateQueries({ queryKey: ["reel-history"] }),
++                            qc.invalidateQueries({ queryKey: ["profile-reels"] });
++                        })
++                        .catch((e) => window.alert(e.message));
++                  },
++                }),
++            ],
++          }),
+           ],
+         }),
+-        myReel &&
+-          i.jsx("button", {
+-            onClick: () => {
+-              confirm("Delete this reel permanently?") &&
+-                Bl("/api/reels/" + n.id)
+-                  .then(() => {
+-                    qc.invalidateQueries({ queryKey: ["reels"] }),
+-                      qc.invalidateQueries({ queryKey: ["reel-history"] }),
+-                      qc.invalidateQueries({ queryKey: ["profile-reels"] });
+-                  })
+-                  .catch((e) => window.alert(e.message));
+-            },
+-            "aria-label": "Delete reel",
+-            className:
+-              "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-danger",
+-            children: i.jsx(ac, { size: 16 }),
+-          }),
+         i.jsxs(ee, {
+           to: v,
+           "aria-label": `Open reel by ${n.author.username}`,
+@@ -27276,17 +27652,53 @@
+               n.likedByMe || c.mutate({ reelId: n.id }),
+               b((w) => w + 1);
+           },
+-          className: "group relative block overflow-hidden bg-black",
++          className:
++            "alix-feed-reel-media group relative block overflow-hidden bg-black alix-feed-media",
+           children: [
++            alixFailed &&
++              i.jsxs("div", {
++                className: "alix-feed-media-fallback",
++                children: [
++                  i.jsx("span", {
++                    className:
++                      "grid h-14 w-14 place-items-center rounded-full bg-white/15",
++                    children: i.jsx(Vl, {
++                      size: 26,
++                      fill: "currentColor",
++                      className: "ml-0.5",
++                    }),
++                  }),
++                  i.jsx("strong", { children: "Video unavailable" }),
++                  i.jsx("span", {
++                    className: "text-[0.75rem] text-white/80",
++                    children: "Open the reel to try again",
++                  }),
++                ],
++              }),
+             i.jsx("video", {
+               ref: s,
+               src: n.media.url ?? void 0,
+-              poster: n.media.thumbUrl ?? void 0,
+-              muted: !0,
++              poster: alixPoster || n.media.thumbUrl || void 0,
++              muted: alixMuted,
+               loop: !0,
+               playsInline: !0,
+               preload: "metadata",
+-              className: "max-h-[75vh] w-full object-cover",
++              onError: () => alixSetFailed(!0),
++              className: ae(
++                "alix-feed-reel-video w-full object-cover",
++                alixFailed && "opacity-0",
++              ),
++            }),
++            i.jsx("button", {
++              onClick: (E) => {
++                E.preventDefault(), E.stopPropagation(), alixToggleMuted();
++              },
++              "aria-label": alixMuted ? "Unmute reel" : "Mute reel",
++              className:
++                "absolute bottom-3 right-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white shadow-lg ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-black/70",
++              children: alixMuted
++                ? i.jsx(Rv, { size: 17 })
++                : i.jsx(Tv, { size: 17 }),
+             }),
+             i.jsxs("span", {
+               className:
+@@ -27313,8 +27725,55 @@
+               ),
+           ],
+         }),
++        (n.caption || n.audioTitle) &&
++          i.jsxs("div", {
++            className: "alix-post-caption",
++            children: [
++              n.caption &&
++                i.jsxs("p", {
++                  className: "text-[0.875rem] leading-relaxed text-ink",
++                  children: [
++                    i.jsx(ee, {
++                      to: `/u/${n.author.username}`,
++                      className: "mr-1.5 font-bold",
++                      children: n.author.username,
++                    }),
++                    n.author.isVerified &&
++                      i.jsx(nt, {
++                        size: 12,
++                        color: n.author.badgeColor,
++                        className: "mr-1 align-[-0.125em]",
++                      }),
++                    i.jsx("span", {
++                      className:
++                        "whitespace-pre-line" +
++                        (alixLongCaption && !alixCaptionOpen
++                          ? " alix-caption-clamp"
++                          : ""),
++                      children: alixFeedText(n.caption),
++                    }),
++                  ],
++                }),
++              alixLongCaption &&
++                i.jsx("button", {
++                  type: "button",
++                  className: "alix-see-more",
++                  onClick: () => alixSetCaptionOpen(!alixCaptionOpen),
++                  children: alixCaptionOpen ? "See less" : "See more",
++                }),
++              n.audioTitle &&
++                i.jsxs("p", {
++                  className:
++                    "mt-1.5 inline-flex max-w-full items-center gap-1.5 text-[0.6875rem] text-muted",
++                  children: [
++                    i.jsx(Ki, { size: 12, className: "shrink-0" }),
++                    i.jsx("span", { className: "truncate", children: n.audioTitle }),
++                  ],
++                }),
++            ],
++          }),
+         i.jsxs("div", {
+-          className: "flex items-center gap-3 px-3 pt-2.5",
++          className: "alix-post-actions flex items-center gap-3 px-3.5 pt-2 pb-3",
+           children: [
+             i.jsxs("button", {
+               onClick: () => c.mutate({ reelId: n.id }),
+@@ -27359,6 +27818,19 @@
+               ],
+             }),
+             i.jsx("button", {
++              onClick: async () => {
++                const E = `${location.origin}${v}`;
++                if (navigator.share)
++                  try {
++                    await navigator.share({ title: "ALIX", url: E });
++                  } catch {}
++                else await navigator.clipboard.writeText(E), alert("Link copied");
++              },
++              "aria-label": "Share reel",
++              className: "rounded-lg py-1 hover:opacity-80",
++              children: i.jsx(Ha, { size: 21, strokeWidth: 1.9, className: "text-ink" }),
++            }),
++            i.jsx("button", {
+               onClick: () => d.mutate({ reelId: n.id }),
+               "aria-pressed": n.savedByMe,
+               "aria-label": n.savedByMe ? "Remove bookmark" : "Save reel",
+@@ -27371,30 +27843,6 @@
+             }),
+           ],
+         }),
+-        n.caption &&
+-          i.jsx("div", {
+-            className: "px-3.5 pt-1.5",
+-            children: i.jsxs("p", {
+-              className: "text-[0.875rem] leading-relaxed text-ink",
+-              children: [
+-                i.jsx(ee, {
+-                  to: `/u/${n.author.username}`,
+-                  className: "mr-1.5 font-bold",
+-                  children: n.author.username,
+-                }),
+-                n.author.isVerified &&
+-                  i.jsx(nt, {
+-                    size: 12,
+-                    color: n.author.badgeColor,
+-                    className: "mr-1 align-[-0.125em]",
+-                  }),
+-                i.jsx("span", {
+-                  className: "whitespace-pre-line",
+-                  children: n.caption,
+-                }),
+-              ],
+-            }),
+-          }),
+       ],
+     })
+   );
+@@ -27421,11 +27869,76 @@
+     ],
+   });
+ }
++function alixHomeComposer() {
++  const { data: me } = Et(),
++    nav = Xt(),
++    go = () => nav("/create");
++  return i.jsxs("section", {
++    className: "alix-composer",
++    "aria-label": "Create a post",
++    children: [
++      i.jsx("button", {
++        type: "button",
++        onClick: go,
++        className: "alix-composer-avatar",
++        "aria-label": "Create a post",
++        children: i.jsx(Ke, {
++          src: me?.avatarUrl,
++          name: me?.fullName ?? "You",
++          size: 42,
++        }),
++      }),
++      i.jsxs("div", {
++        className: "alix-composer-main",
++        children: [
++          i.jsx("button", {
++            type: "button",
++            onClick: go,
++            className: "alix-composer-prompt",
++            children: "What's happening?",
++          }),
++          i.jsxs("div", {
++            className: "alix-composer-actions",
++            children: [
++              i.jsxs("button", {
++                type: "button",
++                onClick: go,
++                className: "alix-composer-action",
++                children: [
++                  i.jsx(Wd, { size: 17 }),
++                  i.jsx("span", { children: "Photo" }),
++                ],
++              }),
++              i.jsxs("button", {
++                type: "button",
++                onClick: go,
++                className: "alix-composer-action",
++                children: [
++                  i.jsx(lw, { size: 17 }),
++                  i.jsx("span", { children: "Video" }),
++                ],
++              }),
++              i.jsxs("button", {
++                type: "button",
++                onClick: go,
++                className: "alix-composer-action alix-composer-action-ghost",
++                children: [
++                  i.jsx("span", { children: "More" }),
++                ],
++              }),
++            ],
++          }),
++        ],
++      }),
++    ],
++  });
++}
+ function s5() {
+   const { data: n } = Et(),
+-    [s, u] = j.useState("following"),
++    [s, u] = j.useState("recommended"),
+     c = RS(s),
+     d = Qv();
++  const [alixSeed] = j.useState(() => Math.floor(Math.random() * 4294967296));
+   nc();
+   const f = j.useRef(null),
+     h = c.data?.pages.flatMap((v) => v.items) ?? [],
+@@ -27444,6 +27957,7 @@
+         reel: v,
+       })),
+     ].sort((v, y) => Date.parse(y.createdAt) - Date.parse(v.createdAt));
++  const gShuffled = alixShuffle(g, alixSeed);
+   j.useEffect(() => {
+     const v = f.current;
+     if (!v) return;
+@@ -27478,7 +27992,7 @@
+     children: [
+       i.jsx(e5, {}),
+       i.jsxs("section", {
+-        className: "px-4 md:px-0",
++        className: "alix-home-intro px-4 md:px-0",
+         children: [
+           i.jsxs("div", {
+             className: "flex items-end justify-between",
+@@ -27512,31 +28026,38 @@
+             ],
+           }),
+           i.jsxs("div", {
+-            className: "relative mt-3 flex rounded-full bg-surface-2 p-1",
++            className: "alix-feed-filters",
++            role: "tablist",
++            "aria-label": "Feed filter",
+             children: [
+               i.jsx("span", {
+-                className:
+-                  "absolute inset-y-1 w-[calc(50%-0.25rem)] rounded-full bg-surface shadow-sm transition-transform duration-200 ease-out",
++                className: "alix-feed-filters-pill",
+                 style: {
+                   transform:
+-                    s === "following"
++                    s === "recommended"
+                       ? "translateX(0)"
+-                      : "translateX(calc(100% + 0.5rem))",
++                      : "translateX(calc(100% + 0.4rem))",
+                 },
+                 "aria-hidden": !0,
+               }),
+-              ["following", "recommended"].map((v) =>
++              [
++                ["recommended", "For You"],
++                ["following", "Following"],
++              ].map(([value, label]) =>
+                 i.jsx(
+                   "button",
+                   {
+-                    onClick: () => u(v),
++                    type: "button",
++                    role: "tab",
++                    "aria-selected": s === value,
++                    onClick: () => u(value),
+                     className: ae(
+-                      "relative z-10 flex-1 rounded-full py-1.5 text-[0.8125rem] font-semibold capitalize transition-colors",
+-                      s === v ? "text-ink" : "text-muted",
++                      "alix-feed-filter",
++                      s === value && "is-active",
+                     ),
+-                    children: v,
++                    children: label,
+                   },
+-                  v,
++                  value,
+                 ),
+               ),
+             ],
+@@ -27544,7 +28065,7 @@
+         ],
+       }),
+       i.jsxs("section", {
+-        className: "flex flex-col gap-3 md:px-0",
++        className: "alix-home-posts flex flex-col gap-3 md:px-0",
+         children: [
+           c.isPending &&
+             i.jsxs(i.Fragment, { children: [i.jsx(Cy, {}), i.jsx(Cy, {})] }),
+@@ -27556,7 +28077,7 @@
+           !c.isPending &&
+             !d.isPending &&
+             !c.isError &&
+-            g.length === 0 &&
++            gShuffled.length === 0 &&
+             i.jsx(_a, {
+               icon: s === "following" ? WN : HN,
+               title:
+@@ -27585,7 +28106,7 @@
+                 ],
+               }),
+             }),
+-          g.map((v) =>
++          gShuffled.map((v) =>
+             v.kind === "post"
+               ? i.jsx(Kv, { post: v.post }, `post-${v.id}`)
+               : i.jsx(l5, { reel: v.reel }, `reel-${v.id}`),
+@@ -27595,7 +28116,7 @@
+           !c.hasNextPage &&
+             g.length > 0 &&
+             i.jsx("p", {
+-              className: "py-6 text-center text-xs text-subtle",
++              className: "alix-home-caughtup py-6 text-center text-xs",
+               children: "You are all caught up.",
+             }),
+         ],
+@@ -27630,7 +28151,11 @@
+     ? u
+     : n === "post" || n === "comment"
+       ? `/p/${s}`
+-      : u;
++      : n === "conversation"
++        ? `/messages/${s}`
++        : n === "notification"
++          ? `/notification/?id=${s}`
++          : u;
+ }
+ function Pv({ notification: n, onOpen: s, showCleared: u = !1 }) {
+   const c = i5[n.type] ?? Zf,
+@@ -27774,35 +28299,15 @@
+                     className:
+                       "relative aspect-square overflow-hidden bg-surface-2",
+                     children: i.jsxs(ee, {
+-                      to: `/reels?r=${d.id}`,
++                      to: `/reels/${d.id}`,
+                       "aria-label": `Replay reel by ${d.author.username}`,
+                       className: "group block h-full w-full",
+-                      children: [
+-                        d.media.thumbUrl
+-                          ? i.jsx("img", {
+-                              src: d.media.thumbUrl,
+-                              alt: d.caption || `Reel by ${d.author.username}`,
+-                              loading: "lazy",
+-                              className:
+-                                "h-full w-full object-cover transition-transform group-hover:scale-105",
+-                            })
+-                          : i.jsx("video", {
+-                              src: d.media.url ?? void 0,
+-                              muted: !0,
+-                              playsInline: !0,
+-                              preload: "metadata",
+-                              "aria-hidden": !0,
+-                              className:
+-                                "h-full w-full object-cover transition-transform group-hover:scale-105",
+-                            }),
+-                        i.jsx("span", {
+-                          className:
+-                            "pointer-events-none absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white backdrop-blur",
+-                          children: i.jsx(Vl, {
+-                            size: 12,
+-                            fill: "currentColor",
+-                          }),
+-                        }),
++                      children: i.jsxs(AlixVideoThumb, {
++                        media: d.media,
++                        alt: d.caption || `Reel by ${d.author.username}`,
++                        className: "h-full w-full",
++                        badge: !0,
++                        children: [
+                         i.jsxs("span", {
+                           className:
+                             "pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-black/65 to-transparent px-2 pb-1.5 pt-5 text-[0.6875rem] font-semibold text-white",
+@@ -27818,7 +28323,8 @@
+                               }),
+                           ],
+                         }),
+-                      ],
++                        ],
++                      }),
+                     }),
+                   },
+                   d.id,
+@@ -27874,7 +28380,9 @@
+     }
+     b({});
+     try {
+-      await s.mutateAsync(D.data), n("/", { replace: !0 });
++      await s.mutateAsync(D.data),
++        n(sessionStorage.getItem("alix.returnTo") || "/", { replace: !0 }),
++        sessionStorage.removeItem("alix.returnTo");
+     } catch (T) {
+       T instanceof Qu
+         ? (y(T.message), T.fields && b(T.fields))
+@@ -27948,8 +28456,8 @@
+                   "Keep me signed in",
+                 ],
+               }),
+-              i.jsx(ee, {
+-                to: "/forgot-password",
++              i.jsx("a", {
++                href: "/forgot-password",
+                 className: "text-sm font-semibold text-accent hover:underline",
+                 children: "Forgot password?",
+               }),
+@@ -29015,6 +29523,7 @@
+   return i.jsxs("div", {
+     className: "pb-6",
+     children: [
++      i.jsx(AlixSlot, { name: "RecordVisit", props: { username: T.username } }),
+       i.jsxs("section", {
+         className: "px-4 pt-5 md:px-0",
+         children: [
+@@ -29206,13 +29715,10 @@
+         isMe: _,
+       }),
+       i.jsx("div", {
+-        className: "mt-5 flex gap-1 rounded-xl bg-surface-2 p-1",
+-        children: i.jsxs("span", {
+-          className:
+-            "flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-surface py-2 text-[0.8125rem] font-semibold text-ink shadow-sm",
+-          children: [i.jsx(YN, { size: 15 }), " Posts"],
+-        }),
++        className: "px-4 md:px-0",
++        children: i.jsx(AlixSlot, { name: "ProfileExtras", props: { username: T.username, isMe: _ } }),
+       }),
++      i.jsx(AlixSlot, { name: "ProfileTabs", props: { username: T.username, isMe: _ } }),
+       i.jsxs("section", {
+         className: "pt-0.5",
+         children: [
+@@ -29277,31 +29783,51 @@
+                           "relative aspect-square overflow-hidden bg-surface-2",
+                         children: [
+                           i.jsx(ee, {
+-                            to: `/reels?r=${X.id}`,
++                            to: `/reels/${X.id}`,
+                             className: "block h-full w-full",
+-                            children: X.reel.media.thumbUrl
+-                              ? i.jsx("img", {
+-                                  src: X.reel.media.thumbUrl,
+-                                  alt: X.reel.caption || "Reel",
+-                                  loading: "lazy",
+-                                  className:
+-                                    "h-full w-full object-cover transition-transform hover:scale-105",
+-                                })
+-                              : i.jsx("video", {
+-                                  src: X.reel.media.url ?? void 0,
+-                                  className: "h-full w-full object-cover",
+-                                  muted: !0,
+-                                  playsInline: !0,
+-                                  preload: "metadata",
++                            children: [
++                              i.jsx("span", {
++                                className: "alix-tile-fallback",
++                                "aria-hidden": !0,
++                                children: i.jsx(Vl, {
++                                  size: 20,
++                                  fill: "currentColor",
+                                 }),
+-                          }),
+-                          i.jsx("span", {
+-                            className:
+-                              "pointer-events-none absolute bottom-1.5 left-1.5 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-white",
+-                            children: i.jsx(Vl, {
+-                              size: 12,
+-                              fill: "currentColor",
+-                            }),
++                              }),
++                              X.reel.media.thumbUrl
++                                ? i.jsx("img", {
++                                    src: X.reel.media.thumbUrl,
++                                    alt: X.reel.caption || "Reel",
++                                    loading: "lazy",
++                                    className:
++                                      "relative z-[1] h-full w-full object-cover transition-transform hover:scale-105",
++                                  })
++                                : i.jsx("video", {
++                                    src: X.reel.media.url ?? void 0,
++                                    poster: X.reel.media.thumbUrl ?? void 0,
++                                    className:
++                                      "relative z-[1] h-full w-full object-cover",
++                                    muted: !0,
++                                    playsInline: !0,
++                                    preload: "metadata",
++                                    onError: (U) => {
++                                      U.currentTarget.style.display = "none";
++                                    },
++                                  }),
++                              i.jsx("span", {
++                                className: "alix-tile-shade",
++                                "aria-hidden": !0,
++                              }),
++                              i.jsx("span", {
++                                className: "alix-tile-play",
++                                "aria-hidden": !0,
++                                children: i.jsx(Vl, {
++                                  size: 14,
++                                  fill: "currentColor",
++                                  className: "ml-0.5",
++                                }),
++                              }),
++                            ],
+                           }),
+                           _ &&
+                             i.jsx("button", {
+@@ -29337,26 +29863,51 @@
+                       {
+                         className:
+                           "relative aspect-square overflow-hidden bg-surface-2",
+-                        children: i.jsx(ee, {
+-                          to: `/p/${X.id}`,
+-                          className: "block h-full w-full",
+-                          children:
+-                            X.post.media[0]?.kind === "video"
+-                              ? i.jsx("video", {
+-                                  src: X.post.media[0].url ?? void 0,
+-                                  className: "h-full w-full object-cover",
+-                                  muted: !0,
+-                                  playsInline: !0,
+-                                  preload: "metadata",
+-                                })
+-                              : i.jsx("img", {
+-                                  src: X.post.media[0]?.thumbUrl ?? void 0,
+-                                  alt: X.post.caption || "Post",
+-                                  loading: "lazy",
+-                                  className:
+-                                    "h-full w-full object-cover transition-transform hover:scale-105",
+-                                }),
+-                        }),
++                        children: [
++                          i.jsx(ee, {
++                            to: `/p/${X.id}`,
++                            className: "block h-full w-full",
++                            children:
++                              X.post.media[0]?.kind === "video"
++                                ? i.jsx(AlixVideoThumb, {
++                                    media: X.post.media[0],
++                                    alt: X.post.caption || "Video post",
++                                    className: "h-full w-full",
++                                    badge: !0,
++                                  })
++                                : i.jsx(AlixImageThumb, {
++                                    src:
++                                      X.post.media[0]?.thumbUrl ??
++                                      X.post.media[0]?.url ??
++                                      void 0,
++                                    alt: X.post.caption || "Post",
++                                    className: "h-full w-full",
++                                    count:
++                                      X.post.media.length > 1
++                                        ? "1/" + X.post.media.length
++                                        : null,
++                                  }),
++                          }),
++                          _ &&
++                            i.jsx("button", {
++                              onClick: (U) => {
++                                U.preventDefault(),
++                                  U.stopPropagation(),
++                                  confirm("Delete this post permanently?") &&
++                                    Bl("/api/posts/" + X.id)
++                                      .then(() => {
++                                        qc.invalidateQueries({
++                                          queryKey: ["profile-posts", n],
++                                        });
++                                      })
++                                      .catch((U2) => window.alert(U2.message));
++                              },
++                              "aria-label": "Delete post",
++                              className:
++                                "absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/55 text-white hover:bg-danger",
++                              children: i.jsx(ac, { size: 13 }),
++                            }),
++                        ],
+                       },
+                       X.id,
+                     ),
+@@ -29730,17 +30281,20 @@
+                       className: "block h-full w-full",
+                       children:
+                         u?.kind === "video"
+-                          ? i.jsx("video", {
+-                              src: u.url ?? void 0,
+-                              className: "h-full w-full object-cover",
+-                              muted: !0,
+-                              playsInline: !0,
++                          ? i.jsx(AlixVideoThumb, {
++                              media: u,
++                              alt: s.caption || "Video post",
++                              className: "h-full w-full",
++                              badge: !0,
+                             })
+-                          : i.jsx("img", {
+-                              src: u?.thumbUrl ?? void 0,
++                          : i.jsx(AlixImageThumb, {
++                              src: u?.thumbUrl ?? u?.url ?? void 0,
+                               alt: s.caption,
+-                              loading: "lazy",
+-                              className: "h-full w-full object-cover",
++                              className: "h-full w-full",
++                              count:
++                                s.media.length > 1
++                                  ? "1/" + s.media.length
++                                  : null,
+                             }),
+                     }),
+                   },
+@@ -29863,7 +30417,7 @@
+   const d = bw(u),
+     f = nc();
+   return i.jsxs("div", {
+-    className: "px-4 py-4 md:px-0",
++    className: "px-4 py-4 pb-24 md:px-0 md:pb-4",
+     children: [
+       i.jsxs("div", {
+         className: "relative",
+@@ -30073,19 +30627,21 @@
+                                   className: "block h-full w-full",
+                                   children:
+                                     p?.kind === "video"
+-                                      ? i.jsx("video", {
+-                                          src: p.url ?? void 0,
+-                                          className:
+-                                            "h-full w-full object-cover",
+-                                          muted: !0,
+-                                          playsInline: !0,
++                                      ? i.jsx(AlixVideoThumb, {
++                                          media: p,
++                                          alt: h.caption || "Video post",
++                                          className: "h-full w-full",
++                                          badge: !0,
+                                         })
+-                                      : i.jsx("img", {
+-                                          src: p?.thumbUrl ?? void 0,
++                                      : i.jsx(AlixImageThumb, {
++                                          src:
++                                            p?.thumbUrl ?? p?.url ?? void 0,
+                                           alt: h.caption,
+-                                          loading: "lazy",
+-                                          className:
+-                                            "h-full w-full object-cover",
++                                          className: "h-full w-full",
++                                          count:
++                                            h.media.length > 1
++                                              ? "1/" + h.media.length
++                                              : null,
+                                         }),
+                                 }),
+                               },
+@@ -30113,38 +30669,17 @@
+                                 className:
+                                   "relative aspect-square overflow-hidden bg-surface-2",
+                                 children: i.jsxs(ee, {
+-                                  to: `/reels?r=${h.id}`,
++                                  to: `/reels/${h.id}`,
+                                   "aria-label": `Reel by ${h.author.username}`,
+                                   className: "group block h-full w-full",
+-                                  children: [
+-                                    h.media.thumbUrl
+-                                      ? i.jsx("img", {
+-                                          src: h.media.thumbUrl,
+-                                          alt:
+-                                            h.caption ||
+-                                            `Reel by ${h.author.username}`,
+-                                          loading: "lazy",
+-                                          className:
+-                                            "h-full w-full object-cover transition-transform group-hover:scale-105",
+-                                        })
+-                                      : i.jsx("video", {
+-                                          src: h.media.url ?? void 0,
+-                                          muted: !0,
+-                                          playsInline: !0,
+-                                          preload: "metadata",
+-                                          "aria-hidden": !0,
+-                                          className:
+-                                            "h-full w-full object-cover transition-transform group-hover:scale-105",
+-                                        }),
+-                                    i.jsx("span", {
+-                                      className:
+-                                        "pointer-events-none absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white backdrop-blur",
+-                                      children: i.jsx(Vl, {
+-                                        size: 12,
+-                                        fill: "currentColor",
+-                                      }),
+-                                    }),
+-                                  ],
++                                  children: i.jsx(AlixVideoThumb, {
++                                    media: h.media,
++                                    alt:
++                                      h.caption ||
++                                      `Reel by ${h.author.username}`,
++                                    className: "h-full w-full",
++                                    badge: !0,
++                                  }),
+                                 }),
+                               },
+                               h.id,
+@@ -30285,6 +30820,19 @@
+               className: "text-sm font-semibold text-accent hover:underline",
+               children: "Browse profiles",
+             }),
++            i.jsx(Ae, {
++              size: "sm",
++              variant: "primary",
++              onClick: () => {
++                const title = window.prompt("Notification title:");
++                if (!title) return;
++                const body = window.prompt("Notification message:") ?? "";
++                Ve("/api/admin/notifications", { title: title, body: body })
++                  .then(() => window.alert("Sent"))
++                  .catch((e) => window.alert(e.message));
++              },
++              children: "Notify All",
++            }),
+           ],
+         }),
+         i.jsx("div", {
+@@ -30420,7 +30968,7 @@
+                                               "/approve",
+                                             {},
+                                           )
+-                                            .then(() => location.reload())
++                                            .then(() => (window.AlixSoftRefresh ? window.AlixSoftRefresh() : location.reload()))
+                                             .catch((e) =>
+                                               window.alert(e.message),
+                                             ),
+@@ -30441,7 +30989,7 @@
+                                                 ) ?? "",
+                                             },
+                                           )
+-                                            .then(() => location.reload())
++                                            .then(() => (window.AlixSoftRefresh ? window.AlixSoftRefresh() : location.reload()))
+                                             .catch((e) =>
+                                               window.alert(e.message),
+                                             ),
+@@ -30586,7 +31134,7 @@
+                                         "/api/admin/users/" + v.id + "/verify",
+                                         { verified: !v.isVerified },
+                                       )
+-                                        .then(() => location.reload())
++                                        .then(() => (window.AlixSoftRefresh ? window.AlixSoftRefresh() : location.reload()))
+                                         .catch((e) => window.alert(e.message)),
+                                     children: v.isVerified
+                                       ? "Unverify"
+@@ -30626,11 +31174,22 @@
+                                           "/badge-color",
+                                         { color: c },
+                                       )
+-                                        .then(() => location.reload())
++                                        .then(() => (window.AlixSoftRefresh ? window.AlixSoftRefresh() : location.reload()))
+                                         .catch((e) => window.alert(e.message));
+                                     },
+                                     children: "Set Color",
+                                   }),
++                                  i.jsx(Ae, {
++                                    size: "sm",
++                                    variant: "secondary",
++                                    onClick: () => {
++                                      if (!window.confirm("Delete user " + v.username + " permanently?")) return;
++                                      Bl("/api/admin/users/" + v.id)
++                                        .then(() => (window.AlixSoftRefresh ? window.AlixSoftRefresh() : location.reload()))
++                                        .catch((e) => window.alert(e.message));
++                                    },
++                                    children: "Delete",
++                                  }),
+                                 ],
+                               }),
+                             }),
+@@ -31118,6 +31677,27 @@
+           icon: kv,
+           children: i.jsx(R5, {}),
+         }),
++      c.data?.isAdmin &&
++        i.jsx(Wn, {
++          title: "Admin Studio",
++          icon: kv,
++          children: i.jsxs("div", {
++            className: "py-3",
++            children: [
++              i.jsx("p", {
++                className: "text-sm text-muted",
++                children:
++                  "Moderation, verification and account management, including email broadcasts.",
++              }),
++              i.jsx(ee, {
++                to: "/admin",
++                className:
++                  "mt-2.5 inline-flex items-center rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast",
++                children: "Open Admin Studio",
++              }),
++            ],
++          }),
++        }),
+       i.jsxs(Wn, {
+         title: "Notifications",
+         icon: DN,
+@@ -31476,85 +32056,358 @@
+         ],
+       });
+ }
+-function A5({ reel: n, muted: s, onToggleMute: u }) {
+-  const { data: me } = Et(),
+-    c = j.useRef(null),
+-    d = lc("(min-width: 1024px)"),
+-    myReel = me?.username === n.author.username,
+-    [f, h] = j.useState(!1),
+-    [p, g] = j.useState(!1),
+-    [b, v] = j.useState(!1),
+-    [y, w] = j.useState(!1),
+-    [E, D] = j.useState(0),
+-    T = b && d,
+-    _ = Yv(),
+-    q = Zv(),
+-    V = Xv(),
+-    G = j.useRef(!1);
++function alixFmtTime(n) {
++  n = Number(n) || 0;
++  const m = Math.floor(n / 60),
++    s = Math.floor(n % 60);
++  return m + ":" + String(s).padStart(2, "0");
++}
++function alixShuffle(list, seed) {
++  let a = (seed < 1 ? Math.floor(seed * 4294967296) : seed) >>> 0;
++  const rand = function () {
++    a |= 0;
++    a = (a + 1831565813) | 0;
++    let t = Math.imul(a ^ (a >>> 15), 1 | a);
++    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
++    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
++  };
++  const out = list.slice();
++  for (let i = out.length - 1; i > 0; i--) {
++    const k = Math.floor(rand() * (i + 1));
++    const tmp = out[i];
++    out[i] = out[k];
++    out[k] = tmp;
++  }
++  return out;
++}
++
++function alixFeedText(text) {
++  if (!text) return null;
++  const parts = String(text).split(/(#[\p{L}\p{N}_]+)/gu);
++  return parts.map((part, idx) =>
++    part.charAt(0) === "#"
++      ? i.jsx("span", { className: "alix-feed-tag", children: part }, idx)
++      : part,
++  );
++}
++function alixCaption(text) {
++  if (!text) return null;
++  const parts = String(text).split(/(#[\p{L}\p{N}_]+)/gu);
++  return parts.map((part, idx) =>
++    part.charAt(0) === "#"
++      ? i.jsx("span", { className: "alix-reel-tag", children: part }, idx)
++      : part,
++  );
++}
++function useAlixThumb(media, enabled) {
++  const [url, setUrl] = j.useState(() =>
++      media && window.AlixThumbs ? window.AlixThumbs.peek(media) : null,
++    ),
++    [failed, setFailed] = j.useState(!1);
++  j.useEffect(() => {
++    if (enabled === !1 || !media || !media.id) return;
++    let alive = !0;
++    if (window.AlixThumbs) {
++      window.AlixThumbs.get(media)
++        .then((u) => {
++          alive && setUrl(u);
++        })
++        .catch(() => {
++          alive && setFailed(!0);
++        });
++    } else setFailed(!0);
++    return () => {
++      alive = !1;
++    };
++  }, [media && media.id, enabled]);
++  return [url, failed];
++}
++function AlixImageThumb({ src: n, alt: s, className: u, count: c }) {
++  const [d, f] = j.useState(!n),
++    [h, p] = j.useState(!1),
++    g = d || h;
++  return i.jsxs("div", {
++    className: "alix-thumb " + (u || ""),
++    "data-state": g ? "error" : "ready",
++    children: [
++      !g &&
++        i.jsx("img", {
++          src: n,
++          alt: s || "",
++          loading: "lazy",
++          decoding: "async",
++          className: "alix-thumb-img",
++          onError: () => p(!0),
++        }),
++      g &&
++        i.jsx("span", {
++          className: "alix-thumb-empty alix-thumb-empty-brand",
++          "aria-hidden": !0,
++          children: "ALIX",
++        }),
++      c &&
++        i.jsx("span", {
++          className: "alix-thumb-badge alix-thumb-count",
++          "aria-hidden": !0,
++          children: c,
++        }),
++    ],
++  });
++}
++function AlixVideoThumb({
++  media: n,
++  alt: s,
++  className: u,
++  badge: c,
++  count: d,
++  eager: f,
++  children: h,
++}) {
++  const p = j.useRef(null),
++    [g, b] = j.useState(() =>
++      n && window.AlixThumbs ? window.AlixThumbs.peek(n) : null,
++    ),
++    [v, y] = j.useState(g ? "ready" : "idle");
+   j.useEffect(() => {
+-    const U = c.current;
+-    if (!U) return;
+-    const B = new IntersectionObserver(
+-      (fe) => {
+-        const pe = fe[0];
+-        pe && h(pe.isIntersecting && pe.intersectionRatio > 0.7);
++    if (!n || !n.id) return;
++    if (g) {
++      y("ready");
++      return;
++    }
++    let w = !0,
++      E = !1;
++    const D = () => {
++      if (E) return;
++      E = !0;
++      y("loading");
++      if (!window.AlixThumbs) {
++        y("error");
++        return;
++      }
++      window.AlixThumbs.get(n)
++        .then((T) => {
++          if (!w) return;
++          (b(T), y("ready"));
++        })
++        .catch(() => {
++          w && y("error");
++        });
++    };
++    if (f) {
++      D();
++      return () => {
++        w = !1;
++      };
++    }
++    const T = p.current;
++    if (!T) {
++      D();
++      return;
++    }
++    const _ = new IntersectionObserver(
++      (q) => {
++        q[0] && q[0].isIntersecting && (_.disconnect(), D());
+       },
+-      { threshold: [0, 0.7, 1] },
++      { rootMargin: "500px" },
+     );
+-    return B.observe(U), () => B.disconnect();
+-  }, []),
+-    j.useEffect(() => {
+-      const U = c.current;
+-      U &&
+-        (f
+-          ? (g(!1), U.play().catch(() => g(!0)))
+-          : (U.pause(), (U.currentTime = 0)));
+-    }, [f]),
+-    j.useEffect(() => {
+-      !f || G.current || ((G.current = !0), V.mutate(n.id));
+-    }, [f, n.id]);
+-  function Z() {
+-    n.likedByMe || _.mutate({ reelId: n.id }), D((U) => U + 1);
+-  }
+-  async function J() {
+-    const U = `${location.origin}/reels?r=${n.id}`;
+-    let B = !1;
++    return (
++      _.observe(T),
++      () => {
++        w = !1;
++        _.disconnect();
++      }
++    );
++  }, [n && n.id, f]);
++  return i.jsxs("div", {
++    ref: p,
++    className: "alix-thumb " + (u || ""),
++    "data-state": v,
++    children: [
++      v === "error"
++        ? i.jsx("span", {
++            className: "alix-thumb-empty",
++            "aria-hidden": !0,
++            children: i.jsx(Vl, { size: 16 }),
++          })
++        : g
++          ? i.jsx("img", {
++              src: g,
++              alt: s || "",
++              loading: "lazy",
++              decoding: "async",
++              className: "alix-thumb-img",
++              onError: () => y("error"),
++            })
++          : null,
++      v !== "ready" &&
++        i.jsx("span", {
++          className: "alix-thumb-shimmer",
++          "aria-hidden": !0,
++        }),
++      c &&
++        i.jsx("span", {
++          className: "alix-thumb-badge",
++          "aria-hidden": !0,
++          children: i.jsx(Vl, { size: 9, fill: "currentColor" }),
++        }),
++      d &&
++        i.jsx("span", {
++          className: "alix-thumb-badge alix-thumb-count",
++          "aria-hidden": !0,
++          children: d,
++        }),
++      h,
++    ],
++  });
++}
++
++function A5({
++  reel: n,
++  muted: s,
++  onToggleMute: u,
++  active: activeProp,
++  activeIndex: activeAt,
++  index: indexProp,
++  count: countProp,
++  onPrev: onPrevProp,
++  onNext: onNextProp,
++}) {
++  const { data: me } = Et(),
++    [alixPoster] = useAlixThumb(
++      n.media,
++      Math.abs(indexProp - activeAt) <= 1,
++    ),
++    videoRef = j.useRef(null),
++    myReel = me?.username === n.author?.username,
++    [commentsOpen, setCommentsOpen] = j.useState(!1),
++    [failed, setFailed] = j.useState(!1),
++    [menuOpen, setMenuOpen] = j.useState(!1),
++    [copied, setCopied] = j.useState(!1),
++    [burst, setBurst] = j.useState(0),
++    [alixCaptionOpen, alixSetCaptionOpen] = j.useState(!1),
++    [playing, setPlaying] = j.useState(!1),
++    [progress, setProgress] = j.useState(0),
++    [duration, setDuration] = j.useState(0),
++    likeM = Yv(),
++    saveM = Zv(),
++    viewM = Xv(),
++    viewed = j.useRef(!1),
++    manualPause = j.useRef(!1),
++    loaded = j.useRef(0);
++  const near = Math.abs(indexProp - activeAt) <= 1,
++    authorQ = fw(n.author && n.author.username),
++    followM = zv(),
++    followState = authorQ.data ? authorQ.data.followState : null;
++  j.useEffect(() => {
++    const v = videoRef.current;
++    if (!v) return;
++    if (activeProp) {
++      manualPause.current = !1;
++      if (near) v.play().catch(() => {});
++      if (!viewed.current) {
++        viewed.current = !0;
++        viewM.mutate(n.id);
++      }
++    } else {
++      v.pause();
++      try {
++        v.currentTime = 0;
++      } catch (e) {}
++      setProgress(0);
++    }
++  }, [activeProp, near, n.id]);
++  j.useEffect(() => {
++    if (!activeProp) return;
++    const onKey = (ev) => {
++      const tag = (ev.target && ev.target.tagName) || "";
++      if (tag === "INPUT" || tag === "TEXTAREA") return;
++      if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") {
++        ev.preventDefault();
++        onPrevProp && onPrevProp();
++      } else if (ev.key === "ArrowDown" || ev.key === "ArrowRight") {
++        ev.preventDefault();
++        onNextProp && onNextProp();
++      }
++    };
++    return (
++      window.addEventListener("keydown", onKey),
++      () => window.removeEventListener("keydown", onKey)
++    );
++  }, [activeProp, onPrevProp, onNextProp]);
++  function like() {
++    n.likedByMe || likeM.mutate({ reelId: n.id });
++    setBurst((v) => v + 1);
++  }
++  async function share() {
++    const url = location.origin + "/reels/" + n.id;
++    let done = !1;
+     if (navigator.share)
+       try {
+-        await navigator.share({ title: "ALIX reel", url: U }), (B = !0);
+-      } catch (fe) {
+-        if (fe.name === "AbortError") return;
++        await navigator.share({ title: "ALIX reel", url: url }), (done = !0);
++      } catch (e) {
++        if (e.name === "AbortError") return;
+       }
+-    if (!B)
++    if (!done)
+       try {
+-        await navigator.clipboard.writeText(U),
+-          w(!0),
+-          window.setTimeout(() => w(!1), 2e3);
+-      } catch {
+-        window.prompt("Copy this reel link", U);
++        await navigator.clipboard.writeText(url),
++          setCopied(!0),
++          window.setTimeout(() => setCopied(!1), 2e3);
++      } catch (e) {
++        window.prompt("Copy this reel link", url);
+       }
+   }
+-  const X = i.jsxs("div", {
+-    className: ae(
+-      "flex flex-col items-center gap-4",
+-      d
+-        ? "shrink-0 text-ink dark:text-white"
+-        : "absolute bottom-24 right-3 z-20 text-white",
+-    ),
++  function togglePlay() {
++    const v = videoRef.current;
++    if (!v) return;
++    if (v.paused) (manualPause.current = !1), v.play().catch(() => {});
++    else (manualPause.current = !0), v.pause();
++  }
++  const rail = i.jsxs("div", {
++    className: "alix-reel-rail",
+     children: [
++      i.jsxs("div", {
++        className: "relative",
++        children: [
++          i.jsx("button", {
++            type: "button",
++            onClick: () => setMenuOpen(!0),
++            "aria-label": "Reel options",
++            "aria-haspopup": "menu",
++            className:
++              "grid h-9 w-9 place-items-center rounded-full bg-black/35 text-white backdrop-blur",
++            children: i.jsx(Nv, { size: 20 }),
++          }),
++          menuOpen &&
++            i.jsx(AlixOptionsMenu, {
++              post: n,
++              kind: "reel",
++              own: myReel,
++              align: "up",
++              muted: s,
++              onToggleMute: u,
++              onClose: () => setMenuOpen(!1),
++              onDelete: () => {
++                confirm("Delete this reel permanently?") &&
++                  Bl("/api/reels/" + n.id)
++                    .then(() => {
++                      location.href = "/reels";
++                    })
++                    .catch((e) => window.alert(e.message));
++              },
++            }),
++        ],
++      }),
+       i.jsxs("button", {
+-        onClick: () => _.mutate({ reelId: n.id }),
+-        "aria-pressed": n.likedByMe,
++        onClick: like,
++        "aria-pressed": !!n.likedByMe,
+         "aria-label": n.likedByMe ? "Unlike reel" : "Like reel",
+         className: "flex flex-col items-center gap-1",
+         children: [
+           i.jsx(Sa, {
+             size: 27,
+-            className: ae(
+-              n.likedByMe
+-                ? "fill-[var(--danger)] text-[var(--danger)]"
+-                : "text-current",
+-            ),
++            className: n.likedByMe
++              ? "fill-[var(--danger)] text-[var(--danger)]"
++              : "text-white",
+           }),
+           i.jsx("span", {
+             className: "text-[0.6875rem] font-semibold",
+@@ -31563,7 +32416,7 @@
+         ],
+       }),
+       i.jsxs("button", {
+-        onClick: () => v(!0),
++        onClick: () => setCommentsOpen(!0),
+         "aria-label": "Comments",
+         className: "flex flex-col items-center gap-1",
+         children: [
+@@ -31575,270 +32428,511 @@
+         ],
+       }),
+       i.jsxs("button", {
+-        onClick: J,
++        onClick: share,
+         "aria-label": "Share reel",
+         className: "flex flex-col items-center gap-1",
+         children: [
+           i.jsx(Ha, { size: 24 }),
+           i.jsx("span", {
+             className: "text-[0.6875rem]",
+-            children: y ? "Copied" : "Share",
++            children: copied ? "Copied" : "Share",
+           }),
+         ],
+       }),
+       i.jsx("button", {
+-        onClick: () => q.mutate({ reelId: n.id }),
+-        "aria-pressed": n.savedByMe,
++        onClick: () => saveM.mutate({ reelId: n.id }),
++        "aria-pressed": !!n.savedByMe,
+         "aria-label": n.savedByMe ? "Remove from saved" : "Save reel",
+         className: "flex flex-col items-center gap-1",
+         children: i.jsx(Ls, {
+           size: 24,
+-          className: ae(n.savedByMe && "fill-current"),
++          className: n.savedByMe ? "fill-current" : "",
+         }),
+       }),
+-      myReel &&
+-        i.jsxs("button", {
+-          onClick: () => {
+-            confirm("Delete this reel permanently?") &&
+-              Bl("/api/reels/" + n.id)
+-                .then(() => {
+-                  location.href = "/reels";
+-                })
+-                .catch((e) => window.alert(e.message));
+-          },
+-          "aria-label": "Delete reel",
+-          className: "flex flex-col items-center gap-1",
+-          children: [
+-            i.jsx(ac, { size: 25 }),
+-            i.jsx("span", {
+-              className: "text-[0.6875rem] font-semibold",
+-              children: "Delete",
+-            }),
+-          ],
+-        }),
++      i.jsx("button", {
++        onClick: u,
++        "aria-pressed": !!s,
++        "aria-label": s ? "Unmute reel" : "Mute reel",
++        className: "flex flex-col items-center gap-1",
++        children: i.jsx(s ? Rv : Tv, { size: 24 }),
++      }),
+     ],
+   });
+-  return i.jsx("article", {
+-    className:
+-      "relative h-full w-full snap-start overflow-hidden bg-white dark:bg-black",
+-    children: i.jsxs("div", {
+-      className: ae(
+-        "h-full w-full",
+-        d &&
+-          "mx-auto flex max-w-[1180px] items-stretch justify-center gap-4 px-4 py-4",
+-      ),
+-      children: [
+-        i.jsxs("div", {
+-          className: ae(d ? "flex h-full items-end gap-4" : "contents"),
++  const controls = !1 && activeProp
++    ? i.jsxs("div", {
++        className: "alix-reel-controls",
++        role: "group",
++        "aria-label": "Reel playback controls",
++        children: [
++          i.jsx("button", {
++            type: "button",
++            onClick: onPrevProp,
++            disabled: indexProp <= 0,
++            "aria-label": "Previous reel",
++            className: "alix-reel-ctrl",
++            children: i.jsx(vv, { size: 18 }),
++          }),
++          i.jsx("button", {
++            type: "button",
++            onClick: togglePlay,
++            "aria-label": playing ? "Pause reel" : "Play reel",
++            className: "alix-reel-ctrl alix-reel-ctrl-main",
++            children: playing
++              ? i.jsx(Yu, { size: 17 })
++              : i.jsx(Vl, { size: 17 }),
++          }),
++          i.jsx("button", {
++            type: "button",
++            onClick: onNextProp,
++            disabled: indexProp >= countProp - 1,
++            "aria-label": "Next reel",
++            className: "alix-reel-ctrl",
++            children: i.jsx(Xf, { size: 18 }),
++          }),
++          i.jsx("span", {
++            className: "alix-reel-time",
++            children: alixFmtTime(progress) + " / " + alixFmtTime(duration),
++          }),
++          i.jsx("input", {
++            type: "range",
++            min: 0,
++            max: duration || 1,
++            step: 0.1,
++            value: Math.min(progress, duration || 0),
++            onChange: (ev) => {
++              const v = videoRef.current;
++              if (!v) return;
++              const t = Number(ev.target.value);
++              try {
++                v.currentTime = t;
++              } catch (e) {}
++              setProgress(t);
++            },
++            "aria-label": "Seek video",
++            className: "alix-reel-range",
++          }),
++          i.jsx("button", {
++            type: "button",
++            onClick: () => u(),
++            "aria-label": s ? "Unmute" : "Mute",
++            className: "alix-reel-ctrl",
++            children: s ? i.jsx(Rv, { size: 17 }) : i.jsx(Tv, { size: 17 }),
++          }),
++          i.jsx("span", {
++            className: "alix-reel-count",
++            children: indexProp + 1 + "/" + countProp,
++          }),
++        ],
++      })
++    : null;
++  return i.jsxs("article", {
++    className: "alix-reel",
++    "aria-label": "Reel by " + n.author.username,
++    children: [
++      i.jsx("div", {
++        className: "alix-reel-stage",
++        children: i.jsxs("div", {
++          className: "alix-reel-video-box",
+           children: [
+-            i.jsxs("div", {
+-              className: ae(
+-                "relative overflow-hidden",
+-                d
+-                  ? "aspect-[9/16] h-[min(100%,calc((100vw-44rem)*16/9))] shrink-0 rounded-xl bg-black"
+-                  : "h-full w-full bg-black",
++            i.jsx("video", {
++              ref: videoRef,
++              src: near ? n.media.url ?? void 0 : void 0,
++              poster: alixPoster || n.media.thumbUrl || void 0,
++              className: "h-full w-full object-contain md:object-cover",
++              loop: !1,
++              playsInline: !0,
++              muted: s,
++              preload: near ? "metadata" : "none",
++              onCanPlay: (ev) => {
++                if (
++                  activeProp &&
++                  near &&
++                  !manualPause.current &&
++                  ev.currentTarget.paused
++                )
++                  ev.currentTarget.play().catch(() => {});
++              },
++              onLoadedMetadata: (ev) => {
++                const v = ev.currentTarget;
++                if (!duration && isFinite(v.duration)) setDuration(v.duration);
++                if (!loaded.current && v.currentTime === 0 && v.duration > 2) {
++                  loaded.current = 1;
++                  try {
++                    v.currentTime = Math.min(0.6, v.duration * 0.05);
++                  } catch (e) {}
++                }
++              },
++              onTimeUpdate: (ev) => setProgress(ev.currentTarget.currentTime),
++              onPlay: () => setPlaying(!0),
++              onPause: () => setPlaying(!1),
++              onError: () => setFailed(!0),
++              onDoubleClick: like,
++              onClick: togglePlay,
++              onEnded: (ev) => {
++                if (!activeProp) return;
++                if (indexProp < countProp - 1 && onNextProp) {
++                  onNextProp();
++                  return;
++                }
++                try {
++                  ev.currentTarget.currentTime = 0;
++                  ev.currentTarget.play().catch(() => {});
++                } catch (e) {}
++              },
++            }),
++            failed &&
++              i.jsxs("div", {
++                className: "alix-reel-unavailable",
++                children: [
++                  i.jsx("span", {
++                    className: "alix-reel-unavailable-icon",
++                    children: i.jsx(Vl, { size: 28 }),
++                  }),
++                  i.jsx("strong", { children: "Video unavailable" }),
++                  i.jsx("p", {
++                    children:
++                      "This reel could not be loaded. Pull to refresh or try again later.",
++                  }),
++                ],
++              }),
++            burst > 0 &&
++              i.jsx(
++                "span",
++                {
++                  "aria-hidden": !0,
++                  className:
++                    "alix-like-burst pointer-events-none absolute inset-0 z-30 grid place-items-center",
++                  children: i.jsx(Sa, {
++                    size: 96,
++                    className:
++                      "fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]",
++                  }),
++                },
++                burst,
+               ),
++            i.jsxs("div", {
++              className: "alix-reel-meta",
+               children: [
+-                i.jsx("video", {
+-                  ref: c,
+-                  src: n.media.url ?? void 0,
+-                  poster: n.media.thumbUrl ?? void 0,
+-                  className: "h-full w-full object-cover",
+-                  loop: !0,
+-                  playsInline: !0,
+-                  muted: s,
+-                  onDoubleClick: Z,
+-                  onCanPlay: (U) => {
+-                    f &&
+-                      U.currentTarget.paused &&
+-                      U.currentTarget.play().catch(() => {});
+-                  },
+-                  onClick: () => {
+-                    const U = c.current;
+-                    U &&
+-                      (U.paused
+-                        ? (U.play().catch(() => {}), g(!1))
+-                        : (U.pause(), g(!0)));
+-                  },
+-                }),
+-                E > 0 &&
+-                  i.jsx(
+-                    "span",
+-                    {
+-                      "aria-hidden": !0,
+-                      className:
+-                        "alix-like-burst pointer-events-none absolute inset-0 z-30 grid place-items-center",
+-                      children: i.jsx(Sa, {
+-                        size: 96,
+-                        className:
+-                          "fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]",
+-                      }),
+-                    },
+-                    E,
+-                  ),
+-                i.jsx("button", {
+-                  onClick: u,
+-                  "aria-label": s ? "Unmute" : "Mute",
+-                  className:
+-                    "absolute bottom-4 right-3 z-20 grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur",
+-                  children: s
+-                    ? i.jsx(Rv, { size: 17 })
+-                    : i.jsx(Tv, { size: 17 }),
+-                }),
+-                !d && X,
+                 i.jsxs("div", {
+-                  className:
+-                    "absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-5 pt-10 text-white",
++                  className: "alix-reel-author flex items-center gap-2.5",
+                   children: [
+-                    i.jsxs("div", {
+-                      className: "flex items-center gap-2.5",
++                    i.jsx(ee, {
++                      to: `/u/${n.author.username}`,
++                      "aria-label": `Open ${n.author.username}'s profile`,
++                      className: "alix-reel-avatar shrink-0",
++                      children: i.jsx(Ke, {
++                        src: n.author.avatarUrl,
++                        name: n.author.fullName,
++                        size: 44,
++                      }),
++                    }),
++                    i.jsxs(ee, {
++                      to: `/u/${n.author.username}`,
++                      className:
++                        "alix-reel-username inline-flex items-center gap-1 text-[0.875rem] font-bold",
+                       children: [
+-                        i.jsx(Ke, {
+-                          src: n.author.avatarUrl,
+-                          name: n.author.fullName,
+-                          size: 34,
+-                        }),
+-                        i.jsxs("span", {
+-                          className:
+-                            "inline-flex items-center gap-1 text-[0.8125rem] font-semibold",
+-                          children: [
+-                            n.author.username,
+-                            n.author.isVerified &&
+-                              i.jsx(nt, {
+-                                size: 13,
+-                                color: n.author.badgeColor,
+-                              }),
+-                          ],
+-                        }),
+-                        i.jsx("span", {
+-                          className: "text-[0.6875rem] text-white/60",
+-                          children: da(n.createdAt),
+-                        }),
++                        n.author.username,
++                        n.author.isVerified &&
++                          i.jsx(nt, {
++                            size: 15,
++                            color: n.author.badgeColor,
++                          }),
+                       ],
+                     }),
+-                    n.caption &&
+-                      i.jsx("p", {
+-                        className:
+-                          "mt-2 max-w-[85%] text-[0.8125rem] leading-relaxed",
+-                        children: n.caption,
+-                      }),
+-                    n.audioTitle &&
+-                      i.jsxs("p", {
+-                        className:
+-                          "mt-2 inline-flex max-w-[85%] items-center gap-1.5 text-[0.6875rem] text-white/80",
+-                        children: [
+-                          i.jsx(Ki, { size: 13, className: "shrink-0" }),
+-                          i.jsx("span", {
+-                            className: "truncate",
+-                            children: n.audioTitle,
++                    i.jsx("span", {
++                      className: "text-[0.6875rem] text-white/60",
++                      children: da(n.createdAt),
++                    }),
++                    !myReel &&
++                      followState &&
++                      followState !== "self" &&
++                      i.jsx("button", {
++                        type: "button",
++                        onClick: () =>
++                          followM.mutate({
++                            userId: n.author.id,
++                            following: followState === "following",
+                           }),
+-                        ],
++                        disabled: followM.isPending,
++                        className:
++                          "alix-reel-follow" +
++                          (followState === "following" ? " is-following" : ""),
++                        children:
++                          followState === "following"
++                            ? "Following"
++                            : followState === "requested"
++                              ? "Requested"
++                              : "Follow",
+                       }),
+                   ],
+                 }),
+-                p &&
+-                  i.jsx("span", {
++                n.caption &&
++                  i.jsxs("div", {
++                    className: "alix-reel-caption-wrap",
++                    children: [
++                      i.jsx("p", {
++                        className:
++                          "alix-reel-caption mt-2 max-w-[85%] text-[0.8125rem] leading-relaxed" +
++                          (alixCaptionOpen ? "" : " is-clamped"),
++                        children: alixCaption(n.caption),
++                      }),
++                      (n.caption || "").length > 90 &&
++                        i.jsx("button", {
++                          type: "button",
++                          onClick: () => alixSetCaptionOpen(!alixCaptionOpen),
++                          className: "alix-reel-more",
++                          children: alixCaptionOpen ? "Less" : "More",
++                        }),
++                    ],
++                  }),
++                n.audioTitle &&
++                  i.jsxs("p", {
+                     className:
+-                      "pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/40 p-4 text-white",
+-                    children: i.jsx("svg", {
+-                      width: "26",
+-                      height: "26",
+-                      viewBox: "0 0 24 24",
+-                      fill: "currentColor",
+-                      children: i.jsx("path", { d: "M8 5v14l11-7z" }),
+-                    }),
++                      "mt-2 inline-flex max-w-[85%] items-center gap-1.5 text-[0.6875rem] text-white/80",
++                    children: [
++                      i.jsx(Ki, { size: 13, className: "shrink-0" }),
++                      i.jsx("span", {
++                        className: "truncate",
++                        children: n.audioTitle,
++                      }),
++                    ],
+                   }),
+-                b && !d && i.jsx(zy, { reel: n, onClose: () => v(!1) }),
+               ],
+             }),
+-            d && X,
+           ],
+         }),
+-        T && i.jsx(zy, { reel: n, onClose: () => v(!1), variant: "panel" }),
+-      ],
+-    }),
++      }),
++      rail,
++      controls,
++      commentsOpen &&
++        i.jsx(zy, { reel: n, onClose: () => setCommentsOpen(!1) }),
++    ],
+   });
+ }
+ function O5() {
+-  const n = Qv(),
+-    s = Xt(),
+-    [u] = bN(),
+-    [c, d] = j.useState(!0),
+-    [f, h] = j.useState(0),
+-    p = n.data?.pages.flatMap((w) => w.items) ?? [],
+-    g = j.useRef(null),
+-    b = u.get("r");
++  const navigate = Xt(),
++    [params] = bN(),
++    [muted, toggleMuted] = alixUseMuted(),
++    { data: me } = Et(),
++    [tab, setTab] = j.useState("foryou"),
++    [followingIds, setFollowingIds] = j.useState(null),
++    reelQ = Qv(),
++    [seed, setSeed] = j.useState(() => Math.floor(Math.random() * 4294967296)),
++    [active, setActive] = j.useState(0),
++    [refreshing, setRefreshing] = j.useState(!1),
++    scrollRef = j.useRef(null),
++    swipeRef = j.useRef({ x: 0, y: 0 }),
++    sentinelRef = j.useRef(null),
++    rafRef = j.useRef(0),
++    initialRef = j.useRef(void 0),
++    didScrollRef = j.useRef(!1);
++  if (initialRef.current === void 0)
++    initialRef.current =
++      params.get("r") ||
++      (location.pathname.match(/^\/reels\/([^/]+)\/?$/) || [])[1] ||
++      "";
+   j.useEffect(() => {
+-    !b ||
+-      n.isPending ||
+-      document.getElementById(`reel-${b}`)?.scrollIntoView({ block: "start" });
+-  }, [b, n.isPending, p.length]);
+-  const v = j.useCallback(() => {
+-      const w = g.current;
+-      w &&
+-        (h(Math.round(w.scrollTop / w.clientHeight)),
+-        w.scrollTop + w.clientHeight > w.scrollHeight - 600 &&
+-          n.hasNextPage &&
+-          !n.isFetchingNextPage &&
+-          n.fetchNextPage());
+-    }, [n]),
+-    y = (w) => {
+-      const E = g.current;
+-      !E ||
+-        w < 0 ||
+-        w >= p.length ||
+-        E.scrollTo({ top: w * E.clientHeight, behavior: "smooth" });
++    if (!me?.username) return void setFollowingIds(new Set());
++    let alive = !0;
++    Fe(`/api/users/${encodeURIComponent(me.username)}/following`)
++      .then((res) => {
++        const rows = Array.isArray(res) ? res : (res?.items ?? res?.data ?? res?.users ?? []);
++        const ids = new Set();
++        rows.forEach((u) => {
++          if (u && u.id != null) ids.add(u.id);
++          if (u && u.username != null) ids.add(u.username);
++        });
++        alive && setFollowingIds(ids);
++      })
++      .catch(() => alive && setFollowingIds(new Set()));
++    return () => {
++      alive = !1;
+     };
++  }, [me?.username]);
++  const rawItems = reelQ.data?.pages.flatMap((p) => p.items) ?? [];
++  const seen = new Set();
++  const items = rawItems.filter(
++    (r) => r && r.id && (seen.has(r.id) ? !1 : (seen.add(r.id), !0)),
++  );
++  const scopedItems =
++    tab === "following"
++      ? items.filter((r) => followingIds && (followingIds.has(r.author?.id) || followingIds.has(r.author?.username)))
++      : items;
++  const list = alixShuffle(scopedItems, seed);
++  const last = Math.max(0, list.length - 1);
++  const index = Math.min(active, last);
++  j.useEffect(() => {
++    if (didScrollRef.current || !scrollRef.current || list.length === 0) return;
++    didScrollRef.current = !0;
++    const wanted = initialRef.current;
++    if (!wanted) return;
++    const i = list.findIndex((r) => r.id === wanted);
++    if (i > 0) {
++      scrollRef.current.scrollTop = i * scrollRef.current.clientHeight;
++      setActive(i);
++    }
++  }, [list.length]);
++  const tabRef = j.useRef(tab);
++  j.useEffect(() => {
++    if (tabRef.current === tab) return;
++    tabRef.current = tab;
++    setActive(0);
++    didScrollRef.current = !0;
++    scrollRef.current && (scrollRef.current.scrollTop = 0);
++  }, [tab]);
++  j.useEffect(() => {
++    const id = list[index]?.id;
++    if (!id || !didScrollRef.current) return;
++    try {
++      const next = "/reels/" + id;
++      if (location.pathname !== next)
++        window.history.replaceState(null, "", next);
++    } catch (e) {}
++  }, [index, list.length]);
++  j.useEffect(() => {
++    const root = scrollRef.current,
++      sentinel = sentinelRef.current;
++    if (!root || !sentinel) return;
++    const io = new IntersectionObserver(
++      (entries) => {
++        if (
++          entries[0]?.isIntersecting &&
++          reelQ.hasNextPage &&
++          !reelQ.isFetchingNextPage
++        )
++          reelQ.fetchNextPage().catch(() => {});
++      },
++      { root: root, rootMargin: "0px 0px 900px 0px" },
++    );
++    return io.observe(sentinel), () => io.disconnect();
++  }, [reelQ.hasNextPage, reelQ.isFetchingNextPage, reelQ.fetchNextPage]);
++  const onScroll = j.useCallback(() => {
++    if (rafRef.current) return;
++    rafRef.current = requestAnimationFrame(() => {
++      rafRef.current = 0;
++      const el = scrollRef.current;
++      if (!el) return;
++      const h = el.clientHeight || 1;
++      const i = Math.max(
++        0,
++        Math.min(list.length - 1, Math.round(el.scrollTop / h)),
++      );
++      if (i !== index) setActive(i);
++      if (
++        el.scrollTop + el.clientHeight > el.scrollHeight - 900 &&
++        reelQ.hasNextPage &&
++        !reelQ.isFetchingNextPage
++      )
++        reelQ.fetchNextPage().catch(() => {});
++    });
++  }, [list.length, index, reelQ.hasNextPage, reelQ.isFetchingNextPage]);
++  const go = j.useCallback(
++    (i) => {
++      const el = scrollRef.current;
++      if (!el || i < 0 || i >= list.length) return;
++      setActive(i);
++      el.scrollTo({ top: i * el.clientHeight, behavior: "smooth" });
++    },
++    [list.length],
++  );
++  const refresh = j.useCallback(async () => {
++    if (refreshing) return;
++    setRefreshing(!0);
++    try {
++      await reelQ.refetch();
++      setSeed(Math.floor(Math.random() * 4294967296));
++      setActive(0);
++      didScrollRef.current = !0;
++      const el = scrollRef.current;
++      if (el) el.scrollTop = 0;
++      try {
++        window.history.replaceState(null, "", "/reels");
++      } catch (e) {}
++    } catch (e) {
++    } finally {
++      setRefreshing(!1);
++    }
++  }, [refreshing, reelQ.refetch]);
+   return i.jsxs("div", {
+-    className: "relative bg-white dark:bg-black",
++    className: "relative h-[100dvh] w-full overflow-hidden bg-black",
+     children: [
+-      i.jsx("div", {
+-        className:
+-          "pointer-events-none fixed left-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 md:hidden",
+-        children: i.jsx("button", {
+-          onClick: () => s("/"),
+-          "aria-label": "Back to feed",
+-          className:
+-            "pointer-events-auto grid h-9 w-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur",
+-          children: i.jsx(nl, { size: 18 }),
+-        }),
+-      }),
+       i.jsxs("div", {
+-        className:
+-          "pointer-events-none fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-2 md:flex",
++        className: "alix-reels-topbar",
+         children: [
+           i.jsx("button", {
+-            onClick: () => y(f - 1),
+-            disabled: f <= 0,
+-            "aria-label": "Previous reel",
+-            className:
+-              "pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink shadow-sm transition-colors hover:bg-surface-2 disabled:opacity-30 dark:border-0 dark:bg-white/10 dark:text-white dark:hover:bg-white/20",
+-            children: i.jsx(LN, { size: 20 }),
++            onClick: () => navigate("/"),
++            "aria-label": "Back to feed",
++            className: "alix-reels-topbtn",
++            children: i.jsx(nl, { size: 18 }),
++          }),
++          i.jsxs("div", {
++            className: "alix-reels-tabs",
++            role: "tablist",
++            "aria-label": "Reels feed",
++            children: [
++              i.jsx("button", {
++                type: "button",
++                role: "tab",
++                "aria-selected": tab === "foryou",
++                onClick: () => setTab("foryou"),
++                className: ae("alix-reels-tab", tab === "foryou" && "is-active"),
++                children: "For You",
++              }),
++              i.jsx("button", {
++                type: "button",
++                role: "tab",
++                "aria-selected": tab === "following",
++                onClick: () => setTab("following"),
++                className: ae(
++                  "alix-reels-tab",
++                  tab === "following" && "is-active",
++                ),
++                children: "Following",
++              }),
++            ],
+           }),
+           i.jsx("button", {
+-            onClick: () => y(f + 1),
+-            disabled: f >= p.length - 1,
+-            "aria-label": "Next reel",
+-            className:
+-              "pointer-events-auto grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink shadow-sm transition-colors hover:bg-surface-2 disabled:opacity-30 dark:border-0 dark:bg-white/10 dark:text-white dark:hover:bg-white/20",
+-            children: i.jsx(qN, { size: 20 }),
++            onClick: refresh,
++            "aria-label": "Refresh and reshuffle reels",
++            disabled: refreshing,
++            className: "alix-reels-topbtn disabled:opacity-60",
++            children: i.jsx($N, {
++              size: 17,
++              className: refreshing ? "animate-spin" : "",
++            }),
+           }),
+         ],
+       }),
+-      i.jsxs("div", {
+-        ref: g,
+-        onScroll: v,
+-        className:
+-          "h-[100dvh] snap-y snap-mandatory overflow-y-auto bg-white dark:bg-black",
++      i.jsx("div", {
++        ref: scrollRef,
++        onScroll: onScroll,
++        onTouchStart: (e) => {
++          const t = e.touches && e.touches[0];
++          if (t) {
++            swipeRef.current.x = t.clientX;
++            swipeRef.current.y = t.clientY;
++          }
++        },
++        onTouchEnd: (e) => {
++          const t = e.changedTouches && e.changedTouches[0];
++          if (!t) return;
++          const dx = t.clientX - swipeRef.current.x;
++          const dy = t.clientY - swipeRef.current.y;
++          if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
++          if (dx > 0) setTab("following");
++          else setTab("foryou");
++        },
++                        className:
++                  "alix-reels-scroll h-[100dvh] snap-y snap-mandatory overflow-y-auto bg-black",
+         children: [
+-          n.isPending &&
++          reelQ.isPending &&
+             i.jsx("div", {
+-              className:
+-                "grid h-full place-items-center bg-white dark:bg-black",
++              className: "grid h-full place-items-center bg-black",
+               children: i.jsx(Ta, { label: "Loading reels" }),
+             }),
+-          !n.isPending &&
+-            p.length === 0 &&
++          !reelQ.isPending &&
++            list.length === 0 &&
++            (tab === "foryou" || followingIds !== null) &&
+             i.jsx("div", {
+               className:
+                 "grid h-full place-items-center bg-white px-6 dark:bg-black",
+@@ -31847,14 +32941,19 @@
+                 children: [
+                   i.jsx(_a, {
+                     icon: Ki,
+-                    title: "No reels yet",
++                    title:
++                      tab === "following"
++                        ? "No reels from people you follow"
++                        : "No reels yet",
+                     description:
+-                      "Be the first to post a short video. Upload from the Create tab.",
++                      tab === "following"
++                        ? "Follow creators and their reels will show up here."
++                        : "Be the first to post a short video. Upload from the Create tab.",
+                   }),
+                   i.jsx("div", {
+                     className: "mt-3 flex justify-center",
+                     children: i.jsx(Ae, {
+-                      onClick: () => s("/create"),
++                      onClick: () => navigate("/create"),
+                       fullWidth: !0,
+                       children: "Create a reel",
+                     }),
+@@ -31862,32 +32961,50 @@
+                 ],
+               }),
+             }),
+-          p.map((w) =>
++          list.map((r, idx) =>
+             i.jsx(
+               "div",
+               {
+-                id: `reel-${w.id}`,
++                id: "reel-" + r.id,
+                 className: "h-full w-full",
+                 children: i.jsx(A5, {
+-                  reel: w,
+-                  muted: c,
+-                  onToggleMute: () => d((E) => !E),
++                  reel: r,
++                  muted: muted,
++                  onToggleMute: toggleMuted,
++                  active: idx === index,
++                  activeIndex: index,
++                  index: idx,
++                  count: list.length,
++                  onPrev: () => go(idx - 1),
++                  onNext: () => go(idx + 1),
+                 }),
+               },
+-              w.id,
++              r.id,
+             ),
+           ),
+-          n.isFetchingNextPage &&
++          i.jsx("div", {
++            ref: sentinelRef,
++            "aria-hidden": !0,
++            className: "h-1 w-full",
++          }),
++          reelQ.isFetchingNextPage &&
+             i.jsx("div", {
+               className:
+-                "grid h-24 place-items-center bg-white text-xs text-muted dark:bg-black dark:text-white/60",
++                "grid h-20 place-items-center bg-black text-xs text-white/60",
+               children: "Loading more…",
+             }),
++          !reelQ.hasNextPage &&
++            list.length > 0 &&
++            i.jsx("div", {
++              className: "grid h-10 place-items-center text-[11px] text-white/40",
++              children: "You’re all caught up",
++            }),
+         ],
+       }),
+     ],
+   });
+ }
++
+ function Ay() {
+   const { conversationId: n } = Iu();
+   return lc("(min-width: 768px)")
+@@ -31985,7 +33102,7 @@
+ }
+ function $v() {
+   return i.jsx("div", {
+-    className: "grid min-h-full place-items-center bg-navy",
++    className: "fixed inset-0 z-[100] grid place-items-center bg-navy",
+     children: i.jsxs("div", {
+       className: "flex flex-col items-center gap-4",
+       children: [
+@@ -32005,7 +33122,8 @@
+     ? i.jsx($v, {})
+     : s
+       ? i.jsx(i.Fragment, { children: n })
+-      : i.jsx(Bf, { to: "/login", replace: !0, state: { from: c.pathname } });
++      : (sessionStorage.setItem("alix.returnTo", c.pathname + c.search),
++        i.jsx(Bf, { to: "/login", replace: !0, state: { from: c.pathname } }));
+ }
+ function U5({ children: n }) {
+   const { data: s, isPending: u } = Et();
+@@ -32020,6 +33138,7 @@
+     children: [
+       i.jsx(ct, { path: "/terms", element: i.jsx(d5, {}) }),
+       i.jsx(ct, { path: "/privacy", element: i.jsx(f5, {}) }),
++      i.jsx(ct, { path: "/embed/:kind/:id", element: i.jsx(AlixEmbed, {}) }),
+       i.jsxs(ct, {
+         element: i.jsx(U5, { children: i.jsx(Xw, {}) }),
+         children: [
+@@ -32034,6 +33153,7 @@
+           i.jsx(ct, { path: "/search", element: i.jsx(j5, {}) }),
+           i.jsx(ct, { path: "/create", element: i.jsx(ZS, {}) }),
+           i.jsx(ct, { path: "/reels", element: i.jsx(O5, {}) }),
++          i.jsx(ct, { path: "/reels/:reelId", element: i.jsx(O5, {}) }),
+           i.jsx(ct, { path: "/messages", element: i.jsx(Ay, {}) }),
+           i.jsx(ct, {
+             path: "/messages/:conversationId",
+@@ -32044,7 +33164,22 @@
+           i.jsx(ct, { path: "/settings", element: i.jsx(z5, {}) }),
+           i.jsx(ct, { path: "/settings/profile", element: i.jsx(pE, {}) }),
+           i.jsx(ct, { path: "/settings/history", element: i.jsx(u5, {}) }),
+-          i.jsx(ct, { path: "/saved", element: i.jsx(v5, {}) }),
++          i.jsx(ct, { path: "/saved", element: i.jsx(AlixPage, { name: "saved" }) }),
++          i.jsx(ct, { path: "/circles", element: i.jsx(AlixPage, { name: "circles" }) }),
++          i.jsx(ct, { path: "/circles/:id", element: i.jsx(AlixPage, { name: "circle" }) }),
++          i.jsx(ct, { path: "/notes", element: i.jsx(AlixPage, { name: "notes" }) }),
++          i.jsx(ct, { path: "/questions", element: i.jsx(AlixPage, { name: "questions" }) }),
++          i.jsx(ct, { path: "/memories", element: i.jsx(AlixPage, { name: "memories" }) }),
++          i.jsx(ct, { path: "/wrapped", element: i.jsx(AlixPage, { name: "wrappedYears" }) }),
++          i.jsx(ct, { path: "/wrapped/card/:token", element: i.jsx(AlixPage, { name: "wrappedCard" }) }),
++          i.jsx(ct, { path: "/wrapped/:year", element: i.jsx(AlixPage, { name: "wrapped" }) }),
++          i.jsx(ct, { path: "/u/:username/reposts", element: i.jsx(AlixPage, { name: "reposts" }) }),
++          i.jsx(ct, { path: "/u/:username/featured", element: i.jsx(AlixPage, { name: "featured" }) }),
++          i.jsx(ct, { path: "/u/:username/questions", element: i.jsx(AlixPage, { name: "profileQuestions" }) }),
++          i.jsx(ct, { path: "/visitors", element: i.jsx(AlixPage, { name: "visitors" }) }),
++          i.jsx(ct, { path: "/collaborations", element: i.jsx(AlixPage, { name: "collaborations" }) }),
++          i.jsx(ct, { path: "/collaborate/:postId", element: i.jsx(AlixPage, { name: "collaborate" }) }),
++          i.jsx(ct, { path: "/more", element: i.jsx(AlixPage, { name: "more" }) }),
+           i.jsx(ct, { path: "/activity", element: i.jsx(b5, {}) }),
+           i.jsx(ct, { path: "/p/:id", element: i.jsx(m5, {}) }),
+           i.jsx(ct, { path: "/u/:username", element: i.jsx(g5, {}) }),
+@@ -32082,3 +33217,491 @@
+     }),
+   }),
+ );
++function AlixOptionsMenu(props) {
++  var meData = Et().data,
++    post = props.post || {},
++    kind = props.kind || "post",
++    muted = props.muted,
++    onToggleMute = props.onToggleMute,
++    own = props.own,
++    onClose = props.onClose || function () {},
++    onDismiss = props.onDismiss,
++    onDelete = props.onDelete,
++    up = props.align === "up",
++    st = j.useState(""),
++    copied = st[0],
++    setCopied = st[1];
++  j.useEffect(
++    function () {
++      if (!copied) return;
++      var t = window.setTimeout(function () {
++        setCopied("");
++      }, 1800);
++      return function () {
++        window.clearTimeout(t);
++      };
++    },
++    [copied],
++  );
++  var path = kind === "reel" ? "/reels/" + post.id : "/p/" + post.id,
++    url = location.origin + path,
++    row = "alix-menu-item",
++    doCopy = function (text, label) {
++      nav_copy(text)
++        .then(function () {
++          nav_toast(label), onClose();
++        })
++        .catch(function () {
++          window.prompt("Copy this link", text);
++        });
++    },
++    share = function () {
++      onClose();
++      if (navigator.share && "share" in navigator) {
++        navigator.share({ title: "ALIX", url: url }).catch(function () {});
++      } else {
++        doCopy(url, "Link copied");
++      }
++    };
++  return i.jsxs(i.Fragment, {
++    children: [
++      i.jsx("button", {
++        type: "button",
++        className: "fixed inset-0 z-20 cursor-default",
++        "aria-hidden": !0,
++        tabIndex: -1,
++        onClick: onClose,
++      }),
++      i.jsxs("div", {
++        role: "menu",
++        className: "alix-menu" + (up ? " is-up" : ""),
++        children: [
++          onToggleMute &&
++            i.jsx("button", {
++              type: "button",
++              role: "menuitem",
++              onClick: function () {
++                onToggleMute(), onClose();
++              },
++              className: row,
++              children: i.jsxs("span", {
++                className: "alix-menu-mute",
++                children: [
++                  muted
++                    ? i.jsx(Rv, { size: 15 })
++                    : i.jsx(Tv, { size: 15 }),
++                  i.jsx("span", {
++                    children: muted ? "Unmute video" : "Mute video",
++                  }),
++                ],
++              }),
++            }),
++          i.jsx("button", {
++            type: "button",
++            role: "menuitem",
++            onClick: function () {
++              onClose(),
++                window.alert("Report submitted. Our team will review it.");
++            },
++            className: row + " is-danger",
++            children: "Report",
++          }),
++          i.jsx("button", {
++            type: "button",
++            role: "menuitem",
++            onClick: function () {
++              onClose(), onDismiss && onDismiss();
++            },
++            className: row,
++            children: "Not interested",
++          }),
++          i.jsx(ee, {
++            role: "menuitem",
++            to: "/u/" + (post.author ? post.author.username : ""),
++            onClick: onClose,
++            className: row,
++            children: "About this account",
++          }),
++          i.jsx(ee, {
++            role: "menuitem",
++            to: path,
++            onClick: onClose,
++            className: row,
++            children: "About this post",
++          }),
++          i.jsx(ee, {
++            role: "menuitem",
++            to: path,
++            onClick: onClose,
++            className: row,
++            children: "Go to post",
++          }),
++          own &&
++            i.jsx(ee, {
++              role: "menuitem",
++              to: "/collaborate/" + post.id,
++              onClick: onClose,
++              className: row,
++              children: "Invite collaborator",
++            }),
++          !own &&
++            (post.collaborators || []).some(function (c) {
++              return meData && c.username === meData.username;
++            }) &&
++            i.jsx("button", {
++              type: "button",
++              role: "menuitem",
++              onClick: function () {
++                onClose();
++                fetch("/api/collaborations/" + post.id, {
++                  method: "DELETE",
++                  credentials: "include",
++                })
++                  .then(function (res) {
++                    nav_toast(res.ok ? "Left collaboration" : "Could not leave");
++                  })
++                  .catch(function () {
++                    nav_toast("Could not leave");
++                  });
++              },
++              className: row,
++              children: "Leave collaboration",
++            }),
++          i.jsx(ee, {
++              role: "menuitem",
++              to: "/saved?add=" + post.id,
++              onClick: onClose,
++              className: row,
++              children: "Add to collection",
++            }),
++          i.jsx("button", {
++            type: "button",
++            role: "menuitem",
++            onClick: share,
++            className: row,
++            children: "Share to\u2026",
++          }),
++          i.jsx("button", {
++            type: "button",
++            role: "menuitem",
++            onClick: function () {
++              doCopy(url, "Link copied");
++            },
++            className: row,
++            children: copied || "Copy link",
++          }),
++          i.jsx("button", {
++            type: "button",
++            role: "menuitem",
++            onClick: function () {
++              doCopy(
++                '<iframe src="' +
++                  location.origin +
++                  "/embed/" +
++                  kind +
++                  "/" +
++                  post.id +
++                  '" width="400" height="600" style="border:0;border-radius:14px;overflow:hidden" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>',
++                "Embed code copied",
++              );
++            },
++            className: row,
++            children: copied === "Embed code copied" ? copied : "Embed",
++          }),
++          own &&
++            i.jsx("button", {
++              type: "button",
++              role: "menuitem",
++              onClick: function () {
++                onClose(), onDelete && onDelete();
++              },
++              className: row + " is-danger alix-menu-sep",
++              children: "Delete",
++            }),
++        ],
++      }),
++    ],
++  });
++}
++function nav_copy(t) {
++  return navigator.clipboard && navigator.clipboard.writeText
++    ? navigator.clipboard.writeText(t)
++    : Promise.reject(new Error("no clipboard"));
++}
++function AlixEmbed() {
++  var p = Iu() || {},
++    kind = p.kind === "reel" ? "reel" : "post",
++    id = p.id,
++    isReel = kind === "reel",
++    q = lt({
++      queryKey: ["embed", kind, id],
++      enabled: !!id,
++      retry: 1,
++      queryFn: async function () {
++        var r = await Fe("/api/" + (isReel ? "reels" : "posts") + "/" + id);
++        return isReel ? r.reel : r.post;
++      },
++    });
++  j.useEffect(
++    function () {
++      document.title =
++        q.data && q.data.author
++          ? q.data.author.username + " on ALIX"
++          : "ALIX embed";
++    },
++    [q.data],
++  );
++  var d = q.data,
++    m = d ? (isReel ? d.media : d.media && d.media[0]) : null,
++    cap = d && d.caption ? d.caption : "",
++    target = isReel ? "/reels/" + id : "/p/" + id;
++  return i.jsx("div", {
++    className: "alix-embed",
++    children: i.jsxs("div", {
++      className: "alix-embed-card",
++      children: [
++        i.jsxs("header", {
++          className: "alix-embed-head",
++          children: [
++            d && d.author
++              ? i.jsx("img", {
++                  src: (d.author.avatarUrl || "").replace(/&/g, "&amp;"),
++                  alt: "",
++                  className: "alix-embed-avatar",
++                })
++              : i.jsx("span", {
++                  className: "alix-embed-avatar",
++                  "aria-hidden": !0,
++                }),
++            i.jsxs("div", {
++              className: "alix-embed-who",
++              children: [
++                i.jsxs("span", {
++                  className: "alix-embed-name",
++                  children: [
++                    d && d.author ? d.author.username : "",
++                    " ",
++                    d && d.author && d.author.isVerified
++                      ? i.jsx(nt, { size: 12, color: d.author.badgeColor })
++                      : null,
++                  ],
++                }),
++                i.jsx("span", {
++                  className: "alix-embed-time",
++                  children: d ? da(d.createdAt) : "ALIX",
++                }),
++              ],
++            }),
++          ],
++        }),
++        q.isPending
++          ? i.jsx("div", {
++              className: "alix-embed-state",
++              children: "Loading\u2026",
++            })
++          : q.isError
++            ? i.jsx("div", {
++                className: "alix-embed-state",
++                children: "This post is unavailable.",
++              })
++            : i.jsx("div", {
++                className: "alix-embed-media",
++                children: m
++                  ? m.kind === "video"
++                    ? i.jsx("video", {
++                        src: m.url || void 0,
++                        poster: m.thumbUrl || void 0,
++                        controls: !0,
++                        playsInline: !0,
++                        preload: "metadata",
++                        className: "alix-embed-el",
++                      })
++                    : i.jsx("img", {
++                        src: m.url || m.thumbUrl || "",
++                        alt: cap ? cap.slice(0, 120) : "ALIX media",
++                        className: "alix-embed-el",
++                      })
++                  : i.jsx("div", {
++                      className: "alix-embed-state",
++                      children: "No media",
++                    }),
++              }),
++        cap
++          ? i.jsx("p", { className: "alix-embed-caption", children: cap })
++          : null,
++        i.jsxs("a", {
++          href: target,
++          target: "_blank",
++          rel: "noopener noreferrer",
++          className: "alix-embed-foot",
++          children: [
++            i.jsx("span", { children: "View on ALIX" }),
++            i.jsx("span", { children: "\u2197" }),
++          ],
++        }),
++      ],
++    }),
++  });
++}
++function nav_toast(msg) {
++  var el = document.getElementById("alix-toast");
++  el ||
++    (((el = document.createElement("div")).id = "alix-toast"),
++    document.body.appendChild(el));
++  el.textContent = msg;
++  el.classList.add("is-on");
++  window.clearTimeout(el._t);
++  el._t = window.setTimeout(function () {
++    el.classList.remove("is-on");
++  }, 1900);
++}
++
++/* ------------------------------------------------------------------ */
++/* ALIX feature surfaces: lazy glue                                    */
++/* ------------------------------------------------------------------ */
++
++function AlixIconMore(props) {
++  var size = props.size || 20;
++  return i.jsxs("svg", {
++    width: size,
++    height: size,
++    viewBox: "0 0 24 24",
++    fill: "none",
++    stroke: "currentColor",
++    strokeWidth: props.strokeWidth || 1.9,
++    strokeLinecap: "round",
++    strokeLinejoin: "round",
++    "aria-hidden": !0,
++    children: [
++      i.jsx("circle", { cx: 5, cy: 12, r: 1.6 }),
++      i.jsx("circle", { cx: 12, cy: 12, r: 1.6 }),
++      i.jsx("circle", { cx: 19, cy: 12, r: 1.6 }),
++    ],
++  });
++}
++
++function AlixIconUsers(props) {
++  var size = props.size || 20;
++  return i.jsxs("svg", {
++    width: size,
++    height: size,
++    viewBox: "0 0 24 24",
++    fill: "none",
++    stroke: "currentColor",
++    strokeWidth: props.strokeWidth || 1.8,
++    strokeLinecap: "round",
++    strokeLinejoin: "round",
++    "aria-hidden": !0,
++    children: [
++      i.jsx("path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" }),
++      i.jsx("circle", { cx: 9, cy: 7, r: 4 }),
++      i.jsx("path", { d: "M22 21v-2a4 4 0 0 0-3-3.87" }),
++      i.jsx("path", { d: "M16 3.13a4 4 0 0 1 0 7.75" }),
++    ],
++  });
++}
++
++/** Re-renders once the feature module finishes loading. */
++function AlixUseFeatures() {
++  var st = j.useState(!!window.__ALIX_FEATURES__),
++    ready = st[0],
++    setReady = st[1];
++  j.useEffect(
++    function () {
++      if (ready) return;
++      var attempts = 0;
++      var timer = window.setInterval(function () {
++        attempts += 1;
++        if (window.__ALIX_FEATURES__ || attempts > 200) {
++          window.clearInterval(timer);
++          setReady(!!window.__ALIX_FEATURES__);
++        }
++      }, 50);
++      return function () {
++        window.clearInterval(timer);
++      };
++    },
++    [ready],
++  );
++  return window.__ALIX_FEATURES__ || null;
++}
++
++function AlixPage(props) {
++  var registry = AlixUseFeatures(),
++    Page = registry && registry.pages ? registry.pages[props.name] : null;
++  if (!Page) {
++    return i.jsx("div", {
++      className: "grid min-h-[40vh] place-items-center",
++      children: i.jsx("span", {
++        className: "h-6 w-6 animate-spin rounded-full border-2 border-line border-t-accent",
++        "aria-label": "Loading",
++      }),
++    });
++  }
++  return i.jsx(Page, {});
++}
++
++function AlixSlot(props) {
++  var registry = AlixUseFeatures(),
++    Component = registry && registry.slots ? registry.slots[props.name] : null;
++  if (!Component) return null;
++  return i.jsx(Component, props.props || {});
++}
++
++window.__ALIX_FEATURES_LIB__ = {
++  React: j,
++  jsx: i.jsx,
++  jsxs: i.jsxs,
++  Fragment: i.Fragment,
++  useQuery: lt,
++  useMutation: Qe,
++  useQueryClient: Te,
++  api: function (path, opts) {
++    var options = opts || {};
++    var body = options.body;
++    var isForm = typeof FormData !== "undefined" && body instanceof FormData;
++    var headers = {};
++    if (body !== undefined && !isForm) headers["content-type"] = "application/json";
++    return fetch(path, {
++      method: options.method || "GET",
++      credentials: "include",
++      headers: headers,
++      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
++    }).then(function (res) {
++      return res.text().then(function (text) {
++        var data = null;
++        try {
++          data = text ? JSON.parse(text) : null;
++        } catch (err) {
++          data = text;
++        }
++        if (!res.ok) {
++          var message =
++            data && data.error && data.error.message
++              ? data.error.message
++              : "Something went wrong";
++          var error = new Error(message);
++          error.status = res.status;
++          error.data = data;
++          throw error;
++        }
++        return data;
++      });
++    });
++  },
++  post: Ve,
++  del: Bl,
++  Link: ee,
++  useNavigate: Xt,
++  useParams: Iu,
++  useLocation: Zt,
++  Avatar: Ke,
++  Verified: nt,
++  timeAgo: da,
++  toast: nav_toast,
++  upload: Vv,
++};
++
++import("./alix-features.js").catch(function (err) {
++  console.error("alix features failed to load", err);
++});

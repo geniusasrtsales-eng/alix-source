@@ -1,0 +1,134 @@
+/* ALIX home feed — final polish.
+ *
+ * Keeps the existing feed design. Only fixes:
+ *   - quieter, theme-aware hairlines between posts and control rows
+ *   - natural video/media aspect ratio with no black bars or letterboxing
+ *   - clear bottom-nav scroll clearance
+ *   - no double page-enter animation (the router owns the route fade)
+ */
+
+/* ------------------------------------------- quieter, theme-aware lines -- */
+
+/* Divider between posts: stronger and full width. */
+body.route-home .alix-home-posts .alix-feed-card::after {
+  height: 1px !important;
+  margin: 10px 0 6px !important;
+  background: color-mix(in srgb, var(--border, #e6ebf2) 78%, transparent) !important;
+}
+
+/* Dividers inside one post: lighter and inset. */
+body.route-home .alix-feed-card .alix-post-actions::before,
+body.route-home .alix-feed-card .alixx-comments::before,
+body.route-home .alix-feed-card.alix-text-only > header.alix-tp-head::after {
+  background: color-mix(in srgb, var(--border, #e6ebf2) 32%, transparent) !important;
+  margin: 0 16px !important;
+}
+
+body.route-home .alix-feed-card .alix-post-actions {
+  padding: 0 8px !important;
+}
+
+body.route-home .alix-feed-card .alix-post-actions > * {
+  border-radius: 999px;
+}
+
+/* --------------------------------------------- media: natural, no black -- */
+
+html body.route-home .alix-feed-card .alix-feed-media,
+html body.route-home .alix-feed-card .alix-feed-reel-media {
+  background: var(--surface-2, #f1f4f8) !important;
+  border-radius: 0 !important;
+}
+
+html body.route-home .alix-feed-card .alix-feed-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Reel card media must follow the video height, not a fixed 4:5 frame,
+   so controls sit on the actual video instead of the empty space below. */
+html body.route-home .alix-feed-card.alix-reel-card .alix-feed-media {
+  aspect-ratio: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+html body.route-home .alix-feed-card .alix-feed-media video,
+html body.route-home .alix-feed-card .alix-feed-video-el,
+html body.route-home .alix-feed-card .alix-feed-reel-video {
+  aspect-ratio: auto;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 72vh !important;
+  margin: 0 auto;
+  object-fit: contain !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  display: block;
+}
+
+/* A video that has real dimensions from JS keeps them (set inline, important). */
+html body.route-home .alix-feed-card .alix-feed-media video.is-c4-sized {
+  flex: 0 0 auto;
+}
+
+/* While metadata is still loading, keep a calm surface instead of a black box. */
+html body.route-home .alix-feed-card .alix-feed-media:has(video:not(.c4fv-ready)) {
+  background: var(--surface-2, #f1f4f8) !important;
+}
+
+/* The feed video's own rounded poster images should fill naturally too. */
+html body.route-home .alix-feed-card .alix-feed-media img.alix-feed-image {
+  width: 100%;
+  height: auto;
+  max-height: 72vh;
+  object-fit: contain;
+}
+
+/* Keep the Watch reel + sound (mute) controls above the card bottom. */
+body.route-home .alix-feed-card .alixx-watch-reel,
+body.route-home .alix-feed-card .alixx-watch-reel.is-inline {
+  left: 12px !important;
+  bottom: 16px !important;
+  z-index: 40 !important;
+}
+body.route-home .alix-feed-card .alix-feed-media button.absolute.bottom-3.right-3 {
+  right: 12px !important;
+  bottom: 16px !important;
+  z-index: 40 !important;
+}
+
+/* ------------------------------------------------- bottom bar clearance -- */
+
+body.route-home .alix-home-posts {
+  padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Light theme home background: pure white, no gradients. */
+html:not(.dark):not([data-theme="dark"]).alix-home-glow body,
+html:not(.dark):not([data-theme="dark"]) body {
+  background: #ffffff !important;
+  background-image: none !important;
+  background-attachment: scroll !important;
+}
+html:not(.dark):not([data-theme="dark"]).alix-home-glow body::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* One page transition only: the router's short opacity fade. */
+main.alix-page-enter,
+html.alix-route-enter main {
+  animation: none !important;
+  will-change: auto !important;
+}
+/* Remove the legacy full-screen route scrim so it cannot flash. */
+html.alix-route-enter::after { display: none !important; content: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  main.alix-page-enter { animation: none !important; }
+}

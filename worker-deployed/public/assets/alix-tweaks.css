@@ -1,0 +1,211 @@
+/* ALIX tweaks — additive styles loaded after the app bundle.
+   Uses the app's design tokens so both themes stay readable. */
+
+/* ---------------------------------------------------------------- chat */
+
+/* Transparent chat top bar: the contact name and badge sit on the
+   conversation background instead of a separate bar. */
+.alix-chat > header {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  position: relative;
+  z-index: 2;
+}
+
+/* Keep the verified badge from being squeezed next to long names. */
+.alix-chat > header svg {
+  flex-shrink: 0;
+}
+
+/* Transparent composer strip (the pill keeps its own surface). */
+.alix-chat > form {
+  background: transparent !important;
+}
+
+/* Custom chat background lives on the chat element itself. */
+.alix-chat[data-alix-bg] {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Chat background picker sheet. */
+.alix-bg-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(4, 8, 18, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.alix-bg-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: var(--shadow-card);
+}
+.alix-bg-card h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.alix-bg-card p {
+  margin: 0 0 14px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.alix-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.alix-bg-swatch {
+  height: 58px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  padding: 0;
+}
+.alix-bg-swatch.is-on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.alix-bg-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.alix-bg-btn {
+  flex: 1 1 auto;
+  min-width: 120px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.alix-bg-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
+/* --------------------------------------------------------- notifications */
+
+body.route-notifications main > div {
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+body.route-notifications main ul li img {
+  width: 44px;
+  height: 44px;
+}
+
+/* --------------------------------------------------------------- profile */
+
+/* The profile is a fixed, centred column instead of stretching with the
+   viewport. Header rows stop flex-stretching. */
+@media (min-width: 768px) {
+  body.route-profile main > div {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+body.route-profile main > div > section > div {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* --------------------------------------------------- theme text visibility */
+
+/* Hard-coded slate/black text used in a few surfaces does not follow the
+   theme tokens; pin it to the readable token per theme. */
+html.dark .text-black,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-gray-900,
+html.dark .text-gray-800 {
+  color: var(--text) !important;
+}
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-gray-600,
+html.dark .text-gray-500 {
+  color: var(--text-muted) !important;
+}
+/* Inputs and placeholders follow the theme everywhere. */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-subtle) !important;
+}
+
+/* ------------------------------------------- messages menu theming */
+
+/* Menus and sheets opened from Messages (appearance, gallery, attachment)
+   inherit the active theme instead of hard-coded light text. */
+.ax-sheet,
+.ax-sheet *,
+.ax-card,
+.ax-cell,
+.ax-page {
+  color: inherit;
+}
+.ax-sheet {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+.ax-sheet .ax-hint,
+.ax-sheet .ax-label {
+  color: var(--text-muted) !important;
+}
+.ax-sheet button:not(.ax-theme-swatch):not(.ax-swatch) {
+  color: var(--text);
+}
+.alix-chat .ax-input,
+.alix-chat .ax-sheet .ax-input {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Chat header menus should follow the theme too. */
+.alix-chat header .ax-iconbtn { color: var(--text); }
+
+/* ---------------------------------------------------------------- polish */
+
+/* Taps should not flash a grey highlight (reads as a glitch on mobile). */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* Media elements settle instead of snapping while the feed scrolls. */
+img,
+video {
+  backface-visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  #alix-tabbar,
+  #alix-create-fab { transition: none !important; }
+}

@@ -1,0 +1,37 @@
+/**
+ * Reconstructed from the live alix-app deployment (pulled 2026-12-07).
+ * Worker: alix-app  ->  https://alix-app.geraldmariba.workers.dev
+ */
+{
+  "name": "alix-app",
+  "main": "worker.js",
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": [],
+
+  // Static files pulled from the live site (index.html, /assets, /music, etc.)
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+
+  // Frontend worker -> backend API worker
+  "services": [
+    { "binding": "API", "service": "alix-api" }
+  ],
+
+  "vars": {
+    "ALIX_LAUNCH_AT": "2026-12-21T13:00:00Z"
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "alix-db",
+      "database_id": "c2f00821-b72f-4635-8010-9edb83a69910"
+    }
+  ],
+
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "alix-media" }
+  ]
+}

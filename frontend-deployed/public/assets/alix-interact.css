@@ -1,0 +1,91 @@
+/* ALIX interaction layer.
+ *
+ * One motion language for the whole app: every press gives feedback, keyboard
+ * focus is visible, and media settles in instead of snapping. Everything is
+ * written with :where() so its specificity stays at zero and no existing
+ * component rule is overridden.
+ */
+
+:root {
+  --ax-tap: 120ms;
+  --ax-tap-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------------------------------------------------------- presses */
+
+/* Only properties used for feedback transition, and only on the elements that
+   actually take a tap. No layout properties are animated. */
+:where(button, [role="button"], .atb-item, .alix-tap) {
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform var(--ax-tap) var(--ax-tap-ease), opacity var(--ax-tap) ease;
+}
+
+:where(button, [role="button"], .atb-item, .alix-tap):active {
+  transform: scale(0.972);
+}
+
+/* Full-width rows read better with a slight press-in rather than a shrink. */
+:where(button, [role="button"]).ax-press-row:active {
+  transform: none;
+  opacity: 0.72;
+}
+
+/* --------------------------------------------------------------- keyboard */
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ax-focus, #16a34a);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Touch devices never show the ring for a finger press. */
+@media (pointer: coarse) {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* --------------------------------------------------------------- disabled */
+
+:where(button, [role="button"])[disabled],
+:where(button, [role="button"])[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ---------------------------------------------------------------- media */
+
+/* Feed and post media fade in once decoded; no white flash, no layout shift. */
+main img.ax-img-pending {
+  opacity: 0;
+}
+main img {
+  transition: opacity 0.22s ease;
+}
+main img.ax-img-in {
+  animation: axImgIn 0.22s ease both;
+}
+@keyframes axImgIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* A video that has painted a frame should not flash its poster again. */
+main video {
+  background-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], .atb-item, .alix-tap) {
+    transition: none !important;
+  }
+  :where(button, [role="button"], .atb-item, .alix-tap):active {
+    transform: none !important;
+  }
+  main img,
+  main img.ax-img-in {
+    animation: none !important;
+    transition: none !important;
+  }
+}

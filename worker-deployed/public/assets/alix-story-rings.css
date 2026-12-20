@@ -1,0 +1,116 @@
+/* Story viewer sits above Reels, chat and every in-app sheet. */
+.alix-story-viewer { z-index: 100000 !important; }
+
+/* Story viewer: hide app navigation chrome while viewing a story */
+html.alix-story-viewing .alix-topbar,
+html.alix-story-viewing nav.alix-bottom-nav,
+html.alix-story-viewing [class*="alix-bottom-nav"],
+html.alix-story-viewing #alix-tabbar,
+html.alix-story-viewing #alix-create-fab,
+html.alix-story-viewing #alix-back-arrow,
+html.alix-story-viewing nav[class*="bottom-nav"] {
+  display: none !important;
+}
+html.alix-story-viewing,
+html.alix-story-viewing body { overflow: hidden !important; }
+
+/* Story video loading state */
+.alix-story-video-loading,
+.alix-story-video-error {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.alix-story-video-error { pointer-events: auto; background: rgba(0, 0, 0, 0.62); }
+.alix-story-video-error button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 18px;
+  background: #16c784;
+  color: #04101f;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.alix-story-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: #16c784;
+  animation: alixStorySpin 0.8s linear infinite;
+}
+@keyframes alixStorySpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .alix-story-spinner { animation-duration: 1.8s; }
+}
+
+/* ALIX story indicator ring: green-to-blue gradient, grey when viewed */
+img.alix-story-avatar,
+span.alix-story-avatar,
+div.alix-story-avatar,
+.alix-story-avatar {
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  border: 2px solid transparent !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  --alix-ring-inner: var(--surface, #fff);
+  transition: border-color 0.25s ease, background-color 0.25s ease, opacity 0.25s ease;
+}
+img.alix-story-avatar {
+  padding: 0 !important;
+  background-image:
+    linear-gradient(var(--alix-ring-inner), var(--alix-ring-inner)),
+    conic-gradient(from 210deg, #16c784 0deg, #2ad4a4 70deg, #38bdf8 160deg, #2563eb 235deg, #16c784 360deg) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  border-color: transparent !important;
+}
+span.alix-story-avatar:not(.axr-avatar):not(.cv2-story-av),
+div.alix-story-avatar {
+  padding: 2px;
+  background-image:
+    linear-gradient(#14213b, #14213b),
+    conic-gradient(from 210deg, #16c784 0deg, #2ad4a4 70deg, #38bdf8 160deg, #2563eb 235deg, #16c784 360deg) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+}
+span.alix-story-avatar.axr-avatar,
+span.alix-story-avatar.cv2-story-av {
+  padding: 2px;
+  background-image:
+    linear-gradient(#14213b, #14213b),
+    conic-gradient(from 210deg, #16c784 0deg, #2ad4a4 70deg, #38bdf8 160deg, #2563eb 235deg, #16c784 360deg) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+  color: #f4f8ff !important;
+}
+/* Viewed: neutral grey ring, still visible but quiet */
+.alix-story-avatar.is-seen {
+  border-color: rgba(148, 163, 184, 0.72) !important;
+  background-image: none !important;
+  background-color: #14213b !important;
+}
+img.alix-story-avatar.is-seen {
+  background-color: transparent !important;
+}
+html.dark .alix-story-avatar.is-seen { border-color: rgba(182, 194, 212, 0.58) !important; }
+/* Keep inner avatar clean when sitting inside existing containers */
+.alix-story-avatar img { border-radius: 999px; }
+.cv2-story-av.alix-story-avatar { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .alix-story-avatar { transition: none !important; }
+}

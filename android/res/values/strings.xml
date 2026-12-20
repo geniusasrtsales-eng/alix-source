@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ALIX</string>
+    <string name="incoming_call_unknown">Incoming call</string>
+    <string name="incoming_video_call">Incoming video call</string>
+    <string name="incoming_voice_call">Incoming voice call</string>
+    <string name="answer">Answer</string>
+    <string name="decline">Decline</string>
+    <string name="call_declined">Call declined</string>
+</resources>

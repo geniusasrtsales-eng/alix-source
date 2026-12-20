@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#101B35" />
+    <meta name="description" content="Your ALIX call history — call back, video call or message anyone in one tap." />
+    <title>Calls · ALIX</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f7fa;
+        --surface: #ffffff;
+        --surface-2: #eef2f7;
+        --text: #0f172a;
+        --text-muted: #5b6980;
+        --border: #e2e8f0;
+        --accent: #16c784;
+        --accent-strong: #0b7a57;
+        --accent-contrast: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1220;
+          --surface: #131c2e;
+          --surface-2: #1b2740;
+          --text: #f2f6fc;
+          --text-muted: #9aa8bf;
+          --border: #243147;
+          --accent: #1fd08b;
+          --accent-strong: #7ee7bd;
+        }
+      }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        font-size: 15px;
+        overscroll-behavior-y: none;
+      }
+      .axcp-boot { display: flex; align-items: center; justify-content: center; height: 100%; gap: 10px; color: var(--text-muted); font-size: 13px; }
+      .axcp-boot img { width: 34px; height: 34px; border-radius: 10px; }
+    </style>
+  </head>
+  <body>
+    <div class="axcp-boot" id="axcp-boot">
+      <img src="/icon-192.png" alt="" />
+      <span>Loading calls…</span>
+    </div>
+    <script src="/assets/alix-calls-page.js?v=5" defer></script>
+    <script>
+      window.addEventListener('load', function () {
+        var boot = document.getElementById('axcp-boot');
+        setTimeout(function () {
+          if (!document.getElementById('axcp-page')) {
+            if (boot) boot.innerHTML = '<span>Could not open calls. <a href="/messages" style="color:var(--accent)">Back to messages</a></span>';
+          }
+        }, 6000);
+      });
+    </script>
+  </body>
+</html>

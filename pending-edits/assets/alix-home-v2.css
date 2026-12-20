@@ -1,0 +1,685 @@
+/* ALIX homepage — Instagram-style feed modelled on the Figma UI screens.
+   Loaded last so it can refine the existing home surface without touching
+   other routes. The bottom navigation is intentionally left untouched. */
+
+/* ------------------------------------------------------------------ */
+/* Motion system                                                       */
+/* ------------------------------------------------------------------ */
+@keyframes alixRise {
+  from { opacity: 0; transform: translateY(10px) scale(0.994); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes alixFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes alixRingPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(72, 224, 176, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(72, 224, 176, 0.12); }
+}
+@keyframes alixHeartPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.28); }
+  70% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+@keyframes alixShimmer {
+  from { background-position: 140% 0; }
+  to { background-position: -140% 0; }
+}
+@keyframes alixSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Opacity only: a retained transform on a feed card turns it into the
+   containing block for position:fixed comment sheets, which pushed those
+   sheets off-screen and left a white band above the bottom nav. */
+.alix-motion-in {
+  animation: alixFade 0.36s ease-out both;
+}
+html.alix-route-enter main {
+  animation: alixFade 0.24s ease-out both;
+}
+
+/* Smooth page change: a fixed scrim fades out over the newly rendered route.
+   It sits on <html>, so it never becomes an ancestor of fixed sheets. */
+html.alix-route-enter::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  background: var(--bg, #f6f8fb);
+  animation: alixScrimOut 0.3s ease-out forwards;
+}
+html.dark.alix-route-enter::after {
+  background: var(--bg, #0b1526);
+}
+@keyframes alixScrimOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Comment/reaction bottom sheets: slide up from the edge, safe-area aware. */
+[role="dialog"].fixed.inset-0.items-end > div.relative {
+  animation: alixSheetIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  padding-bottom: env(safe-area-inset-bottom);
+  will-change: transform;
+}
+@keyframes alixSheetIn {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+/* Grab handle + a visible close affordance on comment sheets. */
+[role="dialog"].fixed.inset-0.items-end > div.relative > header {
+  position: relative;
+  padding-top: 18px;
+}
+[role="dialog"].fixed.inset-0.items-end > div.relative > header::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 38px;
+  height: 4px;
+  margin-left: -19px;
+  border-radius: 999px;
+  background: var(--border, #d7dee9);
+}
+[role="dialog"].fixed.inset-0.items-end > div.relative > header button {
+  border-radius: 999px;
+}
+[role="dialog"].fixed.inset-0.items-end > div.relative > header button:hover {
+  background: var(--surface-2, #eef2f7);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.alix-route-enter::after { animation: none; opacity: 0; }
+  [role="dialog"].fixed.inset-0.items-end > div.relative { animation: none; }
+}
+.alix-like-pop svg {
+  animation: alixHeartPop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile top bar: camera · script wordmark · send                     */
+/* ------------------------------------------------------------------ */
+.alix-home-header {
+  position: sticky;
+}
+.alix-figma-cam {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  color: var(--text);
+}
+.alix-figma-cam:active { transform: scale(0.92); }
+
+@media (max-width: 767px) {
+  .alix-home-header {
+    /* Keep the top bar pinned while the feed scrolls. Absolute children
+       (camera + wordmark) still use this bar as their containing block. */
+    position: sticky;
+    top: 0;
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+    will-change: transform;
+    /* The bundle hides the bar on scroll-down with -translate-y-[120%];
+       the top bar must stay available on every page. */
+    translate: 0 0 !important;
+    justify-content: center;
+    height: 52px;
+    padding-inline: 12px;
+  }
+  .alix-home-header .alix-topbar-brand {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .alix-home-header .alix-topbar-logo { display: none; }
+  .alix-home-header .alix-topbar-wordmark {
+    font-family: "Brush Script MT", "Segoe Script", "Snell Roundhand", cursive;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1;
+    text-transform: none;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--text);
+  }
+  .alix-figma-cam {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .alix-home-header .alix-topbar-actions {
+    margin-left: auto;
+    margin-right: 2px;
+  }
+  .alix-home-header .alix-topbar-actions > *:not(:last-child) {
+    display: none;
+  }
+  .alix-home-header .alix-topbar-actions > a {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+  }
+
+  /* Reading down the feed slides the bar out of the way; scrolling back up
+     (or reaching the top) brings it straight back. The sticky slot stays in
+     flow, so posts do not jump. */
+  html.alix-header-hidden .alix-home-header {
+    transform: translateY(calc(-100% - 2px));
+  }
+  /* The + sits inside the header band; hiding it with the bar keeps the
+     top edge clean instead of stranding a floating button over media. */
+  html.alix-header-hidden #alix-create-fab {
+    opacity: 0 !important;
+    transform: scale(.82) !important;
+    pointer-events: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alix-home-header { transition: none; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Stories: larger rings, calmer labels                                */
+/* ------------------------------------------------------------------ */
+@media (max-width: 767px) {
+  .alix-home-stories { padding: 4px 0 2px; }
+  .alix-stories-track {
+    gap: 14px;
+    padding: 6px 14px 0;
+    margin: 0;
+  }
+  /* Story rail sits directly against the feed's tab strip. */
+  .alix-home-stories + .alix-home-intro { margin-top: -16px; }
+  .alix-home-intro + .alix-home-posts { margin-top: -16px; }
+  .alix-story-item {
+    width: 76px;
+    flex-basis: 76px;
+    gap: 7px;
+  }
+  .alix-story-ring {
+    width: 72px;
+    height: 72px;
+    padding: 2.5px;
+  }
+  .alix-story-ring-inner { width: 67px; height: 67px; }
+  .alix-story-ring-inner img { width: 56px !important; height: 56px !important; }
+  .alix-story-ring.is-unseen {
+    background: conic-gradient(from 210deg, #f43f5e 0deg, #a855f7 90deg, #3b82f6 180deg, #22d3ee 270deg, #f43f5e 360deg);
+    animation: alixRingPulse 3.4s ease-in-out infinite;
+  }
+  .alix-story-label,
+  .alix-story-item > span:last-child {
+    font-size: 11px;
+    color: var(--text);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Feed: Figma-style edge-to-edge posts                                 */
+/* ------------------------------------------------------------------ */
+.alix-home-posts { gap: 14px !important; }
+
+.alix-feed-card {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.alix-feed-card > header {
+  padding: 10px 14px 8px;
+  gap: 10px;
+}
+.alix-feed-card > header > a.shrink-0 > div,
+.alix-feed-card > header > a.shrink-0 > div > img {
+  width: 36px !important;
+  height: 36px !important;
+}
+.alix-feed-card > header a {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.alix-feed-card > header p { font-size: 11.5px; }
+
+.alix-feed-card .alix-feed-media {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #0b1120;
+}
+/* Keep a video post's frame from collapsing before metadata loads. */
+.alix-feed-card .alix-feed-video-el,
+.alix-feed-card .alix-feed-reel-video {
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: cover;
+  display: block;
+}
+
+.alix-post-caption {
+  padding: 8px 14px 0;
+  line-height: 1.45;
+}
+.alix-post-caption p { font-size: 14px; }
+.alix-feed-card .alix-post-actions {
+  border-top: 0;
+  height: 44px;
+  padding: 0 8px;
+  margin-top: 2px;
+  gap: 2px;
+}
+.alix-feed-card .alix-post-actions > * {
+  height: 44px;
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding-inline: 6px;
+  border-radius: 12px;
+  justify-content: flex-start;
+}
+.alix-feed-card .alix-post-actions > *:first-child { flex: 0 0 auto; }
+.alix-feed-card .alix-post-actions > * svg { width: 25px; height: 25px; }
+.alix-feed-card .alix-post-actions > * span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.alix-feed-card .alix-post-actions > *:active {
+  transform: scale(0.93);
+  transition: transform 0.12s ease;
+}
+
+/* Figma reading order: header, media, actions, caption */
+@media (max-width: 767px) {
+  .alix-feed-card {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: var(--bg);
+  }
+  .alix-feed-card > header { order: 1; background: var(--bg); }
+  .alix-feed-card > .alix-feed-media,
+  .alix-feed-card > a.alix-feed-reel-media { order: 2; }
+  .alix-feed-card > .alix-post-actions { order: 3; }
+  .alix-feed-card > .alix-post-caption { order: 4; padding-bottom: 10px; }
+  .alix-feed-card > div:first-child { order: 0; }
+
+  /* Conjoint feed: no seams or gaps between cards. */
+  .alix-home-posts { padding-inline: 0; gap: 0 !important; }
+  .alix-home-posts > .alix-feed-card + .alix-feed-card {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+  }
+  .alix-home-posts > .alix-feed-card {
+    border-radius: 0;
+    margin: 0;
+  }
+  .alix-feed-card .alix-feed-image,
+  .alix-feed-card .alix-feed-video-el {
+    aspect-ratio: 4 / 5;
+    width: 100%;
+    max-height: 78vh;
+    object-fit: cover;
+  }
+  .alix-feed-card .alix-feed-reel-video {
+    aspect-ratio: 4 / 5;
+    max-height: 78vh;
+  }
+  .alix-feed-card .alix-feed-media {
+    background: var(--bg);
+  }
+
+  /* -------------------------------------------------------------- */
+  /* Media posts carry their author over the media itself           */
+  /* -------------------------------------------------------------- */
+  .alix-feed-card:has(.alix-feed-media) {
+    position: relative;
+    background: var(--bg);
+  }
+  .alix-feed-card:has(.alix-feed-media) .alix-feed-media { background: #000; }
+  .alix-feed-card:has(.alix-feed-media) > header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 25;
+    padding: 10px 12px 26px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
+    pointer-events: none;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header a,
+  .alix-feed-card:has(.alix-feed-media) > header .relative {
+    pointer-events: auto;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header a,
+  .alix-feed-card:has(.alix-feed-media) > header a span:not(.alix-verified),
+  .alix-feed-card:has(.alix-feed-media) > header p,
+  .alix-feed-card:has(.alix-feed-media) > header p span {
+    color: #fff !important;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  }
+  /* Keep the badge's own blue/gold/green/violet colour over media. */
+  .alix-feed-card:has(.alix-feed-media) > header .alix-verified span,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-verified {
+    text-shadow: none;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header > a.shrink-0 > div {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  }
+  /* Verified tick: full badge colour on media, sized and lifted for contrast. */
+  .alix-feed-card:has(.alix-feed-media) > header .alix-verified,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-verified svg {
+    width: 15px !important;
+    height: 15px !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+  }
+  /* The ⋯ dropdown is a real surface: keep its own light-theme text colours. */
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu a,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu a span,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu button,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu button span {
+    color: var(--text) !important;
+    text-shadow: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-radius: 0 !important;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu .is-danger,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu .is-danger span {
+    color: var(--danger) !important;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu button:hover,
+  .alix-feed-card:has(.alix-feed-media) > header .alix-menu a:hover {
+    background: var(--surface-2) !important;
+  }
+  /* Options button becomes a frosted glass pill over the media. */
+  .alix-feed-card:has(.alix-feed-media) > header .relative > button {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 999px !important;
+    color: #fff !important;
+    background: rgba(0, 0, 0, 0.38);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .alix-feed-card:has(.alix-feed-media) > header .relative > button:hover {
+    background: rgba(0, 0, 0, 0.55) !important;
+  }
+  .alix-feed-card:has(.alix-feed-media) > header .relative > button svg {
+    color: #fff !important;
+  }
+  /* Live comment previews belong under the caption, not the top of a card. */
+  .alixx-comments { order: 6; padding-bottom: 10px; }
+  .alix-feed-card.alix-reel-card .alix-feed-media {
+    aspect-ratio: 4 / 5;
+    max-height: 82vh;
+  }
+  .alix-feed-card.alix-reel-card .alix-feed-video-el,
+  .alix-feed-card.alix-reel-card .alix-feed-reel-video {
+    aspect-ratio: 4 / 5;
+    max-height: 82vh;
+    object-fit: cover;
+  }
+}
+
+/* Greeting + filters become a quiet tab strip, Instagram-like. */
+.alix-home-intro {
+  padding: 2px 14px 0;
+}
+.alix-home-intro > div:first-child { display: none; }
+.alix-feed-filters {
+  max-width: 100%;
+  margin-top: 4px;
+  display: flex;
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--border);
+}
+.alix-feed-filters-pill { display: none; }
+.alix-feed-filter {
+  padding: 9px 2px 10px;
+  border-radius: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  background: none;
+}
+.alix-feed-filter.is-active {
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 0 var(--text);
+}
+.alix-feed-filter.is-active {
+  color: var(--text);
+  border-bottom: 2px solid var(--text);
+}
+
+/* ------------------------------------------------------------------ */
+/* Desktop: single calm column, Instagram proportions                  */
+/* ------------------------------------------------------------------ */
+@media (min-width: 768px) {
+  .alix-home-posts,
+  .alix-home-intro,
+  .alix-home-stories { max-width: 620px; }
+  .alix-feed-card { border-radius: 14px; }
+  .alix-feed-card > header { padding: 12px 14px 10px; }
+  .alix-post-caption { padding: 10px 14px 0; }
+  .alix-feed-card .alix-post-actions { padding: 0 10px; }
+  .alix-feed-card .alix-feed-media { border-radius: 0; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Profile: fixed, deliberate layout (no fluid stretch)                */
+/* ------------------------------------------------------------------ */
+html.alix-on-profile .alix-topbar-wordmark,
+html.alix-on-profile .alix-topbar-logo {
+  display: inline-flex;
+}
+html.alix-on-profile main {
+  max-width: 820px !important;
+  width: 100%;
+}
+html.alix-on-profile main > div > section:first-child {
+  padding-top: 16px;
+}
+html.alix-on-profile main > div > section:first-child > div:first-child {
+  align-items: center;
+  gap: 28px !important;
+}
+html.alix-on-profile main > div > section:first-child > div:first-child > div:first-child {
+  flex: 0 0 108px;
+  width: 108px;
+}
+html.alix-on-profile main > div > section:first-child > div:first-child > div:first-child img {
+  width: 108px !important;
+  height: 108px !important;
+}
+html.alix-on-profile main > div > section:first-child dl {
+  gap: 30px;
+}
+html.alix-on-profile main ul.grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+}
+html.alix-on-profile main ul.grid > li {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+}
+html.alix-on-profile .ax-tabs { border-bottom: 1px solid var(--border); }
+
+@media (max-width: 767px) {
+  html.alix-on-profile main > div > section:first-child {
+    padding-inline: 16px;
+  }
+  html.alix-on-profile main > div > section:first-child > div:first-child {
+    gap: 16px !important;
+  }
+  html.alix-on-profile main > div > section:first-child > div:first-child > div:first-child,
+  html.alix-on-profile main > div > section:first-child > div:first-child > div:first-child img {
+    flex-basis: 86px;
+    width: 86px !important;
+    height: 86px !important;
+  }
+  html.alix-on-profile main > div > section:first-child dl { gap: 22px; }
+  html.alix-on-profile main ul.grid { gap: 2px !important; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Loading skeleton polish for the home feed                           */
+/* ------------------------------------------------------------------ */
+.alix-feed-card.animate-pulse,
+.alix-home-shell .animate-pulse {
+  position: relative;
+  overflow: hidden;
+}
+.alix-home-shell .animate-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, transparent 66%);
+  background-size: 220% 100%;
+  animation: alixShimmer 1.3s linear infinite;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Watch reel: every video card opens that exact reel                  */
+/* ------------------------------------------------------------------ */
+.alixx-watch-reel {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.alixx-watch-reel:active { transform: scale(0.95); }
+.alixx-watch-reel-icon { font-size: 9px; line-height: 1; }
+.alixx-watch-reel.is-inline { pointer-events: auto; }
+
+/* ------------------------------------------------------------------ */
+/* Resistive pull-to-refresh indicator                                 */
+/* ------------------------------------------------------------------ */
+.alixx-pull {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 650;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -62px);
+  transition: opacity 0.16s ease;
+  box-shadow: 0 12px 32px -12px rgba(9, 14, 26, 0.45), 0 0 0 1px var(--border);
+  will-change: transform, opacity;
+}
+.alixx-pull.is-ready {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 12px 32px -12px rgba(9, 14, 26, 0.45);
+}
+.alixx-pull-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0.75;
+}
+.alixx-pull.is-busy .alixx-pull-dot { animation: alixSpin 0.7s linear infinite; opacity: 1; }
+
+/* Stop the browser/app from reloading when a downward swipe starts at the
+   top of a page. This was the "reload while scrolling" behaviour, separate
+   from the native pull-to-refresh gesture. */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* Respect reduced-motion preferences. */
+@media (prefers-reduced-motion: reduce) {
+  .alix-motion-in,
+  html.alix-route-enter main,
+  .alix-story-ring.is-unseen {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Feed videos: show the whole frame (never a cropped/blank card)      */
+/* ------------------------------------------------------------------ */
+.alix-feed-card .alix-feed-media {
+  background: #000;
+}
+.alix-feed-card .alix-feed-video-el,
+.alix-feed-card .alix-feed-reel-video {
+  /* Keep a stable 4:5 frame so the feed does not jump when metadata loads,
+     but show the whole video inside it instead of cropping. */
+  aspect-ratio: 4 / 5 !important;
+  width: 100% !important;
+  max-height: 78vh;
+  object-fit: contain !important;
+  background: #000;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.alix-feed-card .alix-feed-media video::-webkit-media-controls {
+  display: none !important;
+}
+@media (max-width: 767px) {
+  .alix-feed-card .alix-feed-video-el,
+  .alix-feed-card .alix-feed-reel-video {
+    aspect-ratio: 4 / 5 !important;
+    max-height: 78vh;
+    object-fit: contain !important;
+  }
+}
+
+/* Multi-media feed posts: phones swipe, desktop keeps the arrow buttons. */
+@media (max-width: 767px) {
+  .alix-feed-media { touch-action: pan-y; }
+  .alix-feed-media button[aria-label="Previous photo"].z-10,
+  .alix-feed-media button[aria-label="Next photo"].z-10 {
+    display: none !important;
+  }
+}

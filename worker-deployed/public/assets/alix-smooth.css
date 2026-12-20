@@ -1,0 +1,9 @@
+/* ALIX route switching — instant. No page transition animations. */
+
+html,
+body {
+  background-color: var(--bg, #f6f8fb);
+}
+
+/* Any legacy entry animation is disabled for instant switching. */
+.alix-page-in { animation: none !important; }

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>
+  (function(){ try { var p = localStorage.getItem('alix.theme') || 'system'; var d = p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); document.documentElement.style.colorScheme = d ? 'dark' : 'light'; } catch(e){} })();
+</script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Posts · ALIX Admin</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #ffffff; --ink: #101b35; --muted: #61708c;
+    --line: #e5eaf2; --brand: #00a878; --brand-ink: #ffffff; --danger: #d4342e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b1220; --card: #121a2b; --ink: #eef3fb; --muted: #94a3bd; --line: #263349; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  .brand { font-weight: 800; letter-spacing: .22em; font-size: 15px; margin-bottom: 4px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  input[type="search"] {
+    flex: 1; min-width: 200px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: inherit;
+  }
+  .btn {
+    border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; font-size: 14px;
+    background: var(--brand); color: var(--brand-ink); cursor: pointer; text-decoration: none; display: inline-block;
+  }
+  .btn.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 7px 12px; font-size: 12.5px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .post {
+    display: flex; gap: 12px; align-items: flex-start; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+  }
+  .thumb { width: 62px; height: 62px; border-radius: 10px; object-fit: cover; background: #0f1a2c; flex: 0 0 auto; }
+  .meta { min-width: 0; flex: 1; }
+  .who { font-size: 13.5px; font-weight: 700; }
+  .who span { color: var(--muted); font-weight: 500; }
+  .caption { font-size: 13px; line-height: 1.4; margin: 3px 0 0; overflow-wrap: anywhere; }
+  .when { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .status { font-size: 13px; margin: 12px 0; color: var(--muted); }
+  .status.err { color: var(--danger); }
+  .empty { color: var(--muted); font-size: 14px; padding: 22px 0; text-align: center; }
+</style>
+<link rel="stylesheet" href="/assets/alix-dark-theme.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">ALIX</div>
+  <h1>Manage posts</h1>
+  <p class="sub">Remove any post from the feed. Deleted posts are hidden immediately and cannot be restored from here.</p>
+  <div class="bar">
+    <input type="search" id="search" placeholder="Search author or caption" />
+    <button class="btn secondary" id="reload" type="button">Refresh</button>
+    <a class="btn secondary" href="/admin">Dashboard</a>
+  </div>
+  <div class="status" id="status">Loading posts…</div>
+  <div class="list" id="list"></div>
+</div>
+
+<script>
+(function () {
+  var items = [];
+  var els = {
+    list: document.getElementById('list'),
+    status: document.getElementById('status'),
+    search: document.getElementById('search'),
+    reload: document.getElementById('reload'),
+  };
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function say(text, isError) {
+    els.status.textContent = text || '';
+    els.status.className = 'status' + (isError ? ' err' : '');
+  }
+
+  function when(value) {
+    var t = Date.parse(value) || 0;
+    if (!t) return '';
+    return new Date(t).toLocaleString();
+  }
+
+  function mediaFor(item) {
+    var media = (item.media || [])[0];
+    if (!media) return '';
+    var url = media.thumbUrl || media.url || '';
+    return url ? '<img class="thumb" src="' + esc(url) + '" alt="" loading="lazy" />' : '';
+  }
+
+  function render() {
+    var q = (els.search.value || '').trim().toLowerCase();
+    var rows = items.filter(function (item) {
+      if (!q) return true;
+      var a = item.author || {};
+      return (
+        String(a.username || '').toLowerCase().indexOf(q) !== -1 ||
+        String(item.caption || '').toLowerCase().indexOf(q) !== -1
+      );
+    });
+    if (!rows.length) {
+      els.list.innerHTML = '<div class="empty">No posts match.</div>';
+      return;
+    }
+    els.list.innerHTML = rows
+      .map(function (item) {
+        var a = item.author || {};
+        return (
+          '<article class="post" data-id="' + esc(item.id) + '">' +
+          mediaFor(item) +
+          '<div class="meta"><div class="who">@' + esc(a.username || 'unknown') +
+          ' <span>' + esc(a.fullName || '') + '</span></div>' +
+          '<p class="caption">' + esc(item.caption || 'Media post') + '</p>' +
+          '<div class="when">' + esc(when(item.createdAt)) + '</div></div>' +
+          '<button class="btn danger" type="button" data-delete="' + esc(item.id) + '">Delete</button>' +
+          '</article>'
+        );
+      })
+      .join('');
+  }
+
+  function load() {
+    say('Loading posts…');
+    fetch('/api/posts/feed?limit=50', { credentials: 'include' })
+      .then(function (res) {
+        if (res.status === 401) throw new Error('Sign in to ALIX first, then reload this page.');
+        if (!res.ok) throw new Error('Could not load posts (' + res.status + ').');
+        return res.json();
+      })
+      .then(function (data) {
+        items = (data && (data.items || data.posts)) || [];
+        say(items.length + ' posts loaded');
+        render();
+      })
+      .catch(function (error) { say(error.message, true); });
+  }
+
+  els.list.addEventListener('click', function (event) {
+    var btn = event.target.closest ? event.target.closest('button[data-delete]') : null;
+    if (!btn) return;
+    var id = btn.getAttribute('data-delete');
+    var card = btn.closest('.post');
+    var label = (card && card.querySelector('.who')) ? card.querySelector('.who').textContent : 'this post';
+    if (!window.confirm('Delete ' + label + '?')) return;
+    btn.disabled = true;
+    fetch('/api/posts/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'include' })
+      .then(function (res) { return res.json().catch(function () { return {}; }); })
+      .then(function (data) {
+        if (data && (data.success === false || data.error)) throw new Error(data.error || 'Delete failed');
+        items = items.filter(function (item) { return item.id !== id; });
+        render();
+        say('Post deleted.', false);
+      })
+      .catch(function (error) {
+        btn.disabled = false;
+        say(error.message, true);
+      });
+  });
+
+  els.search.addEventListener('input', render);
+  els.reload.addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>

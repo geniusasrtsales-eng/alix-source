@@ -1,0 +1,82 @@
+[
+    {
+        "merged": "com.alix.app-release-22:/mipmap-xxhdpi_ic_launcher_foreground.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-xxhdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/drawable_call_button_message.xml.flat",
+        "source": "com.alix.app-main-26:/drawable/call_button_message.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/drawable_call_button_decline.xml.flat",
+        "source": "com.alix.app-main-26:/drawable/call_button_decline.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.alix.app-android-25:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/drawable_call_ring.xml.flat",
+        "source": "com.alix.app-main-26:/drawable/call_ring.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/layout_activity_incoming_call_video.xml.flat",
+        "source": "com.alix.app-main-26:/layout/activity_incoming_call_video.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.alix.app-android-25:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-mdpi_ic_launcher.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/drawable_splash.xml.flat",
+        "source": "com.alix.app-android-25:/drawable/splash.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-xhdpi_ic_launcher_foreground.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-xhdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/layout_activity_incoming_call_voice.xml.flat",
+        "source": "com.alix.app-main-26:/layout/activity_incoming_call_voice.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-hdpi_ic_launcher_foreground.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-hdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-hdpi_ic_launcher.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/drawable_call_avatar_placeholder.xml.flat",
+        "source": "com.alix.app-main-26:/drawable/call_avatar_placeholder.xml"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-mdpi_ic_launcher_foreground.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-mdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/mipmap-xxxhdpi_ic_launcher_foreground.png.flat",
+        "source": "com.alix.app-android-25:/mipmap-xxxhdpi/ic_launcher_foreground.png"
+    },
+    {
+        "merged": "com.alix.app-release-22:/drawable_call_button_answer.xml.flat",
+        "source": "com.alix.app-main-26:/drawable/call_button_answer.xml"
+    }
+]

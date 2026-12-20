@@ -1,0 +1,117 @@
+/* ALIX shared dark theme: solid surfaces on every page, no gradients. */
+html.dark {
+  color-scheme: dark;
+  --bg: #0a1122;
+  --surface: #101b35;
+  --surface-2: #16223f;
+  --surface-3: #1c2a50;
+  --card: #101b35;
+  --elevated: #16223f;
+  --ink: #eef2f9;
+  --text: #eef2f9;
+  --text-muted: #9aa8c4;
+  --muted: #9aa8c4;
+  --text-subtle: #6f7e9c;
+  --border: #23304f;
+  --line: #23304f;
+  --accent: #23c08d;
+  --accent-strong: #7ef0c6;
+  --accent-contrast: #04231a;
+  --brand: #23c08d;
+  --page: #0a1122;
+  --navy: #eef2f9;
+  --navy-soft: #9aa8c4;
+  --green: #23c08d;
+  --green-deep: #7ef0c6;
+  --mint: #102a24;
+}
+html.dark,
+html.dark body {
+  background-color: #0a1122 !important;
+  color: #eef2f9;
+}
+/* No decorative gradients in the dark theme. The chat wall and the story
+   ring are functional surfaces, so they keep their own background images. */
+html.dark body *:not(.alix-story-avatar):not(.cv2-wall),
+html.dark body *::before,
+html.dark body *::after {
+  background-image: none !important;
+}
+
+/* Story ring: keep a clear green-to-blue circle in dark theme. */
+html.dark body img.alix-story-avatar:not(.is-seen) {
+  background-image:
+    linear-gradient(var(--surface, #101b35), var(--surface, #101b35)),
+    conic-gradient(from 210deg, #23c08d 0deg, #2ad4a4 70deg, #38bdf8 160deg, #3b82f6 235deg, #23c08d 360deg) !important;
+}
+
+/* Chat background: deep navy gradient wall instead of a flat void. */
+html.dark body #alix-chat-v2 .cv2-wall {
+  background-color: #0b1220 !important;
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, rgba(35, 192, 141, 0.1), transparent 60%),
+    linear-gradient(180deg, #0d1524, #0b1220) !important;
+}
+html.dark body .alix-glow,
+html.dark body .glow {
+  display: none !important;
+}
+/* Shared card, panel and form surfaces used by standalone pages. */
+html.dark body .card,
+html.dark body .panel,
+html.dark body .post,
+html.dark body .box,
+html.dark body .section {
+  background-color: #101b35 !important;
+  border-color: #23304f !important;
+  color: #eef2f9;
+}
+html.dark body input,
+html.dark body textarea,
+html.dark body select {
+  background-color: #16223f;
+  color: #eef2f9;
+  border-color: #23304f;
+}
+html.dark body input::placeholder,
+html.dark body textarea::placeholder {
+  color: #6f7e9c;
+}
+html.dark body a {
+  color: #7fa6ff;
+}
+html.dark body .btn,
+html.dark body button.primary,
+html.dark body a.primary,
+html.dark body a.btn {
+  background-color: #23c08d;
+  color: #04231a;
+}
+html.dark body .btn.secondary,
+html.dark body button.secondary {
+  background-color: transparent;
+  color: #eef2f9;
+  border-color: #23304f;
+}
+/* Admin tools and Create studio already define their own dark tokens. */
+html.dark .alix-at-panel {
+  background: #101b35;
+  color: #eef2f9;
+  border-color: #23304f;
+}
+html.dark .alix-at-row,
+html.dark .alix-at-tab,
+html.dark .alix-at-input,
+html.dark .alix-at-text,
+html.dark .alix-at-select {
+  background: #16223f;
+  color: #eef2f9;
+  border-color: #23304f;
+}
+html.dark .alix-at-head {
+  border-color: #23304f;
+}
+html.dark .alix-at-close {
+  background: #1c2a50;
+  color: #eef2f9;
+}

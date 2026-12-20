@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#101B35" />
+    <title>Reset your password · ALIX</title>
+    <link rel="icon" type="image/png" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/logo-192.png" />
+    <style>
+      :root {
+        --bg: #f6f8fb; --surface: #fff; --surface-2: #f1f4f8; --border: #e6ebf2;
+        --text: #101b35; --text-muted: #61708c; --accent: #00a878; --accent-strong: #0b7a57;
+        --danger: #e5484d; --accent-contrast: #fff;
+      }
+      :root.dark {
+        --bg: #0a1122; --surface: #101b35; --surface-2: #16224180; --border: #23304f;
+        --text: #eef2f9; --text-muted: #9aa8c4; --accent: #23c08d; --accent-strong: #7ef0c6;
+        --danger: #ff6369; --accent-contrast: #04231a;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid; place-items: center; padding: 24px;
+        background: radial-gradient(900px 480px at 12% -8%, rgba(0,168,120,.12), transparent 60%), var(--bg);
+        color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .card {
+        width: 100%; max-width: 420px; background: var(--surface);
+        border: 1px solid var(--border); border-radius: 20px;
+        box-shadow: 0 20px 60px -24px rgba(16,27,53,.35); padding: 28px 24px;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+      .brand img { height: 34px; width: auto; }
+      .brand span { font-weight: 800; letter-spacing: .18em; font-size: 15px; }
+      h1 { font-size: 1.375rem; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.02em; }
+      p.sub { margin: 0 0 20px; color: var(--text-muted); font-size: .875rem; line-height: 1.5; }
+      label { display: block; font-size: .8125rem; font-weight: 600; margin-bottom: 6px; }
+      input {
+        width: 100%; padding: 12px 14px; border-radius: 12px; font: inherit; font-size: .9375rem;
+        color: var(--text); background: var(--surface-2); border: 1px solid var(--border); outline: none;
+      }
+      input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent); }
+      button {
+        width: 100%; margin-top: 18px; padding: 12px 16px; border: 0; border-radius: 12px;
+        font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer;
+        background: var(--accent); color: var(--accent-contrast);
+      }
+      button:disabled { opacity: .55; cursor: default; }
+      .msg { margin-top: 14px; font-size: .875rem; line-height: 1.45; padding: 10px 12px; border-radius: 10px; display: none; }
+      .msg.ok { display: block; background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--accent-strong); }
+      .msg.err { display: block; background: color-mix(in oklab, var(--danger) 12%, transparent); color: var(--danger); }
+      .back { margin-top: 18px; text-align: center; font-size: .875rem; }
+      .back a { color: var(--accent-strong); font-weight: 600; text-decoration: none; }
+      .back a:hover { text-decoration: underline; }
+    </style>
+    <script>
+      (function () {
+        try {
+          var m = localStorage.getItem("alix.theme") || "system";
+          var dark = m === "dark" || (m === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
+  <link rel="stylesheet" href="/assets/alix-dark-theme.css?v=1">
+</head>
+  <body>
+    <main class="card">
+      <div class="brand">
+        <img src="/logo-mark.png" alt="" />
+        <span>ALIX</span>
+      </div>
+      <h1>Reset your password</h1>
+      <p class="sub">Enter the email on your account and we’ll send you a link to choose a new password.</p>
+      <form id="form" novalidate>
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+        <button id="submit" type="submit">Send reset link</button>
+        <div id="msg" class="msg" role="status" aria-live="polite"></div>
+      </form>
+      <p class="back"><a href="/login">Back to sign in</a></p>
+    </main>
+    <script>
+      (function () {
+        var form = document.getElementById("form");
+        var email = document.getElementById("email");
+        var btn = document.getElementById("submit");
+        var msg = document.getElementById("msg");
+
+        function say(text, kind) {
+          msg.textContent = text;
+          msg.className = "msg " + kind;
+        }
+
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var value = (email.value || "").trim();
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
+            say("Enter a valid email address.", "err");
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = "Sending…";
+          msg.className = "msg";
+          fetch("https://alix-email.geraldmariba.workers.dev/send-reset", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ email: value }),
+          })
+            .then(function (res) {
+              return res.json().catch(function () { return {}; }).then(function (data) {
+                return { ok: res.ok, data: data };
+              });
+            })
+            .then(function (result) {
+              if (result.ok) {
+                say("If that email is registered, a reset link is on its way. Check your inbox and spam folder.", "ok");
+                form.reset();
+              } else {
+                say((result.data && result.data.error && result.data.error.message) || "Could not send the email. Try again.", "err");
+              }
+            })
+            .catch(function () {
+              say("Network error. Please try again.", "err");
+            })
+            .then(function () {
+              btn.disabled = false;
+              btn.textContent = "Send reset link";
+            });
+        });
+      })();
+    </script>
+  </body>
+</html>

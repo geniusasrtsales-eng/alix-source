@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/logo-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#101B35" />
+    <title>Create — ALIX</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('alix.theme') || 'system';
+          var dark =
+            pref === 'dark' ||
+            (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+        } catch (error) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/create-Dp0L0m0m.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/create-DbZLzfxa.css">
+    <script defer src="/assets/alix-create-nav.js"></script>
+  </head>
+  <body class="bg-alix-grey dark:bg-alix-navy text-slate-900 dark:text-white antialiased">
+    <div id="root"></div>
+  </body>
+</html>

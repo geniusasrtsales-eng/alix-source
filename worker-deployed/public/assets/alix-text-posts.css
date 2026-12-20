@@ -1,0 +1,102 @@
+/* ALIX text-only posts.
+   They use the same card as every other post (author row, caption, action bar)
+   and only add a clamped body with a Show more / Show less toggle. */
+
+.alix-feed-card.alix-text-only {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Reading order stays author, text, actions, comments. */
+.alix-text-only > div:first-child:not(header) { order: 0; }
+.alix-text-only > header.alix-tp-head { order: 1; }
+.alix-text-only > .alix-tp-body,
+.alix-text-only > .alix-post-caption { order: 2; }
+.alix-text-only > .alix-tp-actions { order: 3; }
+.alix-text-only > .alixx-comments { order: 4; }
+
+.alix-text-only .alix-tp-text {
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--text, #101b35);
+  font-weight: 400;
+}
+
+.alix-text-only .alix-tp-copy {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Collapsed body: six lines. */
+.alix-caption-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+
+.alix-feed-tag { color: var(--link, #0b7a86); font-weight: 650; }
+html.dark .alix-feed-tag { color: #6ee7d4; }
+.alix-feed-mention { color: var(--link, #0b7a86); font-weight: 650; }
+html.dark .alix-feed-mention { color: #8fb5ff; }
+
+.alix-see-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0 2px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--link, #0b7a86);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease;
+}
+html.dark .alix-see-more { color: #6ee7d4; }
+.alix-see-more:hover { text-decoration: underline; }
+.alix-see-more:active { opacity: 0.65; }
+.alix-see-more[hidden] { display: none !important; }
+
+/* The ⋯ menu opens inside the card, so a short text card must not clip it. */
+.alix-feed-card:has(.alix-menu) {
+  overflow: visible !important;
+}
+
+/* Text-only cards: room to breathe around the copy, controls and comments. */
+.alix-text-only .alix-tp-body {
+  padding: 6px 16px 12px !important;
+}
+.alix-text-only .alix-tp-actions {
+  margin: 2px 10px 4px !important;
+  padding: 0 4px !important;
+  border-top: 1px solid var(--border, rgba(128, 142, 166, 0.22));
+  border-radius: 12px;
+}
+.alix-text-only .alixx-comments {
+  padding: 4px 16px 12px;
+}
+
+/* Coloured text posts keep their chosen panel. */
+.alix-text-only .alix-post-caption.alix-text-post-panel {
+  margin: 8px 14px 10px !important;
+  padding: 26px 22px !important;
+  border-radius: 15px !important;
+}
+
+/* The copy sits in the card's own rhythm on small screens. */
+@media (max-width: 599px) {
+  .alix-text-only .alix-tp-text { font-size: 0.9375rem !important; line-height: 1.6 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alix-see-more { transition: none; }
+}

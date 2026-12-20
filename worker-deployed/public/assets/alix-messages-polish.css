@@ -1,0 +1,429 @@
+/**
+ * Messages screen polish: one search, one composer entry point, cleaner rail,
+ * clearer filters, aligned rows and a FAB that clears the glass tab bar.
+ */
+
+/* ------------------------------------------------------------ top layers */
+
+/* The app bar already duplicates what the messages header and the bottom nav
+   do. On this route keep only notifications. */
+body.alix-route-messages .alix-topbar-actions > a[aria-label="Search"],
+body.alix-route-messages .alix-topbar-actions > a[aria-label="Messages"] {
+  display: none !important;
+}
+
+/* One place to start a conversation: the floating button. */
+body.alix-route-messages main header button[aria-label="New message"] {
+  display: none !important;
+}
+
+/* Search stays a single, full-width field with a consistent 1.8 stroke. */
+body.alix-route-messages main input[placeholder*="Search"] {
+  height: 42px;
+  border-radius: 12px;
+}
+
+body.alix-route-messages main input[placeholder*="Search"]::placeholder {
+  letter-spacing: 0.01em;
+}
+
+body.alix-route-messages main svg {
+  stroke-width: 1.8 !important;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --------------------------------------------------------------- the rail */
+
+/* The contacts rail has been removed from the messages screen. */
+body.alix-route-messages .amx-rail,
+body.alix-route-messages .amx-rail-divider {
+  display: none !important;
+}
+
+body.alix-route-messages .amx-rail {
+  gap: 12px;
+  padding: 8px 14px 8px;
+  min-height: 74px;
+  height: auto;
+  align-items: flex-start;
+  overflow-y: hidden;
+}
+
+/* The strip carries names only; shrink the avatars so the header row is
+   shorter without losing the tap target. */
+body.alix-route-messages .amx-rail .amx-avatar {
+  width: 46px !important;
+  height: 46px !important;
+  font-size: 15px !important;
+}
+
+body.alix-route-messages .amx-rail .amx-person {
+  width: 56px;
+  min-height: 66px;
+  gap: 4px;
+}
+
+body.alix-route-messages .amx-rail .amx-person-name {
+  max-width: 56px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+body.alix-route-messages .amx-person {
+  width: 62px;
+  gap: 6px;
+  align-items: center;
+  min-height: 80px;
+}
+
+body.alix-route-messages .amx-person-name {
+  display: block;
+  width: 100%;
+  max-width: 62px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  padding-bottom: 2px;
+}
+
+/* The clipped mini previews are removed at the source; this also cleans any
+   row rendered before the update. */
+body.alix-route-messages .amx-person-preview {
+  display: none !important;
+}
+
+body.alix-route-messages .amx-avatar {
+  box-shadow: inset 0 0 0 1px rgba(16, 27, 53, 0.08);
+}
+
+/* ------------------------------------------------------------- filter chips */
+
+body.alix-route-messages .amx-filters {
+  gap: 6px;
+  padding: 10px 12px 8px;
+}
+
+body.alix-route-messages .amx-filter {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #fff);
+  color: var(--text-muted, #5b6980);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: none;
+}
+
+body.alix-route-messages .amx-filter.is-on {
+  background: #101b35;
+  border-color: #101b35;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(16, 27, 53, 0.22);
+}
+
+body.alix-route-messages .amx-filter:active {
+  transform: scale(0.97);
+}
+
+/* --------------------------------------------------------------- the rows */
+
+body.alix-route-messages main ul li a {
+  padding: 10px 12px !important;
+  border-radius: 14px;
+  gap: 12px;
+}
+
+body.alix-route-messages main ul li a > img,
+body.alix-route-messages main ul li a > div:first-child {
+  box-shadow: inset 0 0 0 1px rgba(16, 27, 53, 0.07);
+}
+
+/* No more three-dot button: the timestamp owns the right edge. */
+body.alix-route-messages .amx-row-menu {
+  display: none !important;
+}
+
+body.alix-route-messages main ul li a > :last-child {
+  margin-left: auto;
+  flex: 0 0 auto;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Avatar initials keep the same navy platform and readable white type. */
+body.alix-route-messages .amx-avatar {
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* ------------------------------------------------------- one composer FAB */
+
+.alix-msg-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 61;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: #101b35;
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(4, 10, 20, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.alix-msg-fab:active {
+  transform: scale(0.94);
+}
+
+.alix-msg-fab svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.9 !important;
+}
+
+.alix-msg-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(4, 10, 20, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.alix-msg-sheet-card {
+  width: 100%;
+  max-width: 460px;
+  margin: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 10px;
+  border-radius: 20px;
+  background: var(--surface, #fff);
+  color: var(--text, #101b35);
+  box-shadow: 0 24px 60px rgba(2, 8, 20, 0.4);
+}
+
+.alix-msg-sheet-head {
+  padding: 8px 10px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle, #8a97ad);
+}
+
+.alix-msg-sheet button[data-new] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.alix-msg-sheet button[data-new]:active {
+  background: var(--surface-2, #eef2f7);
+}
+
+.alix-msg-sheet .alix-msg-sheet-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(16, 27, 53, 0.07);
+  color: #101b35;
+  flex: 0 0 auto;
+}
+
+.alix-msg-sheet small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted, #5b6980);
+}
+
+/* Dark theme keeps the same navy identity with a lighter outline. */
+.dark .alix-msg-fab {
+  background: #1b2a4a;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.dark .alix-msg-sheet .alix-msg-sheet-ic {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.dark body.alix-route-messages .amx-filter {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.dark body.alix-route-messages .amx-filter.is-on {
+  background: #1b2a4a;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+
+/* ============================================================= polish v2 */
+
+body.alix-route-messages .amx-title {
+  letter-spacing: -0.02em;
+}
+
+body.alix-route-messages .amx-greeting {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-muted, #5b6980);
+}
+
+/* Header options menu */
+.amx-menu {
+  min-width: 224px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border, #e1e8f0);
+  background: var(--surface, #fff);
+  box-shadow: 0 16px 40px -12px rgba(16, 27, 53, 0.28), 0 2px 6px rgba(16, 27, 53, 0.06);
+  transform-origin: top right;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  pointer-events: none;
+}
+.amx-menu.is-open {
+  display: block;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.amx-menu button {
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  font: 600 13.5px/1.2 inherit;
+  color: var(--text, #101b35);
+  transition: background-color 0.14s ease;
+}
+.amx-menu button:hover {
+  background: color-mix(in srgb, var(--text, #101b35) 6%, transparent);
+}
+.amx-menu-ic {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text, #101b35) 6%, transparent);
+  color: var(--text, #101b35);
+}
+.amx-menu-ic svg { display: block; }
+
+/* Inbox header polish */
+body.alix-route-messages main header {
+  padding-top: 4px;
+}
+
+/* Conversation rows: clearer unread state and consistent spacing */
+body.alix-route-messages main ul li a {
+  align-items: center;
+  min-height: 72px;
+  transition: background-color 0.15s ease;
+}
+body.alix-route-messages main ul li a:active {
+  background: color-mix(in srgb, var(--text, #101b35) 5%, transparent) !important;
+  transform: none;
+}
+body.alix-route-messages main ul li a:hover {
+  background: var(--surface, #fff) !important;
+  box-shadow: 0 1px 2px rgba(16, 27, 53, 0.05), 0 0 0 1px color-mix(in srgb, var(--border, #e1e8f0) 70%, transparent);
+}
+
+/* Empty state button uses ALIX blue instead of green */
+.amx-empty button {
+  background: #1463e0;
+  color: #fff;
+  box-shadow: 0 8px 18px -10px rgba(20, 99, 224, 0.65);
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.amx-empty button:hover { background: #0e4fb8; }
+.amx-empty button:active { transform: scale(0.97); }
+
+/* Conversation screen: calm pale blue-grey wall, ALIX blue own bubbles */
+#alix-chat-v2 .cv2-wall {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(20, 99, 224, 0.07), transparent 60%),
+    linear-gradient(180deg, #fbfcfe, #f3f6fa);
+}
+html.dark #alix-chat-v2 .cv2-wall {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(20, 99, 224, 0.12), transparent 60%),
+    linear-gradient(180deg, #0d1524, #0b1220);
+}
+#alix-chat-v2 .cv2-row.me .cv2-bubble {
+  background: #1463e0 !important;
+  color: #fff !important;
+}
+#alix-chat-v2 .cv2-row.me .cv2-bubble a { color: #fff !important; text-decoration: underline; }
+#alix-chat-v2 .cv2-row.me .cv2-time { opacity: 0.78; }
+html.dark #alix-chat-v2 .cv2-row.me .cv2-bubble {
+  background: #2a6be0 !important;
+  color: #fff !important;
+}
+#alix-chat-v2 .cv2-send {
+  background: #1463e0 !important;
+  color: #fff !important;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+#alix-chat-v2 .cv2-send:active { transform: scale(0.94); }
+#alix-chat-v2 .cv2-field:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #1463e0 24%, transparent);
+  background: var(--surface, #fff) !important;
+}
+
+/* FAB polish */
+.alix-msg-fab {
+  background: #0b1b33;
+  box-shadow: 0 10px 24px -8px rgba(11, 27, 51, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+.alix-msg-fab:hover { background: #142b4d; }
+.alix-msg-sheet button[data-new] { transition: background-color 0.14s ease; }
+.alix-msg-sheet button[data-new]:hover { background: color-mix(in srgb, var(--text, #101b35) 6%, transparent); }
+.alix-msg-sheet .alix-msg-sheet-ic { background: #eef4fe; color: #1463e0; }
+.dark .alix-msg-sheet .alix-msg-sheet-ic { background: rgba(20, 99, 224, 0.22); color: #9dc2ff; }
+
+/* Motion respect */
+@media (prefers-reduced-motion: reduce) {
+  .amx-menu,
+  #alix-chat-v2 .cv2-bubble,
+  .alix-msg-fab,
+  body.alix-route-messages main ul li a { transition: none !important; animation: none !important; }
+}

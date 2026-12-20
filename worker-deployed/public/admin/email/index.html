@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>
+  (function(){ try { var p = localStorage.getItem('alix.theme') || 'system'; var d = p === 'dark' || (p === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.classList.toggle('dark', d); document.documentElement.style.colorScheme = d ? 'dark' : 'light'; } catch(e){} })();
+</script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Email · ALIX Admin</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #ffffff; --ink: #101b35; --muted: #61708c;
+    --line: #e5eaf2; --brand: #00a878; --brand-ink: #ffffff; --danger: #d4342e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0b1220; --card: #121a2b; --ink: #eef3fb; --muted: #94a3bd; --line: #263349; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .brand { font-weight: 800; letter-spacing: .22em; font-size: 15px; margin-bottom: 4px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 22px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  @media (min-width: 820px) { .grid { grid-template-columns: 380px 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 12px; }
+  input[type="text"], textarea {
+    width: 100%; border: 1px solid var(--line); background: transparent; color: var(--ink);
+    border-radius: 10px; padding: 11px 12px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 190px; resize: vertical; line-height: 1.6; }
+  input:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--brand) 40%, transparent); border-color: var(--brand); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 700; font-size: 14px;
+    background: var(--brand); color: var(--brand-ink); cursor: pointer;
+  }
+  .btn.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .users { max-height: 430px; overflow: auto; margin: 10px -6px 0; padding: 0 6px; }
+  .user { display: flex; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+  .user:last-child { border-bottom: 0; }
+  .user .meta { min-width: 0; }
+  .user .name { font-size: 14px; font-weight: 600; }
+  .user .mail { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 10px; font-weight: 700; color: var(--brand); border: 1px solid var(--brand); border-radius: 999px; padding: 1px 6px; margin-left: 6px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .status { font-size: 13px; margin-top: 12px; min-height: 18px; }
+  .status.ok { color: var(--brand); }
+  .status.err { color: var(--danger); }
+  .pill { font-size: 12px; color: var(--muted); }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  select { width: 100%; border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; font: inherit; font-size: 14px; background: var(--card); color: var(--ink); }
+  .tpl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .tpl-row a { font-size: 13px; font-weight: 600; color: var(--brand); text-decoration: none; }
+  h3 { font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
+</style>
+<link rel="stylesheet" href="/assets/alix-dark-theme.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">ALIX</div>
+  <h1>Email users</h1>
+  <p class="sub"><a href="/admin" style="font-weight:700">← Admin dashboard</a> · <a href="/admin/posts/" style="font-weight:700;margin-left:8px">Post manager</a></p>
+  <p class="sub">Send a branded message from <strong>alix@alphaandomegacollege.org</strong> to everyone or to selected people.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Recipients</h2>
+      <div class="row" style="justify-content: space-between">
+        <label class="check"><input type="checkbox" id="all" /> Everyone</label>
+        <span class="pill" id="count">0 selected</span>
+      </div>
+      <input type="text" id="search" placeholder="Search name, username or email" style="margin-top: 10px" />
+      <div class="users" id="users"><p class="note">Loading users…</p></div>
+      <div class="note" id="loadNote"></div>
+    </section>
+
+    <section class="card">
+      <h2>Message</h2>
+      <input type="text" id="subject" placeholder="Subject" maxlength="140" />
+      <textarea id="message" placeholder="Write your message…&#10;&#10;Blank lines start a new paragraph." style="margin-top: 10px"></textarea>
+      <div class="row" style="margin-top: 14px; justify-content: space-between">
+        <span class="pill">Up to 40 recipients per send</span>
+        <div class="row">
+          <button class="btn secondary" id="test" type="button">Send test to me</button>
+          <button class="btn" id="send" type="button">Send email</button>
+        </div>
+      </div>
+      <div class="status" id="status"></div>
+
+      <h3>Branded template</h3>
+      <p class="note" style="margin:0 0 8px">Send any of the 60 ALIX email templates. The selected recipients get the template with their account name filled in.</p>
+      <select id="template" aria-label="Email template"><option value="">Loading templates…</option></select>
+      <div class="tpl-row">
+        <a id="templatePreview" href="#" target="_blank" rel="noopener noreferrer">Open live preview ↗</a>
+        <button class="btn secondary" id="sendTemplate" type="button" style="margin-left:auto">Send template</button>
+      </div>
+      <div class="status" id="templateStatus"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var users = [];
+  var selected = {};
+  var els = {
+    list: document.getElementById('users'),
+    all: document.getElementById('all'),
+    search: document.getElementById('search'),
+    count: document.getElementById('count'),
+    subject: document.getElementById('subject'),
+    message: document.getElementById('message'),
+    send: document.getElementById('send'),
+    test: document.getElementById('test'),
+    status: document.getElementById('status'),
+    loadNote: document.getElementById('loadNote'),
+    template: document.getElementById('template'),
+    templatePreview: document.getElementById('templatePreview'),
+    sendTemplate: document.getElementById('sendTemplate'),
+    templateStatus: document.getElementById('templateStatus'),
+  };
+  var templates = [];
+
+  function say(text, kind) {
+    els.status.textContent = text || '';
+    els.status.className = 'status ' + (kind || '');
+  }
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function visible() {
+    var q = (els.search.value || '').trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(function (u) {
+      return (
+        String(u.name || '').toLowerCase().indexOf(q) !== -1 ||
+        String(u.username || '').toLowerCase().indexOf(q) !== -1 ||
+        String(u.email || '').toLowerCase().indexOf(q) !== -1
+      );
+    });
+  }
+
+  function updateCount() {
+    var n = els.all.checked ? users.length : Object.keys(selected).filter(function (k) { return selected[k]; }).length;
+    els.count.textContent = n + ' selected';
+    els.send.textContent = n > 40 ? 'Send first 40' : 'Send email';
+  }
+
+  function render() {
+    var rows = visible();
+    if (!rows.length) {
+      els.list.innerHTML = '<p class="note">No matching users.</p>';
+      return;
+    }
+    els.list.innerHTML = rows
+      .map(function (u) {
+        var checked = els.all.checked || selected[u.id] ? ' checked' : '';
+        return (
+          '<label class="user"><input type="checkbox" data-id="' + esc(u.id) + '"' + checked + ' />' +
+          '<span class="meta"><span class="name">' + esc(u.name || u.username) +
+          (u.verified ? '<span class="badge">VERIFIED</span>' : '') + '</span>' +
+          '<span class="mail">@' + esc(u.username) + ' · ' + esc(u.email) + '</span></span></label>'
+        );
+      })
+      .join('');
+  }
+
+  els.list.addEventListener('change', function (event) {
+    var box = event.target;
+    if (!box || !box.getAttribute) return;
+    var id = box.getAttribute('data-id');
+    if (!id) return;
+    selected[id] = box.checked;
+    updateCount();
+  });
+
+  els.all.addEventListener('change', function () {
+    selected = {};
+    render();
+    updateCount();
+  });
+
+  els.search.addEventListener('input', render);
+
+  function load() {
+    fetch('/email/admin/users', { credentials: 'include' })
+      .then(function (res) {
+        if (res.status === 401) throw new Error('Sign in to ALIX first, then reload this page.');
+        if (res.status === 403) throw new Error('This account is not an admin.');
+        if (!res.ok) throw new Error('Could not load users (' + res.status + ').');
+        return res.json();
+      })
+      .then(function (data) {
+        users = data.items || [];
+        els.loadNote.textContent = users.length + ' active users';
+        render();
+        updateCount();
+      })
+      .catch(function (error) {
+        els.list.innerHTML = '<p class="note" style="color: var(--danger)">' + esc(error.message) + '</p>';
+      });
+  }
+
+  function post(path, body) {
+    return fetch(path, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error((data && data.error) || 'Request failed (' + res.status + ')');
+        return data;
+      });
+    });
+  }
+
+  els.send.addEventListener('click', function () {
+    var subject = (els.subject.value || '').trim();
+    var message = (els.message.value || '').trim();
+    if (!subject) { say('Add a subject.', 'err'); return; }
+    if (!message) { say('Write a message.', 'err'); return; }
+
+    var ids = Object.keys(selected).filter(function (k) { return selected[k]; });
+    if (!els.all.checked && !ids.length) { say('Pick at least one recipient.', 'err'); return; }
+
+    els.send.disabled = true;
+    say('Sending…');
+    post('/email/admin/send', { all: els.all.checked, userIds: ids, subject: subject, message: message })
+      .then(function (data) {
+        var text = 'Sent to ' + data.sent + ' of ' + data.total + ' users.';
+        if (data.failed) text += ' ' + data.failed + ' failed.';
+        if (data.total >= 40) text += ' Send again to reach the next batch.';
+        say(text, data.failed ? 'err' : 'ok');
+      })
+      .catch(function (error) { say(error.message, 'err'); })
+      .then(function () { els.send.disabled = false; updateCount(); });
+  });
+
+  els.test.addEventListener('click', function () {
+    els.test.disabled = true;
+    say('Sending test…');
+    fetch('/api/auth/session', { credentials: 'include' })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        var me = data && data.user;
+        if (!me || !me.id) throw new Error('Sign in again to send a test.');
+        return post('/email/admin/send', { userIds: [me.id], subject: 'ALIX test email', message: 'This is a test of the ALIX email design.' });
+      })
+      .then(function (data) { say('Test sent (' + data.sent + ').', 'ok'); })
+      .catch(function (error) { say(error.message, 'err'); })
+      .then(function () { els.test.disabled = false; });
+  });
+
+  function templateStatus(text, kind) {
+    els.templateStatus.textContent = text || '';
+    els.templateStatus.className = 'status ' + (kind || '');
+  }
+
+  function updatePreview() {
+    var key = els.template.value;
+    els.templatePreview.href = key
+      ? 'https://alix-email.geraldmariba.workers.dev/preview?template=' + encodeURIComponent(key)
+      : '#';
+    els.templatePreview.style.display = key ? '' : 'none';
+  }
+
+  function loadTemplates() {
+    fetch('/email/admin/templates', { credentials: 'include' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Could not load templates (' + res.status + ').');
+        return res.json();
+      })
+      .then(function (data) {
+        templates = (data && data.templates) || [];
+        if (!templates.length) { els.template.innerHTML = '<option value="">No templates found</option>'; return; }
+        var groups = {};
+        templates.forEach(function (t) { (groups[t.category] = groups[t.category] || []).push(t); });
+        els.template.innerHTML = Object.keys(groups).map(function (cat) {
+          return '<optgroup label="' + esc(cat.replace(/[-_]/g, ' ')) + '">' + groups[cat].map(function (t) {
+            return '<option value="' + esc(t.key) + '">' + String(t.n).padStart(2, '0') + ' · ' + esc(t.name) + '</option>';
+          }).join('') + '</optgroup>';
+        }).join('');
+        updatePreview();
+      })
+      .catch(function (error) {
+        els.template.innerHTML = '<option value="">Templates unavailable</option>';
+        templateStatus(error.message, 'err');
+      });
+  }
+
+  els.template.addEventListener('change', updatePreview);
+
+  els.sendTemplate.addEventListener('click', function () {
+    var key = els.template.value;
+    if (!key) { templateStatus('Pick a template.', 'err'); return; }
+    var recipients = users.filter(function (u) { return els.all.checked || selected[u.id]; });
+    if (!recipients.length) { templateStatus('Pick at least one recipient.', 'err'); return; }
+    if (recipients.length > 40) recipients = recipients.slice(0, 40);
+    els.sendTemplate.disabled = true;
+    templateStatus('Sending ' + recipients.length + '…');
+    var sent = 0, failed = 0;
+    var chain = Promise.resolve();
+    recipients.forEach(function (u) {
+      chain = chain.then(function () {
+        return post('/email/send', {
+          template: key,
+          to: u.email,
+          data: { name: u.name || '', username: u.username || '', email: u.email || '' },
+        }).then(function () { sent++; }).catch(function () { failed++; });
+      });
+    });
+    chain.then(function () {
+      els.sendTemplate.disabled = false;
+      templateStatus('Sent ' + sent + (failed ? ', failed ' + failed : '') + '.', failed ? 'err' : 'ok');
+    });
+  });
+
+  load();
+  loadTemplates();
+})();
+</script>
+</body>
+</html>

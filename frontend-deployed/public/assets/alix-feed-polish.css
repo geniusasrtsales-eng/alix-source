@@ -1,0 +1,177 @@
+/**
+ * Home feed spacing only.
+ *
+ * Earlier versions of this file restyled tabs, media frames, icons and
+ * controls. That changed the look of the feed, so everything visual has been
+ * removed; this file now only gives the feed breathing room and keeps the last
+ * card clear of the fixed glass tab bar.
+ */
+
+.alix-home-posts {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.alix-home-posts .alix-feed-card {
+  margin-bottom: 14px !important;
+  border-radius: 4px !important;
+}
+
+.alix-home-posts .alix-feed-card .alix-feed-media,
+.alix-home-posts .alix-feed-card .alix-feed-reel-media {
+  border-radius: 4px !important;
+}
+
+/* ------------------------------------------------ full-width feed tabs */
+
+body.route-home .alix-home-stories {
+  padding-bottom: 10px !important;
+}
+
+/* The greeting row is already hidden; turn its wrapper into a bare strip. */
+body.route-home .alix-home-intro {
+  padding: 0 !important;
+}
+
+body.route-home .alix-feed-filters {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 10px 0 12px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.route-home .alix-feed-filters-pill {
+  display: none !important;
+}
+
+body.route-home .alix-feed-filter {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.005em !important;
+  text-transform: none !important;
+  color: var(--text-muted) !important;
+}
+
+body.route-home .alix-feed-filter.is-active {
+  color: var(--text) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.route-home .alix-feed-filter.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 44px;
+  height: 2px;
+  margin-left: -22px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+@media (prefers-color-scheme: dark) {
+  body.route-home .alix-feed-filters {
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  }
+}
+
+/* --------------------------------------------- continuous navy feed surface */
+
+/* Card chrome inherits the page navy; black is reserved for the media frame. */
+body.route-home .alix-feed-card {
+  margin-bottom: 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+body.route-home .alix-feed-card > header {
+  padding: 12px 14px 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+body.route-home .alix-feed-card .alix-post-caption,
+body.route-home .alix-feed-card .alix-post-actions,
+body.route-home .alix-feed-card .alixx-comments {
+  background: transparent !important;
+}
+
+body.route-home .alix-feed-card .alix-feed-media,
+body.route-home .alix-feed-card .alix-feed-reel-media {
+  border-radius: 0 !important;
+  background: #000 !important;
+}
+
+/* Keep author, caption and actions fully clear of the glass tab bar. */
+body.route-home .alix-home-posts {
+  gap: 10px !important;
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* The promo strip sat between the tabs and the first post; remove it so the
+   tab bar leads straight into the feed. */
+body.route-home .alix-ref-banner {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------- scrollbars */
+
+/* The home feed is a touch surface, not a desktop document: no visible
+   scrollbar tracks, but scrolling itself is untouched. */
+html:has(body.route-home),
+html:has(body.route-home) *,
+body.route-home,
+body.route-home * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html:has(body.route-home)::-webkit-scrollbar,
+html:has(body.route-home) *::-webkit-scrollbar,
+body.route-home::-webkit-scrollbar,
+body.route-home *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* ------------------------------------------------------- page transitions */
+
+/* One short fade/rise when the top-level route changes. It never waits for
+   data and never animates in-place updates like a new reel id. */
+@keyframes alix-page-in {
+  from { opacity: 0.72; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+main.alix-page-enter {
+  animation: alix-page-in 0.18s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main.alix-page-enter { animation: none !important; }
+}

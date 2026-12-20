@@ -1,0 +1,662 @@
+/* ALIX Messages v3 — premium messaging inbox, mobile first, theme aware.
+   Loaded after alix-refresh.css, alix-messages-redesign.css and
+   alix-messages-polish.css so it owns the final look of the Messages page. */
+
+body.alix-route-messages {
+  --mv3-bg: #ffffff;
+  --mv3-surface: #ffffff;
+  --mv3-chip-bg: #f1f4f8;
+  --mv3-chip-border: #e6ebf2;
+  --mv3-divider: #e9edf3;
+  --mv3-blue: #1463e0;
+  --mv3-blue-strong: #0e4fb8;
+  --mv3-blue-soft: rgba(20, 99, 224, 0.09);
+  --mv3-blue-ring: rgba(20, 99, 224, 0.32);
+  --mv3-text: var(--text, #101b35);
+  --mv3-muted: var(--text-muted, #61708c);
+  --mv3-subtle: var(--text-subtle, #8a97ad);
+  --mv3-hover: rgba(16, 27, 53, 0.04);
+  --mv3-online: #22c55e;
+  --mv3-danger: #e5484d;
+}
+
+html.dark body.alix-route-messages {
+  --mv3-bg: #0a1122;
+  --mv3-surface: #0f182c;
+  --mv3-chip-bg: #141f3a;
+  --mv3-chip-border: #243352;
+  --mv3-divider: #1b2742;
+  --mv3-blue: #3b82f6;
+  --mv3-blue-strong: #2f6fde;
+  --mv3-blue-soft: rgba(59, 130, 246, 0.14);
+  --mv3-blue-ring: rgba(59, 130, 246, 0.4);
+  --mv3-text: var(--text, #eef2f9);
+  --mv3-muted: var(--text-muted, #9aa8c4);
+  --mv3-subtle: #7f8fae;
+  --mv3-hover: rgba(255, 255, 255, 0.045);
+  --mv3-online: #34d399;
+  --mv3-danger: #f87171;
+}
+
+/* ---------- 1. no oversized ALIX top bar on the Messages page (mobile) --- */
+@media (max-width: 767px) {
+  body.alix-route-messages header.alix-topbar {
+    display: none !important;
+  }
+}
+
+body.alix-route-messages main,
+body.alix-route-messages main > div,
+body.alix-route-messages main > div > .flex.h-full.flex-col {
+  background: var(--mv3-bg) !important;
+}
+
+/* ---------- 2. heading + actions ----------------------------------------- */
+body.alix-route-messages main > .flex.h-full.flex-col > header,
+body.alix-route-messages main > div > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 8px !important;
+  background: var(--mv3-bg) !important;
+}
+
+body.alix-route-messages .amx-title,
+body.alix-route-messages main header h1 {
+  display: flex !important;
+  flex-direction: column;
+  gap: 3px !important;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.65rem !important;
+  font-weight: 800 !important;
+  line-height: 1.1;
+  letter-spacing: -0.032em !important;
+  color: var(--mv3-text) !important;
+}
+
+body.alix-route-messages .amx-greeting,
+body.alix-route-messages main header h1 small {
+  display: block !important;
+  margin-top: 1px !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--mv3-muted) !important;
+}
+
+body.alix-route-messages main header .flex.items-center.gap-1 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Remove old call / contacts / select shortcuts from the overview heading.
+   Calls stay inside each conversation; contacts and multi-select live in the
+   overflow menu. */
+body.alix-route-messages main header .amx-calls,
+body.alix-route-messages main header a[href="/contacts"],
+body.alix-route-messages main header .amx-select {
+  display: none !important;
+}
+
+body.alix-route-messages main header .amx-more,
+body.alix-route-messages .amxv-bell {
+  display: grid;
+  place-items: center;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mv3-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease, transform 0.12s ease;
+}
+
+body.alix-route-messages main header .amx-more svg,
+body.alix-route-messages .amxv-bell > svg {
+  width: 21px !important;
+  height: 21px !important;
+}
+
+body.alix-route-messages main header .amx-more:active,
+body.alix-route-messages .amxv-bell:active {
+  background: var(--mv3-hover);
+  transform: scale(0.94);
+}
+
+.amxv-bell {
+  position: relative;
+  text-decoration: none;
+}
+
+.amxv-bell-badge {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--mv3-danger);
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: 0;
+  box-shadow: 0 0 0 2px var(--mv3-bg);
+}
+
+.amxv-bell-badge[hidden] { display: none; }
+
+/* ---------- 3. search + separate filter control -------------------------- */
+body.alix-route-messages main > .flex.h-full.flex-col > header + div,
+body.alix-route-messages main > div > header + div,
+body.alix-route-messages .amxv-search-row {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 2px 16px 10px !important;
+  background: var(--mv3-bg) !important;
+}
+
+body.alix-route-messages main header + div > .relative,
+body.alix-route-messages .amxv-search-row > .relative {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto !important;
+}
+
+body.alix-route-messages main input[placeholder] {
+  height: 42px !important;
+  width: 100%;
+  border-radius: 14px !important;
+  border: 1px solid var(--mv3-chip-border) !important;
+  background: var(--mv3-chip-bg) !important;
+  box-shadow: none !important;
+  padding-left: 38px !important;
+  padding-right: 12px !important;
+  font-size: 0.875rem !important;
+  color: var(--mv3-text) !important;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+body.alix-route-messages main input[placeholder]::placeholder {
+  color: var(--mv3-muted);
+  opacity: 0.9;
+}
+
+body.alix-route-messages main input[placeholder]:focus {
+  border-color: var(--mv3-blue) !important;
+  box-shadow: 0 0 0 3px var(--mv3-blue-soft) !important;
+  background: var(--mv3-surface) !important;
+}
+
+body.alix-route-messages main header + div > .relative svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: var(--mv3-muted);
+}
+
+.amxv-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--mv3-chip-border);
+  border-radius: 14px;
+  background: var(--mv3-surface);
+  color: var(--mv3-text);
+  font: 600 0.8125rem/1 inherit;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.amxv-filter-btn svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.amxv-filter-btn:active { transform: scale(0.97); }
+
+.amxv-filter-btn.is-active {
+  border-color: var(--mv3-blue);
+  background: var(--mv3-blue-soft);
+  color: var(--mv3-blue);
+}
+
+html.dark .amxv-filter-btn { color: var(--mv3-text); }
+html.dark .amxv-filter-btn.is-active { color: #8fb8ff; border-color: rgba(59, 130, 246, 0.55); }
+
+.amxv-filter-pop {
+  position: fixed;
+  top: 120px;
+  right: 16px;
+  z-index: 80;
+  display: none;
+  min-width: 208px;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid var(--mv3-chip-border);
+  background: var(--mv3-surface);
+  box-shadow: 0 18px 44px -14px rgba(4, 10, 24, 0.4), 0 2px 6px rgba(4, 10, 24, 0.08);
+}
+
+.amxv-filter-pop.is-open { display: block; }
+
+.amxv-filter-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--mv3-text);
+  font: 600 0.84rem/1.2 inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.amxv-filter-item:hover,
+.amxv-filter-item:active { background: var(--mv3-hover); }
+
+.amxv-filter-check {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--mv3-blue);
+  opacity: 0;
+}
+
+.amxv-filter-check svg { width: 16px; height: 16px; }
+
+.amxv-filter-item.is-on { color: var(--mv3-blue); }
+.amxv-filter-item.is-on .amxv-filter-check { opacity: 1; }
+html.dark .amxv-filter-item.is-on { color: #8fb8ff; }
+
+/* ---------- 4. category pills ------------------------------------------- */
+body.alix-route-messages .amx-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px !important;
+  padding: 2px 16px 10px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+  background: var(--mv3-bg) !important;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-inline: 16px;
+}
+
+body.alix-route-messages .amx-filters::-webkit-scrollbar { display: none; }
+
+body.alix-route-messages .amx-filter {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 34px !important;
+  padding: 0 15px !important;
+  border: 1px solid var(--mv3-chip-border) !important;
+  border-radius: 999px !important;
+  background: var(--mv3-chip-bg) !important;
+  color: var(--mv3-muted) !important;
+  font: 600 0.8125rem/1 inherit !important;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  text-align: center;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+body.alix-route-messages .amx-filter:active { transform: scale(0.97); }
+
+body.alix-route-messages .amx-filter.is-on {
+  background: var(--mv3-blue) !important;
+  border-color: var(--mv3-blue) !important;
+  color: #ffffff !important;
+  font-weight: 650 !important;
+  box-shadow: 0 5px 14px -6px var(--mv3-blue-ring) !important;
+}
+
+html.dark body.alix-route-messages .amx-filter { color: var(--mv3-muted) !important; }
+html.dark body.alix-route-messages .amx-filter.is-on {
+  background: var(--mv3-blue) !important;
+  border-color: var(--mv3-blue) !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 16px -6px var(--mv3-blue-ring) !important;
+}
+
+body.alix-route-messages .amx-filters[hidden] { display: none !important; }
+body.alix-route-messages .amx-rail,
+body.alix-route-messages .amx-rail-divider { display: none !important; }
+
+/* ---------- 5. conversation list ---------------------------------------- */
+body.alix-route-messages main > .flex.h-full.flex-col > .flex-1.overflow-y-auto,
+body.alix-route-messages main > div > div.flex-1.overflow-y-auto {
+  padding: 0 0 calc(7.6rem + env(safe-area-inset-bottom, 0px)) !important;
+  background: var(--mv3-bg) !important;
+  overscroll-behavior: contain;
+}
+
+body.alix-route-messages main ul.flex.flex-col {
+  gap: 0 !important;
+  padding: 0 !important;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li {
+  position: relative;
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li[hidden] { display: none !important; }
+
+body.alix-route-messages main ul.flex.flex-col > li > a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px !important;
+  min-height: 72px;
+  padding: 10px 46px 10px 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li > a:hover,
+body.alix-route-messages main ul.flex.flex-col > li > a:active {
+  background: var(--mv3-hover) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* 1px divider, aligned with the text column */
+body.alix-route-messages main ul.flex.flex-col > li > a::after {
+  content: "";
+  position: absolute;
+  left: 80px;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--mv3-divider) !important;
+  opacity: 1 !important;
+  pointer-events: none;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li:last-child > a::after { opacity: 0 !important; }
+
+body.alix-route-messages main ul.flex.flex-col > li > a img:first-child {
+  width: 52px !important;
+  height: 52px !important;
+  flex: 0 0 52px;
+  border-radius: 999px !important;
+  object-fit: cover;
+  background: var(--mv3-chip-bg);
+}
+
+.alix-online-dot {
+  position: absolute;
+  left: 58px;
+  bottom: 8px;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--mv3-online);
+  box-shadow: 0 0 0 2.5px var(--mv3-bg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* name row */
+body.alix-route-messages main ul.flex.flex-col > li > a p:first-child {
+  gap: 5px !important;
+  font-size: 0.96875rem !important;
+  font-weight: 660 !important;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  color: var(--mv3-text) !important;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li > a p:first-child span.truncate {
+  color: var(--mv3-text) !important;
+}
+
+/* preview line */
+body.alix-route-messages main ul.flex.flex-col > li > a p.mt-0\.5 {
+  display: flex !important;
+  align-items: center;
+  gap: 6px !important;
+  margin-top: 4px !important;
+  font-size: 0.8125rem !important;
+  font-weight: 450;
+  line-height: 1.3;
+  color: var(--mv3-muted) !important;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li > a p.is-unread-preview {
+  color: var(--mv3-text) !important;
+  font-weight: 560;
+}
+
+.alix-prev-txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alix-prev-txt.is-empty-txt {
+  font-style: italic;
+  opacity: 0.86;
+}
+
+.alix-prev-ic {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: var(--mv3-muted);
+}
+
+.alix-prev-ic[hidden] { display: none; }
+.alix-prev-ic svg { width: 15px; height: 15px; display: block; }
+
+body.alix-route-messages main ul.flex.flex-col > li > a p.is-missed .alix-prev-ic,
+body.alix-route-messages main ul.flex.flex-col > li > a p.is-missed .alix-prev-txt {
+  color: var(--mv3-danger) !important;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li > a p.is-share .alix-prev-ic,
+body.alix-route-messages main ul.flex.flex-col > li > a p.is-file .alix-prev-ic,
+body.alix-route-messages main ul.flex.flex-col > li > a p.is-voice .alix-prev-ic {
+  color: var(--mv3-blue);
+}
+
+body.alix-route-messages main ul.flex.flex-col > li > a p.is-media {
+  gap: 7px !important;
+}
+
+body.alix-route-messages .alix-list-media,
+body.alix-route-messages main ul.flex.flex-col > li > a img.alix-list-media {
+  width: 34px !important;
+  height: 34px !important;
+  flex: 0 0 34px;
+  margin: -8px 0 !important;
+  border-radius: 9px !important;
+  object-fit: cover;
+  background: var(--mv3-chip-bg);
+  box-shadow: none !important;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li > a p.is-media .alix-list-media-label {
+  color: var(--mv3-text);
+  font-weight: 550;
+}
+
+/* right column: relative time + unread count */
+body.alix-route-messages main ul.flex.flex-col > li > a > div:last-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px !important;
+  align-self: flex-start;
+  margin-left: auto;
+  padding-top: 5px !important;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+body.alix-route-messages main ul.flex.flex-col > li > a > div:last-child > span:first-child,
+body.alix-route-messages main ul.flex.flex-col > li > a > div:last-child > span {
+  font-size: 0.6875rem !important;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--mv3-subtle);
+}
+
+body.alix-route-messages main ul.flex.flex-col > li > a .bg-accent,
+body.alix-route-messages main ul.flex.flex-col > li > a span[class*="rounded-full"][class*="px-1.5"] {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  background: var(--mv3-blue) !important;
+  color: #ffffff !important;
+  font-size: 0.6875rem !important;
+  font-weight: 700 !important;
+  line-height: 1;
+  box-shadow: none !important;
+}
+
+/* compact three-dot row options (beats the old row-button rules) */
+body.alix-route-messages main ul.flex.flex-col > li > button.amxv-row-more,
+.amxv-row-more {
+  position: absolute !important;
+  top: 50% !important;
+  right: 6px !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 2;
+  display: grid !important;
+  place-items: center;
+  width: 32px !important;
+  height: 36px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--mv3-subtle);
+  cursor: pointer;
+  transform: translateY(-50%);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+}
+body.alix-route-messages main ul.flex.flex-col > li > button.amxv-row-more::after { display: none !important; content: none !important; }
+
+.amxv-row-more svg { width: 18px; height: 18px; display: block; }
+.amxv-row-more:hover,
+.amxv-row-more:active { background: var(--mv3-hover) !important; color: var(--mv3-text); }
+.amxv-row-more:active { transform: translateY(-50%) scale(0.92) !important; }
+
+body.amx-selecting .amxv-row-more,
+body.amx-selecting .alix-online-dot { display: none !important; }
+
+/* selected row state keeps the accent but stays light */
+body.alix-route-messages main ul.flex.flex-col > li > a.is-selected {
+  background: var(--mv3-blue-soft) !important;
+}
+
+body.alix-route-messages main .amx-filter-empty {
+  padding: 36px 24px;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--mv3-muted);
+}
+
+/* ---------- 6. floating compose button ---------------------------------- */
+body.alix-route-messages ~ .alix-msg-fab,
+.alix-msg-fab {
+  right: 16px !important;
+  bottom: calc(94px + env(safe-area-inset-bottom, 0px)) !important;
+  width: 54px !important;
+  height: 54px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--mv3-blue, #1463e0) !important;
+  color: #ffffff !important;
+  box-shadow: 0 12px 26px -10px rgba(20, 99, 224, 0.7), 0 3px 8px rgba(16, 27, 53, 0.14) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+}
+
+.alix-msg-fab:hover { background: var(--mv3-blue-strong, #0e4fb8) !important; }
+.alix-msg-fab:active { transform: scale(0.94); }
+.alix-msg-fab svg { width: 24px !important; height: 24px !important; }
+
+html.dark .alix-msg-fab {
+  background: #3b82f6 !important;
+  color: #ffffff !important;
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.7), 0 4px 10px rgba(59, 130, 246, 0.28) !important;
+}
+html.dark .alix-msg-fab:hover { background: #2f6fde !important; }
+
+/* header menu + sheets follow the new surface tokens */
+.amx-menu,
+.alix-msg-sheet-card,
+.amx-sheet-card {
+  border-color: var(--mv3-chip-border, var(--border, #e6ebf2)) !important;
+}
+
+/* ---------- responsive tweaks ------------------------------------------- */
+@media (max-width: 359px) {
+  body.alix-route-messages .amx-title,
+  body.alix-route-messages main header h1 { font-size: 1.45rem !important; }
+  .amxv-filter-btn { padding: 0 11px; }
+  body.alix-route-messages .amx-filter { padding: 0 13px !important; }
+}
+
+@media (min-width: 768px) {
+  body.alix-route-messages main > .flex.h-full.flex-col > header,
+  body.alix-route-messages main > div > header { padding-top: 20px !important; }
+  body.alix-route-messages .amx-title,
+  body.alix-route-messages main header h1 { font-size: 1.85rem !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amxv-filter-btn,
+  .amxv-row-more,
+  .amx-filter,
+  .alix-msg-fab,
+  body.alix-route-messages main ul.flex.flex-col > li > a { transition: none !important; }
+}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Notification · ALIX</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #fff; --ink: #101b35; --muted: #61708c;
+    --line: #e5eaf2; --brand: #00a878;
+  }
+  .dark {
+    --bg: #0b1220; --card: #121a2b; --ink: #eef3fb; --muted: #94a3bd; --line: #263349;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); min-height: 100dvh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 28px 16px 64px;
+  }
+  .wrap { max-width: 620px; margin: 0 auto; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .brand { font-weight: 800; letter-spacing: .22em; font-size: 14px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; }
+  .back:hover { color: var(--brand); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 24px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--brand);
+    border: 1px solid color-mix(in srgb, var(--brand) 45%, transparent);
+    border-radius: 999px; padding: 5px 10px; margin-bottom: 16px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+  h1 { font-size: 24px; line-height: 1.25; margin: 0 0 10px; }
+  .time { color: var(--muted); font-size: 13px; margin: 0 0 22px; }
+  .body p { color: var(--muted); font-size: 15px; line-height: 1.7; margin: 0 0 16px; white-space: pre-wrap; }
+  .foot { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 18px; color: var(--muted); font-size: 12px; }
+  .btn {
+    display: inline-block; margin-top: 8px; background: var(--brand); color: #fff; text-decoration: none;
+    font-weight: 700; font-size: 14px; padding: 11px 18px; border-radius: 10px;
+  }
+  .state { color: var(--muted); font-size: 14px; }
+</style>
+<script>
+  (function () {
+    try {
+      var pref = localStorage.getItem('alix.theme') || 'system';
+      var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', dark);
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="/assets/alix-dark-theme.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">ALIX</div>
+    <a class="back" href="/notifications">← All notifications</a>
+  </div>
+  <div class="card" id="card">
+    <p class="state" id="state">Loading notification…</p>
+  </div>
+</div>
+<script>
+(function () {
+  var EMAIL_API = 'https://alix-email.geraldmariba.workers.dev/notification';
+  var id = new URLSearchParams(location.search).get('id') || '';
+  var card = document.getElementById('card');
+  var state = document.getElementById('state');
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function render(data) {
+    var item = data.notification;
+    card.innerHTML = '';
+    var chip = el('div', 'chip');
+    chip.appendChild(el('span', 'dot'));
+    chip.appendChild(el('span', null, item.type === 'admin' ? 'Announcement' : 'Account'));
+    card.appendChild(chip);
+    card.appendChild(el('h1', null, item.title));
+    var when = new Date(item.created_at);
+    card.appendChild(el('p', 'time', when.toLocaleString(undefined, {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    })));
+    var body = el('div', 'body');
+    String(item.body || '').split(/\n{2,}/).forEach(function (chunk) {
+      if (chunk.trim()) body.appendChild(el('p', null, chunk.trim()));
+    });
+    card.appendChild(body);
+    var foot = el('div', 'foot');
+    foot.appendChild(document.createTextNode('Sent by the ALIX team. You can manage notifications in the app.'));
+    card.appendChild(foot);
+  }
+
+  if (!id) {
+    state.textContent = 'This notification link is missing its id.';
+    return;
+  }
+
+  fetch(EMAIL_API + '?id=' + encodeURIComponent(id), { headers: { accept: 'application/json' } })
+    .then(function (res) {
+      if (!res.ok) throw new Error('not found');
+      return res.json();
+    })
+    .then(render)
+    .catch(function () {
+      state.textContent = 'We could not load this notification. It may have been removed.';
+    });
+})();
+</script>
+</body>
+</html>

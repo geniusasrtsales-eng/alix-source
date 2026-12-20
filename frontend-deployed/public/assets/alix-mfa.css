@@ -1,0 +1,206 @@
+/* Two-factor settings card */
+.alix-mfa-card { margin: 0; }
+.alix-mfa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+}
+.alix-mfa-row + .alix-mfa-row { border-top: 1px solid var(--border); }
+.alix-mfa-copy { min-width: 0; }
+.alix-mfa-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.alix-mfa-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.alix-mfa-state {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.alix-mfa-rows { margin: 6px 0 0; }
+.alix-mfa-foot-sheet {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-subtle);
+}
+.alix-mfa-foot {
+  margin: 0;
+  padding: 10px 16px 14px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-subtle);
+  border-top: 1px solid var(--border);
+}
+
+/* Buttons */
+.alix-mfa-btn {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.alix-mfa-btn:active { transform: scale(0.97); }
+.alix-mfa-btn:disabled { opacity: 0.55; }
+.alix-mfa-btn.is-small { padding: 0 13px; font-size: 12px; }
+.alix-mfa-btn.is-primary {
+  border-color: transparent;
+  background: var(--navy, #101b35);
+  color: #fff;
+}
+.alix-mfa-btn.is-ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+.alix-mfa-btn.is-danger {
+  border-color: transparent;
+  background: #b42318;
+  color: #fff;
+}
+
+/* Sheets */
+.alix-mfa-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(6, 12, 24, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: alix-mfa-fade 0.18s ease both;
+}
+.alix-mfa-sheet {
+  width: 100%;
+  max-width: 440px;
+  max-height: 88vh;
+  overflow: auto;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px 20px 0 0;
+  background: var(--surface, #fff);
+  color: var(--text, #101b35);
+  box-shadow: 0 -18px 50px rgba(4, 10, 22, 0.35);
+  animation: alix-mfa-rise 0.22s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.alix-mfa-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.alix-mfa-sheet-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.alix-mfa-close {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px;
+  cursor: pointer;
+}
+.alix-mfa-code {
+  width: 100%;
+  height: 50px;
+  margin: 12px 0 6px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2, #f4f6fa);
+  color: var(--text);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-align: center;
+}
+.alix-mfa-code:focus {
+  outline: 2px solid var(--navy, #101b35);
+  outline-offset: 1px;
+}
+.alix-mfa-note {
+  margin: 6px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.alix-mfa-note.is-error { color: #c4322a; min-height: 1em; }
+.alix-mfa-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.alix-mfa-actions .alix-mfa-btn { min-height: 42px; padding: 0 18px; }
+.alix-mfa-secret {
+  display: block;
+  margin: 10px 0 2px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface-2, #f4f6fa);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  word-break: break-word;
+  user-select: all;
+}
+.alix-mfa-link {
+  display: inline-block;
+  margin: 4px 0 6px;
+  color: #1d63d1;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.alix-mfa-recovery {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 10px 0;
+}
+.alix-mfa-recovery code {
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--surface-2, #f4f6fa);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+@keyframes alix-mfa-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes alix-mfa-rise { from { transform: translateY(18px); opacity: 0.7; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .alix-mfa-modal, .alix-mfa-sheet { animation: none; }
+}

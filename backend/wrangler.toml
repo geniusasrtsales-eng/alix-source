@@ -1,0 +1,35 @@
+name = "alix-api"
+main = "src/index.ts"
+compatibility_date = "2024-09-03"
+compatibility_flags = ["nodejs_compat"]
+
+# Cloudflare D1 Relational Database
+[[d1_databases]]
+binding = "DB"
+database_name = "alix-db"
+database_id = "your-d1-database-id-here"
+
+# Cloudflare R2 Media Storage
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "alix-media"
+
+# Cloudflare Workers KV Cache
+[[kv_namespaces]]
+binding = "KV"
+id = "your-kv-namespace-id-here"
+
+# Cloudflare Durable Objects for Real-Time Chat & WebRTC Signalling
+[durable_objects]
+bindings = [
+  { name = "CHAT_ROOM", class_name = "ChatRoom" },
+  { name = "CALL_ROOM", class_name = "CallRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_classes = ["ChatRoom", "CallRoom"]
+
+[vars]
+ENVIRONMENT = "production"
+JWT_SECRET = "change-this-in-cloudflare-worker-secrets"

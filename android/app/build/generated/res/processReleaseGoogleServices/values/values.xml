@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gcm_defaultSenderId" translatable="false">139004622608</string>
+    <string name="google_api_key" translatable="false">AIzaSyCI5EdAp864vXgmrQaOXQj1HNe2PKXKRe0</string>
+    <string name="google_app_id" translatable="false">1:139004622608:android:5e996b9e298f1f2cfa9795</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyCI5EdAp864vXgmrQaOXQj1HNe2PKXKRe0</string>
+    <string name="google_storage_bucket" translatable="false">alix-4a2a2.firebasestorage.app</string>
+    <string name="project_id" translatable="false">alix-4a2a2</string>
+</resources>

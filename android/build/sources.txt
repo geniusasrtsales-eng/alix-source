@@ -1,0 +1,9 @@
+/home/geniusasrtsales/alix-source/android/src/com/alix/app/CallNotification.java
+/home/geniusasrtsales/alix-source/android/src/com/alix/app/MainActivity.java
+/home/geniusasrtsales/alix-source/android/src/com/alix/app/FileShareProvider.java
+/home/geniusasrtsales/alix-source/android/src/com/alix/app/CallService.java
+/home/geniusasrtsales/alix-source/android/src/com/alix/app/RealtimeSocket.java
+/home/geniusasrtsales/alix-source/android/src/com/alix/app/NotificationActionReceiver.java
+/home/geniusasrtsales/alix-source/android/src/com/alix/app/AlixMessagingService.java
+/home/geniusasrtsales/alix-source/android/src/com/alix/app/IncomingCallActivity.java
+/home/geniusasrtsales/alix-source/android/build/gen/com/alix/app/R.java

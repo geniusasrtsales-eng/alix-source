@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="call_backdrop">#F5F8FB</color>
+    <color name="call_surface">#FFFFFF</color>
+    <color name="call_text">#0F1E2E</color>
+    <color name="call_text_muted">#6B7C93</color>
+    <color name="call_border">#DCE6F0</color>
+    <color name="call_avatar_bg">#E3EEF7</color>
+    <color name="call_decline_bg">#FCE8EA</color>
+    <color name="call_decline_border">#F5C9CD</color>
+    <color name="call_decline_text">#C63C43</color>
+    <color name="call_answer">#0B8F76</color>
+</resources>
