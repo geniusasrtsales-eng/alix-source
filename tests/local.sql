@@ -10,7 +10,8 @@ CREATE TABLE media(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,kind TEXT NOT NULL
 CREATE TABLE follows(follower_id TEXT NOT NULL,following_id TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(follower_id,following_id));
 CREATE TABLE follow_requests(id TEXT PRIMARY KEY,requester_id TEXT NOT NULL,target_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at INTEGER NOT NULL,responded_at INTEGER,UNIQUE(requester_id,target_id));
 CREATE TABLE blocks(blocker_id TEXT NOT NULL,blocked_id TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(blocker_id,blocked_id));
-CREATE TABLE posts(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,caption TEXT NOT NULL DEFAULT '',location TEXT,music_id TEXT,like_count INTEGER NOT NULL DEFAULT 0,comment_count INTEGER NOT NULL DEFAULT 0,is_archived INTEGER NOT NULL DEFAULT False,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,deleted_at INTEGER);
+CREATE TABLE posts(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,caption TEXT NOT NULL DEFAULT '',location TEXT,music_id TEXT,text_bg TEXT,text_color TEXT,repost_of TEXT,circle_id TEXT,like_count INTEGER NOT NULL DEFAULT 0,comment_count INTEGER NOT NULL DEFAULT 0,is_archived INTEGER NOT NULL DEFAULT False,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,deleted_at INTEGER);
+CREATE TABLE reposts (post_id TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (post_id, user_id));
 CREATE TABLE post_media(id TEXT PRIMARY KEY,post_id TEXT NOT NULL,media_id TEXT NOT NULL,position INTEGER NOT NULL DEFAULT 0,UNIQUE(post_id,media_id));
 CREATE TABLE post_likes(post_id TEXT NOT NULL,user_id TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(post_id,user_id));
 CREATE TABLE comments(id TEXT PRIMARY KEY,post_id TEXT NOT NULL,user_id TEXT NOT NULL,parent_id TEXT,body TEXT NOT NULL,like_count INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL,deleted_at INTEGER);

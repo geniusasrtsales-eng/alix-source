@@ -1,7 +1,11 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/_internal/utils.mjs
+// ../node_modules/unenv/dist/runtime/_internal/utils.mjs
 // @__NO_SIDE_EFFECTS__
 function createNotImplementedError(name) {
   return new Error(`[unenv] ${name} is not implemented yet!`);
@@ -26,7 +30,7 @@ function notImplementedClass(name) {
 }
 __name(notImplementedClass, "notImplementedClass");
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/perf_hooks/performance.mjs
+// ../node_modules/unenv/dist/runtime/node/internal/perf_hooks/performance.mjs
 var _timeOrigin = globalThis.performance?.timeOrigin ?? Date.now();
 var _performanceNow = globalThis.performance?.now ? globalThis.performance.now.bind(globalThis.performance) : () => Date.now() - _timeOrigin;
 var nodeTiming = {
@@ -264,14 +268,14 @@ var PerformanceObserver = class {
 };
 var performance = globalThis.performance && "addEventListener" in globalThis.performance ? globalThis.performance : new Performance();
 
-// ../.npm/_npx/32026684e21afda6/node_modules/@cloudflare/unenv-preset/dist/runtime/polyfill/performance.mjs
+// ../node_modules/wrangler/node_modules/@cloudflare/unenv-preset/dist/runtime/polyfill/performance.mjs
 if (!("__unenv__" in performance)) {
   const proto = Performance.prototype;
   for (const key of Object.getOwnPropertyNames(proto)) {
     if (key !== "constructor" && !(key in performance)) {
-      const desc2 = Object.getOwnPropertyDescriptor(proto, key);
-      if (desc2) {
-        Object.defineProperty(performance, key, desc2);
+      const desc3 = Object.getOwnPropertyDescriptor(proto, key);
+      if (desc3) {
+        Object.defineProperty(performance, key, desc3);
       }
     }
   }
@@ -285,14 +289,14 @@ globalThis.PerformanceObserver = PerformanceObserver;
 globalThis.PerformanceObserverEntryList = PerformanceObserverEntryList;
 globalThis.PerformanceResourceTiming = PerformanceResourceTiming;
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/console.mjs
+// ../node_modules/unenv/dist/runtime/node/console.mjs
 import { Writable } from "node:stream";
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/mock/noop.mjs
+// ../node_modules/unenv/dist/runtime/mock/noop.mjs
 var noop_default = Object.assign(() => {
 }, { __unenv__: true });
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/console.mjs
+// ../node_modules/unenv/dist/runtime/node/console.mjs
 var _console = globalThis.console;
 var _ignoreErrors = true;
 var _stderr = new Writable();
@@ -324,7 +328,7 @@ var _times = /* @__PURE__ */ new Map();
 var _stdoutErrorHandler = noop_default;
 var _stderrErrorHandler = noop_default;
 
-// ../.npm/_npx/32026684e21afda6/node_modules/@cloudflare/unenv-preset/dist/runtime/node/console.mjs
+// ../node_modules/wrangler/node_modules/@cloudflare/unenv-preset/dist/runtime/node/console.mjs
 var workerdConsole = globalThis["console"];
 var {
   assert,
@@ -365,10 +369,10 @@ Object.assign(workerdConsole, {
 });
 var console_default = workerdConsole;
 
-// ../.npm/_npx/32026684e21afda6/node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-console
+// ../node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-console
 globalThis.console = console_default;
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/hrtime.mjs
+// ../node_modules/unenv/dist/runtime/node/internal/process/hrtime.mjs
 var hrtime = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name(function hrtime2(startTime) {
   const now2 = Date.now();
   const seconds = Math.trunc(now2 / 1e3);
@@ -387,10 +391,10 @@ var hrtime = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name(function hrtim
   return BigInt(Date.now() * 1e6);
 }, "bigint") });
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/process.mjs
+// ../node_modules/unenv/dist/runtime/node/internal/process/process.mjs
 import { EventEmitter } from "node:events";
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/tty/read-stream.mjs
+// ../node_modules/unenv/dist/runtime/node/internal/tty/read-stream.mjs
 var ReadStream = class {
   static {
     __name(this, "ReadStream");
@@ -407,7 +411,7 @@ var ReadStream = class {
   }
 };
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/tty/write-stream.mjs
+// ../node_modules/unenv/dist/runtime/node/internal/tty/write-stream.mjs
 var WriteStream = class {
   static {
     __name(this, "WriteStream");
@@ -419,7 +423,7 @@ var WriteStream = class {
   constructor(fd) {
     this.fd = fd;
   }
-  clearLine(dir4, callback) {
+  clearLine(dir3, callback) {
     callback && callback();
     return false;
   }
@@ -435,10 +439,10 @@ var WriteStream = class {
     callback && callback();
     return false;
   }
-  getColorDepth(env3) {
+  getColorDepth(env2) {
     return 1;
   }
-  hasColors(count4, env3) {
+  hasColors(count3, env2) {
     return false;
   }
   getWindowSize() {
@@ -457,11 +461,11 @@ var WriteStream = class {
   }
 };
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/node-version.mjs
+// ../node_modules/unenv/dist/runtime/node/internal/process/node-version.mjs
 var NODE_VERSION = "22.14.0";
 
-// ../.npm/_npx/32026684e21afda6/node_modules/unenv/dist/runtime/node/internal/process/process.mjs
-var Process = class _Process2 extends EventEmitter {
+// ../node_modules/unenv/dist/runtime/node/internal/process/process.mjs
+var Process = class _Process extends EventEmitter {
   static {
     __name(this, "Process");
   }
@@ -473,7 +477,7 @@ var Process = class _Process2 extends EventEmitter {
     this.env = impl.env;
     this.hrtime = impl.hrtime;
     this.nextTick = impl.nextTick;
-    for (const prop of [...Object.getOwnPropertyNames(_Process2.prototype), ...Object.getOwnPropertyNames(EventEmitter.prototype)]) {
+    for (const prop of [...Object.getOwnPropertyNames(_Process.prototype), ...Object.getOwnPropertyNames(EventEmitter.prototype)]) {
       const value = this[prop];
       if (typeof value === "function") {
         this[prop] = value.bind(this);
@@ -505,8 +509,8 @@ var Process = class _Process2 extends EventEmitter {
   }
   // --- cwd ---
   #cwd = "/";
-  chdir(cwd3) {
-    this.#cwd = cwd3;
+  chdir(cwd2) {
+    this.#cwd = cwd2;
   }
   cwd() {
     return this.#cwd;
@@ -695,7 +699,7 @@ var Process = class _Process2 extends EventEmitter {
   _linkedBinding = void 0;
 };
 
-// ../.npm/_npx/32026684e21afda6/node_modules/@cloudflare/unenv-preset/dist/runtime/node/process.mjs
+// ../node_modules/wrangler/node_modules/@cloudflare/unenv-preset/dist/runtime/node/process.mjs
 var globalProcess = globalThis["process"];
 var getBuiltinModule = globalProcess.getBuiltinModule;
 var workerdProcess = getBuiltinModule("node:process");
@@ -925,953 +929,13 @@ var _process = {
 };
 var process_default = _process;
 
-// ../.npm/_npx/32026684e21afda6/node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-process
+// ../node_modules/wrangler/_virtual_unenv_global_polyfill-@cloudflare-unenv-preset-node-process
 globalThis.process = process_default;
 
-// worker.js
-import { Writable as Writable2 } from "node:stream";
-import { EventEmitter as EventEmitter2 } from "node:events";
-import { DurableObject } from "cloudflare:workers";
-import { DurableObject as DurableObject2 } from "cloudflare:workers";
-import { DurableObject as DurableObject3 } from "cloudflare:workers";
-var __defProp2 = Object.defineProperty;
-var __name2 = /* @__PURE__ */ __name((target, value) => __defProp2(target, "name", { value, configurable: true }), "__name");
-var __export = /* @__PURE__ */ __name((target, all) => {
-  for (var name in all)
-    __defProp2(target, name, { get: all[name], enumerable: true });
-}, "__export");
-// @__NO_SIDE_EFFECTS__
-function createNotImplementedError2(name) {
-  return new Error(`[unenv] ${name} is not implemented yet!`);
-}
-__name(createNotImplementedError2, "createNotImplementedError");
-__name2(createNotImplementedError2, "createNotImplementedError");
-// @__NO_SIDE_EFFECTS__
-function notImplemented2(name) {
-  const fn = /* @__PURE__ */ __name2(() => {
-    throw /* @__PURE__ */ createNotImplementedError2(name);
-  }, "fn");
-  return Object.assign(fn, { __unenv__: true });
-}
-__name(notImplemented2, "notImplemented");
-__name2(notImplemented2, "notImplemented");
-// @__NO_SIDE_EFFECTS__
-function notImplementedClass2(name) {
-  return class {
-    __unenv__ = true;
-    constructor() {
-      throw new Error(`[unenv] ${name} is not implemented yet!`);
-    }
-  };
-}
-__name(notImplementedClass2, "notImplementedClass");
-__name2(notImplementedClass2, "notImplementedClass");
-var _timeOrigin2 = globalThis.performance?.timeOrigin ?? Date.now();
-var _performanceNow2 = globalThis.performance?.now ? globalThis.performance.now.bind(globalThis.performance) : () => Date.now() - _timeOrigin2;
-var nodeTiming2 = {
-  name: "node",
-  entryType: "node",
-  startTime: 0,
-  duration: 0,
-  nodeStart: 0,
-  v8Start: 0,
-  bootstrapComplete: 0,
-  environment: 0,
-  loopStart: 0,
-  loopExit: 0,
-  idleTime: 0,
-  uvMetricsInfo: {
-    loopCount: 0,
-    events: 0,
-    eventsWaiting: 0
-  },
-  detail: void 0,
-  toJSON() {
-    return this;
-  }
-};
-var PerformanceEntry2 = class {
-  static {
-    __name(this, "PerformanceEntry");
-  }
-  static {
-    __name2(this, "PerformanceEntry");
-  }
-  __unenv__ = true;
-  detail;
-  entryType = "event";
-  name;
-  startTime;
-  constructor(name, options) {
-    this.name = name;
-    this.startTime = options?.startTime || _performanceNow2();
-    this.detail = options?.detail;
-  }
-  get duration() {
-    return _performanceNow2() - this.startTime;
-  }
-  toJSON() {
-    return {
-      name: this.name,
-      entryType: this.entryType,
-      startTime: this.startTime,
-      duration: this.duration,
-      detail: this.detail
-    };
-  }
-};
-var PerformanceMark3 = class PerformanceMark22 extends PerformanceEntry2 {
-  static {
-    __name(this, "PerformanceMark2");
-  }
-  static {
-    __name2(this, "PerformanceMark");
-  }
-  entryType = "mark";
-  constructor() {
-    super(...arguments);
-  }
-  get duration() {
-    return 0;
-  }
-};
-var PerformanceMeasure2 = class extends PerformanceEntry2 {
-  static {
-    __name(this, "PerformanceMeasure");
-  }
-  static {
-    __name2(this, "PerformanceMeasure");
-  }
-  entryType = "measure";
-};
-var PerformanceResourceTiming2 = class extends PerformanceEntry2 {
-  static {
-    __name(this, "PerformanceResourceTiming");
-  }
-  static {
-    __name2(this, "PerformanceResourceTiming");
-  }
-  entryType = "resource";
-  serverTiming = [];
-  connectEnd = 0;
-  connectStart = 0;
-  decodedBodySize = 0;
-  domainLookupEnd = 0;
-  domainLookupStart = 0;
-  encodedBodySize = 0;
-  fetchStart = 0;
-  initiatorType = "";
-  name = "";
-  nextHopProtocol = "";
-  redirectEnd = 0;
-  redirectStart = 0;
-  requestStart = 0;
-  responseEnd = 0;
-  responseStart = 0;
-  secureConnectionStart = 0;
-  startTime = 0;
-  transferSize = 0;
-  workerStart = 0;
-  responseStatus = 0;
-};
-var PerformanceObserverEntryList2 = class {
-  static {
-    __name(this, "PerformanceObserverEntryList");
-  }
-  static {
-    __name2(this, "PerformanceObserverEntryList");
-  }
-  __unenv__ = true;
-  getEntries() {
-    return [];
-  }
-  getEntriesByName(_name, _type) {
-    return [];
-  }
-  getEntriesByType(type) {
-    return [];
-  }
-};
-var Performance2 = class {
-  static {
-    __name(this, "Performance");
-  }
-  static {
-    __name2(this, "Performance");
-  }
-  __unenv__ = true;
-  timeOrigin = _timeOrigin2;
-  eventCounts = /* @__PURE__ */ new Map();
-  _entries = [];
-  _resourceTimingBufferSize = 0;
-  navigation = void 0;
-  timing = void 0;
-  timerify(_fn, _options) {
-    throw /* @__PURE__ */ createNotImplementedError2("Performance.timerify");
-  }
-  get nodeTiming() {
-    return nodeTiming2;
-  }
-  eventLoopUtilization() {
-    return {};
-  }
-  markResourceTiming() {
-    return new PerformanceResourceTiming2("");
-  }
-  onresourcetimingbufferfull = null;
-  now() {
-    if (this.timeOrigin === _timeOrigin2) {
-      return _performanceNow2();
-    }
-    return Date.now() - this.timeOrigin;
-  }
-  clearMarks(markName) {
-    this._entries = markName ? this._entries.filter((e) => e.name !== markName) : this._entries.filter((e) => e.entryType !== "mark");
-  }
-  clearMeasures(measureName) {
-    this._entries = measureName ? this._entries.filter((e) => e.name !== measureName) : this._entries.filter((e) => e.entryType !== "measure");
-  }
-  clearResourceTimings() {
-    this._entries = this._entries.filter((e) => e.entryType !== "resource" || e.entryType !== "navigation");
-  }
-  getEntries() {
-    return this._entries;
-  }
-  getEntriesByName(name, type) {
-    return this._entries.filter((e) => e.name === name && (!type || e.entryType === type));
-  }
-  getEntriesByType(type) {
-    return this._entries.filter((e) => e.entryType === type);
-  }
-  mark(name, options) {
-    const entry = new PerformanceMark3(name, options);
-    this._entries.push(entry);
-    return entry;
-  }
-  measure(measureName, startOrMeasureOptions, endMark) {
-    let start;
-    let end;
-    if (typeof startOrMeasureOptions === "string") {
-      start = this.getEntriesByName(startOrMeasureOptions, "mark")[0]?.startTime;
-      end = this.getEntriesByName(endMark, "mark")[0]?.startTime;
-    } else {
-      start = Number.parseFloat(startOrMeasureOptions?.start) || this.now();
-      end = Number.parseFloat(startOrMeasureOptions?.end) || this.now();
-    }
-    const entry = new PerformanceMeasure2(measureName, {
-      startTime: start,
-      detail: {
-        start,
-        end
-      }
-    });
-    this._entries.push(entry);
-    return entry;
-  }
-  setResourceTimingBufferSize(maxSize) {
-    this._resourceTimingBufferSize = maxSize;
-  }
-  addEventListener(type, listener, options) {
-    throw /* @__PURE__ */ createNotImplementedError2("Performance.addEventListener");
-  }
-  removeEventListener(type, listener, options) {
-    throw /* @__PURE__ */ createNotImplementedError2("Performance.removeEventListener");
-  }
-  dispatchEvent(event) {
-    throw /* @__PURE__ */ createNotImplementedError2("Performance.dispatchEvent");
-  }
-  toJSON() {
-    return this;
-  }
-};
-var PerformanceObserver2 = class {
-  static {
-    __name(this, "PerformanceObserver");
-  }
-  static {
-    __name2(this, "PerformanceObserver");
-  }
-  __unenv__ = true;
-  static supportedEntryTypes = [];
-  _callback = null;
-  constructor(callback) {
-    this._callback = callback;
-  }
-  takeRecords() {
-    return [];
-  }
-  disconnect() {
-    throw /* @__PURE__ */ createNotImplementedError2("PerformanceObserver.disconnect");
-  }
-  observe(options) {
-    throw /* @__PURE__ */ createNotImplementedError2("PerformanceObserver.observe");
-  }
-  bind(fn) {
-    return fn;
-  }
-  runInAsyncScope(fn, thisArg, ...args) {
-    return fn.call(thisArg, ...args);
-  }
-  asyncId() {
-    return 0;
-  }
-  triggerAsyncId() {
-    return 0;
-  }
-  emitDestroy() {
-    return this;
-  }
-};
-var performance2 = globalThis.performance && "addEventListener" in globalThis.performance ? globalThis.performance : new Performance2();
-if (!("__unenv__" in performance2)) {
-  const proto = Performance2.prototype;
-  for (const key of Object.getOwnPropertyNames(proto)) {
-    if (key !== "constructor" && !(key in performance2)) {
-      const desc3 = Object.getOwnPropertyDescriptor(proto, key);
-      if (desc3) {
-        Object.defineProperty(performance2, key, desc3);
-      }
-    }
-  }
-}
-globalThis.performance = performance2;
-globalThis.Performance = Performance2;
-globalThis.PerformanceEntry = PerformanceEntry2;
-globalThis.PerformanceMark = PerformanceMark3;
-globalThis.PerformanceMeasure = PerformanceMeasure2;
-globalThis.PerformanceObserver = PerformanceObserver2;
-globalThis.PerformanceObserverEntryList = PerformanceObserverEntryList2;
-globalThis.PerformanceResourceTiming = PerformanceResourceTiming2;
-var noop_default2 = Object.assign(() => {
-}, { __unenv__: true });
-var _console2 = globalThis.console;
-var _ignoreErrors2 = true;
-var _stderr2 = new Writable2();
-var _stdout2 = new Writable2();
-var log3 = _console2?.log ?? noop_default2;
-var info3 = _console2?.info ?? log3;
-var trace3 = _console2?.trace ?? info3;
-var debug3 = _console2?.debug ?? log3;
-var table3 = _console2?.table ?? log3;
-var error3 = _console2?.error ?? log3;
-var warn3 = _console2?.warn ?? error3;
-var createTask3 = _console2?.createTask ?? /* @__PURE__ */ notImplemented2("console.createTask");
-var clear3 = _console2?.clear ?? noop_default2;
-var count3 = _console2?.count ?? noop_default2;
-var countReset3 = _console2?.countReset ?? noop_default2;
-var dir3 = _console2?.dir ?? noop_default2;
-var dirxml3 = _console2?.dirxml ?? noop_default2;
-var group3 = _console2?.group ?? noop_default2;
-var groupEnd3 = _console2?.groupEnd ?? noop_default2;
-var groupCollapsed3 = _console2?.groupCollapsed ?? noop_default2;
-var profile3 = _console2?.profile ?? noop_default2;
-var profileEnd3 = _console2?.profileEnd ?? noop_default2;
-var time3 = _console2?.time ?? noop_default2;
-var timeEnd3 = _console2?.timeEnd ?? noop_default2;
-var timeLog3 = _console2?.timeLog ?? noop_default2;
-var timeStamp3 = _console2?.timeStamp ?? noop_default2;
-var Console2 = _console2?.Console ?? /* @__PURE__ */ notImplementedClass2("console.Console");
-var _times2 = /* @__PURE__ */ new Map();
-var _stdoutErrorHandler2 = noop_default2;
-var _stderrErrorHandler2 = noop_default2;
-var workerdConsole2 = globalThis["console"];
-var {
-  assert: assert3,
-  clear: clear22,
-  // @ts-expect-error undocumented public API
-  context: context2,
-  count: count22,
-  countReset: countReset22,
-  // @ts-expect-error undocumented public API
-  createTask: createTask22,
-  debug: debug22,
-  dir: dir22,
-  dirxml: dirxml22,
-  error: error22,
-  group: group22,
-  groupCollapsed: groupCollapsed22,
-  groupEnd: groupEnd22,
-  info: info22,
-  log: log22,
-  profile: profile22,
-  profileEnd: profileEnd22,
-  table: table22,
-  time: time22,
-  timeEnd: timeEnd22,
-  timeLog: timeLog22,
-  timeStamp: timeStamp22,
-  trace: trace22,
-  warn: warn22
-} = workerdConsole2;
-Object.assign(workerdConsole2, {
-  Console: Console2,
-  _ignoreErrors: _ignoreErrors2,
-  _stderr: _stderr2,
-  _stderrErrorHandler: _stderrErrorHandler2,
-  _stdout: _stdout2,
-  _stdoutErrorHandler: _stdoutErrorHandler2,
-  _times: _times2
-});
-var console_default2 = workerdConsole2;
-globalThis.console = console_default2;
-var hrtime4 = /* @__PURE__ */ Object.assign(/* @__PURE__ */ __name2(/* @__PURE__ */ __name(function hrtime22(startTime) {
-  const now2 = Date.now();
-  const seconds = Math.trunc(now2 / 1e3);
-  const nanos = now2 % 1e3 * 1e6;
-  if (startTime) {
-    let diffSeconds = seconds - startTime[0];
-    let diffNanos = nanos - startTime[0];
-    if (diffNanos < 0) {
-      diffSeconds = diffSeconds - 1;
-      diffNanos = 1e9 + diffNanos;
-    }
-    return [diffSeconds, diffNanos];
-  }
-  return [seconds, nanos];
-}, "hrtime2"), "hrtime"), { bigint: /* @__PURE__ */ __name2(/* @__PURE__ */ __name(function bigint2() {
-  return BigInt(Date.now() * 1e6);
-}, "bigint"), "bigint") });
-var ReadStream2 = class {
-  static {
-    __name(this, "ReadStream");
-  }
-  static {
-    __name2(this, "ReadStream");
-  }
-  fd;
-  isRaw = false;
-  isTTY = false;
-  constructor(fd) {
-    this.fd = fd;
-  }
-  setRawMode(mode) {
-    this.isRaw = mode;
-    return this;
-  }
-};
-var WriteStream2 = class {
-  static {
-    __name(this, "WriteStream");
-  }
-  static {
-    __name2(this, "WriteStream");
-  }
-  fd;
-  columns = 80;
-  rows = 24;
-  isTTY = false;
-  constructor(fd) {
-    this.fd = fd;
-  }
-  clearLine(dir32, callback) {
-    callback && callback();
-    return false;
-  }
-  clearScreenDown(callback) {
-    callback && callback();
-    return false;
-  }
-  cursorTo(x, y, callback) {
-    callback && typeof callback === "function" && callback();
-    return false;
-  }
-  moveCursor(dx, dy, callback) {
-    callback && callback();
-    return false;
-  }
-  getColorDepth(env22) {
-    return 1;
-  }
-  hasColors(count32, env22) {
-    return false;
-  }
-  getWindowSize() {
-    return [this.columns, this.rows];
-  }
-  write(str, encoding, cb) {
-    if (str instanceof Uint8Array) {
-      str = new TextDecoder().decode(str);
-    }
-    try {
-      console.log(str);
-    } catch {
-    }
-    cb && typeof cb === "function" && cb();
-    return false;
-  }
-};
-var NODE_VERSION2 = "22.14.0";
-var Process2 = class _Process extends EventEmitter2 {
-  static {
-    __name(this, "_Process");
-  }
-  static {
-    __name2(this, "Process");
-  }
-  env;
-  hrtime;
-  nextTick;
-  constructor(impl) {
-    super();
-    this.env = impl.env;
-    this.hrtime = impl.hrtime;
-    this.nextTick = impl.nextTick;
-    for (const prop of [...Object.getOwnPropertyNames(_Process.prototype), ...Object.getOwnPropertyNames(EventEmitter2.prototype)]) {
-      const value = this[prop];
-      if (typeof value === "function") {
-        this[prop] = value.bind(this);
-      }
-    }
-  }
-  // --- event emitter ---
-  emitWarning(warning, type, code) {
-    console.warn(`${code ? `[${code}] ` : ""}${type ? `${type}: ` : ""}${warning}`);
-  }
-  emit(...args) {
-    return super.emit(...args);
-  }
-  listeners(eventName) {
-    return super.listeners(eventName);
-  }
-  // --- stdio (lazy initializers) ---
-  #stdin;
-  #stdout;
-  #stderr;
-  get stdin() {
-    return this.#stdin ??= new ReadStream2(0);
-  }
-  get stdout() {
-    return this.#stdout ??= new WriteStream2(1);
-  }
-  get stderr() {
-    return this.#stderr ??= new WriteStream2(2);
-  }
-  // --- cwd ---
-  #cwd = "/";
-  chdir(cwd22) {
-    this.#cwd = cwd22;
-  }
-  cwd() {
-    return this.#cwd;
-  }
-  // --- dummy props and getters ---
-  arch = "";
-  platform = "";
-  argv = [];
-  argv0 = "";
-  execArgv = [];
-  execPath = "";
-  title = "";
-  pid = 200;
-  ppid = 100;
-  get version() {
-    return `v${NODE_VERSION2}`;
-  }
-  get versions() {
-    return { node: NODE_VERSION2 };
-  }
-  get allowedNodeEnvironmentFlags() {
-    return /* @__PURE__ */ new Set();
-  }
-  get sourceMapsEnabled() {
-    return false;
-  }
-  get debugPort() {
-    return 0;
-  }
-  get throwDeprecation() {
-    return false;
-  }
-  get traceDeprecation() {
-    return false;
-  }
-  get features() {
-    return {};
-  }
-  get release() {
-    return {};
-  }
-  get connected() {
-    return false;
-  }
-  get config() {
-    return {};
-  }
-  get moduleLoadList() {
-    return [];
-  }
-  constrainedMemory() {
-    return 0;
-  }
-  availableMemory() {
-    return 0;
-  }
-  uptime() {
-    return 0;
-  }
-  resourceUsage() {
-    return {};
-  }
-  // --- noop methods ---
-  ref() {
-  }
-  unref() {
-  }
-  // --- unimplemented methods ---
-  umask() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.umask");
-  }
-  getBuiltinModule() {
-    return void 0;
-  }
-  getActiveResourcesInfo() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.getActiveResourcesInfo");
-  }
-  exit() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.exit");
-  }
-  reallyExit() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.reallyExit");
-  }
-  kill() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.kill");
-  }
-  abort() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.abort");
-  }
-  dlopen() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.dlopen");
-  }
-  setSourceMapsEnabled() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.setSourceMapsEnabled");
-  }
-  loadEnvFile() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.loadEnvFile");
-  }
-  disconnect() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.disconnect");
-  }
-  cpuUsage() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.cpuUsage");
-  }
-  setUncaughtExceptionCaptureCallback() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.setUncaughtExceptionCaptureCallback");
-  }
-  hasUncaughtExceptionCaptureCallback() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.hasUncaughtExceptionCaptureCallback");
-  }
-  initgroups() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.initgroups");
-  }
-  openStdin() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.openStdin");
-  }
-  assert() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.assert");
-  }
-  binding() {
-    throw /* @__PURE__ */ createNotImplementedError2("process.binding");
-  }
-  // --- attached interfaces ---
-  permission = { has: /* @__PURE__ */ notImplemented2("process.permission.has") };
-  report = {
-    directory: "",
-    filename: "",
-    signal: "SIGUSR2",
-    compact: false,
-    reportOnFatalError: false,
-    reportOnSignal: false,
-    reportOnUncaughtException: false,
-    getReport: /* @__PURE__ */ notImplemented2("process.report.getReport"),
-    writeReport: /* @__PURE__ */ notImplemented2("process.report.writeReport")
-  };
-  finalization = {
-    register: /* @__PURE__ */ notImplemented2("process.finalization.register"),
-    unregister: /* @__PURE__ */ notImplemented2("process.finalization.unregister"),
-    registerBeforeExit: /* @__PURE__ */ notImplemented2("process.finalization.registerBeforeExit")
-  };
-  memoryUsage = Object.assign(() => ({
-    arrayBuffers: 0,
-    rss: 0,
-    external: 0,
-    heapTotal: 0,
-    heapUsed: 0
-  }), { rss: /* @__PURE__ */ __name2(() => 0, "rss") });
-  // --- undefined props ---
-  mainModule = void 0;
-  domain = void 0;
-  // optional
-  send = void 0;
-  exitCode = void 0;
-  channel = void 0;
-  getegid = void 0;
-  geteuid = void 0;
-  getgid = void 0;
-  getgroups = void 0;
-  getuid = void 0;
-  setegid = void 0;
-  seteuid = void 0;
-  setgid = void 0;
-  setgroups = void 0;
-  setuid = void 0;
-  // internals
-  _events = void 0;
-  _eventsCount = void 0;
-  _exiting = void 0;
-  _maxListeners = void 0;
-  _debugEnd = void 0;
-  _debugProcess = void 0;
-  _fatalException = void 0;
-  _getActiveHandles = void 0;
-  _getActiveRequests = void 0;
-  _kill = void 0;
-  _preload_modules = void 0;
-  _rawDebug = void 0;
-  _startProfilerIdleNotifier = void 0;
-  _stopProfilerIdleNotifier = void 0;
-  _tickCallback = void 0;
-  _disconnect = void 0;
-  _handleQueue = void 0;
-  _pendingMessage = void 0;
-  _channel = void 0;
-  _send = void 0;
-  _linkedBinding = void 0;
-};
-var globalProcess2 = globalThis["process"];
-var getBuiltinModule2 = globalProcess2.getBuiltinModule;
-var workerdProcess2 = getBuiltinModule2("node:process");
-var unenvProcess2 = new Process2({
-  env: globalProcess2.env,
-  hrtime: hrtime4,
-  // `nextTick` is available from workerd process v1
-  nextTick: workerdProcess2.nextTick
-});
-var { exit: exit2, features: features2, platform: platform2 } = workerdProcess2;
-var {
-  _channel: _channel2,
-  _debugEnd: _debugEnd2,
-  _debugProcess: _debugProcess2,
-  _disconnect: _disconnect2,
-  _events: _events2,
-  _eventsCount: _eventsCount2,
-  _exiting: _exiting2,
-  _fatalException: _fatalException2,
-  _getActiveHandles: _getActiveHandles2,
-  _getActiveRequests: _getActiveRequests2,
-  _handleQueue: _handleQueue2,
-  _kill: _kill2,
-  _linkedBinding: _linkedBinding2,
-  _maxListeners: _maxListeners2,
-  _pendingMessage: _pendingMessage2,
-  _preload_modules: _preload_modules2,
-  _rawDebug: _rawDebug2,
-  _send: _send2,
-  _startProfilerIdleNotifier: _startProfilerIdleNotifier2,
-  _stopProfilerIdleNotifier: _stopProfilerIdleNotifier2,
-  _tickCallback: _tickCallback2,
-  abort: abort2,
-  addListener: addListener2,
-  allowedNodeEnvironmentFlags: allowedNodeEnvironmentFlags2,
-  arch: arch2,
-  argv: argv2,
-  argv0: argv02,
-  assert: assert22,
-  availableMemory: availableMemory2,
-  binding: binding2,
-  channel: channel2,
-  chdir: chdir2,
-  config: config2,
-  connected: connected2,
-  constrainedMemory: constrainedMemory2,
-  cpuUsage: cpuUsage2,
-  cwd: cwd2,
-  debugPort: debugPort2,
-  disconnect: disconnect2,
-  dlopen: dlopen2,
-  domain: domain2,
-  emit: emit2,
-  emitWarning: emitWarning2,
-  env: env2,
-  eventNames: eventNames2,
-  execArgv: execArgv2,
-  execPath: execPath2,
-  exitCode: exitCode2,
-  finalization: finalization2,
-  getActiveResourcesInfo: getActiveResourcesInfo2,
-  getegid: getegid2,
-  geteuid: geteuid2,
-  getgid: getgid2,
-  getgroups: getgroups2,
-  getMaxListeners: getMaxListeners2,
-  getuid: getuid2,
-  hasUncaughtExceptionCaptureCallback: hasUncaughtExceptionCaptureCallback2,
-  hrtime: hrtime32,
-  initgroups: initgroups2,
-  kill: kill2,
-  listenerCount: listenerCount2,
-  listeners: listeners2,
-  loadEnvFile: loadEnvFile2,
-  mainModule: mainModule2,
-  memoryUsage: memoryUsage2,
-  moduleLoadList: moduleLoadList2,
-  nextTick: nextTick2,
-  off: off2,
-  on: on2,
-  once: once2,
-  openStdin: openStdin2,
-  permission: permission2,
-  pid: pid2,
-  ppid: ppid2,
-  prependListener: prependListener2,
-  prependOnceListener: prependOnceListener2,
-  rawListeners: rawListeners2,
-  reallyExit: reallyExit2,
-  ref: ref2,
-  release: release2,
-  removeAllListeners: removeAllListeners2,
-  removeListener: removeListener2,
-  report: report2,
-  resourceUsage: resourceUsage2,
-  send: send2,
-  setegid: setegid2,
-  seteuid: seteuid2,
-  setgid: setgid2,
-  setgroups: setgroups2,
-  setMaxListeners: setMaxListeners2,
-  setSourceMapsEnabled: setSourceMapsEnabled2,
-  setuid: setuid2,
-  setUncaughtExceptionCaptureCallback: setUncaughtExceptionCaptureCallback2,
-  sourceMapsEnabled: sourceMapsEnabled2,
-  stderr: stderr2,
-  stdin: stdin2,
-  stdout: stdout2,
-  throwDeprecation: throwDeprecation2,
-  title: title2,
-  traceDeprecation: traceDeprecation2,
-  umask: umask2,
-  unref: unref2,
-  uptime: uptime2,
-  version: version2,
-  versions: versions2
-} = unenvProcess2;
-var _process2 = {
-  abort: abort2,
-  addListener: addListener2,
-  allowedNodeEnvironmentFlags: allowedNodeEnvironmentFlags2,
-  hasUncaughtExceptionCaptureCallback: hasUncaughtExceptionCaptureCallback2,
-  setUncaughtExceptionCaptureCallback: setUncaughtExceptionCaptureCallback2,
-  loadEnvFile: loadEnvFile2,
-  sourceMapsEnabled: sourceMapsEnabled2,
-  arch: arch2,
-  argv: argv2,
-  argv0: argv02,
-  chdir: chdir2,
-  config: config2,
-  connected: connected2,
-  constrainedMemory: constrainedMemory2,
-  availableMemory: availableMemory2,
-  cpuUsage: cpuUsage2,
-  cwd: cwd2,
-  debugPort: debugPort2,
-  dlopen: dlopen2,
-  disconnect: disconnect2,
-  emit: emit2,
-  emitWarning: emitWarning2,
-  env: env2,
-  eventNames: eventNames2,
-  execArgv: execArgv2,
-  execPath: execPath2,
-  exit: exit2,
-  finalization: finalization2,
-  features: features2,
-  getBuiltinModule: getBuiltinModule2,
-  getActiveResourcesInfo: getActiveResourcesInfo2,
-  getMaxListeners: getMaxListeners2,
-  hrtime: hrtime32,
-  kill: kill2,
-  listeners: listeners2,
-  listenerCount: listenerCount2,
-  memoryUsage: memoryUsage2,
-  nextTick: nextTick2,
-  on: on2,
-  off: off2,
-  once: once2,
-  pid: pid2,
-  platform: platform2,
-  ppid: ppid2,
-  prependListener: prependListener2,
-  prependOnceListener: prependOnceListener2,
-  rawListeners: rawListeners2,
-  release: release2,
-  removeAllListeners: removeAllListeners2,
-  removeListener: removeListener2,
-  report: report2,
-  resourceUsage: resourceUsage2,
-  setMaxListeners: setMaxListeners2,
-  setSourceMapsEnabled: setSourceMapsEnabled2,
-  stderr: stderr2,
-  stdin: stdin2,
-  stdout: stdout2,
-  title: title2,
-  throwDeprecation: throwDeprecation2,
-  traceDeprecation: traceDeprecation2,
-  umask: umask2,
-  uptime: uptime2,
-  version: version2,
-  versions: versions2,
-  // @ts-expect-error old API
-  domain: domain2,
-  initgroups: initgroups2,
-  moduleLoadList: moduleLoadList2,
-  reallyExit: reallyExit2,
-  openStdin: openStdin2,
-  assert: assert22,
-  binding: binding2,
-  send: send2,
-  exitCode: exitCode2,
-  channel: channel2,
-  getegid: getegid2,
-  geteuid: geteuid2,
-  getgid: getgid2,
-  getgroups: getgroups2,
-  getuid: getuid2,
-  setegid: setegid2,
-  seteuid: seteuid2,
-  setgid: setgid2,
-  setgroups: setgroups2,
-  setuid: setuid2,
-  permission: permission2,
-  mainModule: mainModule2,
-  _events: _events2,
-  _eventsCount: _eventsCount2,
-  _exiting: _exiting2,
-  _maxListeners: _maxListeners2,
-  _debugEnd: _debugEnd2,
-  _debugProcess: _debugProcess2,
-  _fatalException: _fatalException2,
-  _getActiveHandles: _getActiveHandles2,
-  _getActiveRequests: _getActiveRequests2,
-  _kill: _kill2,
-  _preload_modules: _preload_modules2,
-  _rawDebug: _rawDebug2,
-  _startProfilerIdleNotifier: _startProfilerIdleNotifier2,
-  _stopProfilerIdleNotifier: _stopProfilerIdleNotifier2,
-  _tickCallback: _tickCallback2,
-  _disconnect: _disconnect2,
-  _handleQueue: _handleQueue2,
-  _pendingMessage: _pendingMessage2,
-  _channel: _channel2,
-  _send: _send2,
-  _linkedBinding: _linkedBinding2
-};
-var process_default2 = _process2;
-globalThis.process = process_default2;
+// ../node_modules/hono/dist/http-exception.js
 var HTTPException = class extends Error {
   static {
     __name(this, "HTTPException");
-  }
-  static {
-    __name2(this, "HTTPException");
   }
   res;
   status;
@@ -1898,13 +962,19 @@ var HTTPException = class extends Error {
     return new Response(this.message, { status: this.status });
   }
 };
+
+// ../node_modules/hono/dist/request/constants.js
 var GET_MATCH_RESULT = /* @__PURE__ */ Symbol();
-var bufferToFormData = /* @__PURE__ */ __name2((arrayBuffer, contentType) => {
+
+// ../node_modules/hono/dist/utils/buffer.js
+var bufferToFormData = /* @__PURE__ */ __name((arrayBuffer, contentType) => {
   return new Response(arrayBuffer, { headers: { "Content-Type": contentType.replace(/^[^;]+/, (mediaType) => mediaType.toLowerCase()) } }).formData();
 }, "bufferToFormData");
+
+// ../node_modules/hono/dist/utils/body.js
 var MAX_NESTED_OBJECTS = 1e4;
-var isRawRequest = /* @__PURE__ */ __name2((request) => "headers" in request, "isRawRequest");
-var parseBody = /* @__PURE__ */ __name2(async (request, options = /* @__PURE__ */ Object.create(null)) => {
+var isRawRequest = /* @__PURE__ */ __name((request) => "headers" in request, "isRawRequest");
+var parseBody = /* @__PURE__ */ __name(async (request, options = /* @__PURE__ */ Object.create(null)) => {
   const { all = false, dot = false } = options;
   const mediaType = (isRawRequest(request) ? request.headers : request.raw.headers).get("Content-Type")?.split(";")[0].trim().toLowerCase();
   if (mediaType === "multipart/form-data" || mediaType === "application/x-www-form-urlencoded") return parseFormData(request, {
@@ -1924,7 +994,6 @@ async function parseFormData(request, options) {
   return {};
 }
 __name(parseFormData, "parseFormData");
-__name2(parseFormData, "parseFormData");
 function convertFormDataToBodyData(formData, options) {
   const form = /* @__PURE__ */ Object.create(null);
   const nestingState = { count: 0 };
@@ -1941,15 +1010,14 @@ function convertFormDataToBodyData(formData, options) {
   return form;
 }
 __name(convertFormDataToBodyData, "convertFormDataToBodyData");
-__name2(convertFormDataToBodyData, "convertFormDataToBodyData");
-var handleParsingAllValues = /* @__PURE__ */ __name2((form, key, value) => {
+var handleParsingAllValues = /* @__PURE__ */ __name((form, key, value) => {
   if (form[key] !== void 0) {
     if (Array.isArray(form[key])) form[key].push(value);
     else form[key] = [form[key], value];
   } else if (!key.endsWith("[]")) form[key] = value;
   else form[key] = [value];
 }, "handleParsingAllValues");
-var handleParsingNestedValues = /* @__PURE__ */ __name2((form, key, value, state) => {
+var handleParsingNestedValues = /* @__PURE__ */ __name((form, key, value, state) => {
   if (/(?:^|\.)__proto__\./.test(key)) return;
   let nestedForm = form;
   const keys = key.split(".", 34);
@@ -1965,20 +1033,22 @@ var handleParsingNestedValues = /* @__PURE__ */ __name2((form, key, value, state
     }
   });
 }, "handleParsingNestedValues");
-var throwNestingLimitExceeded = /* @__PURE__ */ __name2(() => {
+var throwNestingLimitExceeded = /* @__PURE__ */ __name(() => {
   throw new Error("Nesting limit exceeded");
 }, "throwNestingLimitExceeded");
-var splitPath = /* @__PURE__ */ __name2((path) => {
+
+// ../node_modules/hono/dist/utils/url.js
+var splitPath = /* @__PURE__ */ __name((path) => {
   const paths = path.split("/");
   if (paths[0] === "") paths.shift();
   return paths;
 }, "splitPath");
-var splitRoutingPath = /* @__PURE__ */ __name2((routePath) => {
+var splitRoutingPath = /* @__PURE__ */ __name((routePath) => {
   const { groups, path } = extractGroupsFromPath(routePath);
   const paths = splitPath(path);
   return replaceGroupMarks(paths, groups);
 }, "splitRoutingPath");
-var extractGroupsFromPath = /* @__PURE__ */ __name2((path) => {
+var extractGroupsFromPath = /* @__PURE__ */ __name((path) => {
   const groups = [];
   path = path.replace(/\{[^}]+\}/g, (match2, index2) => {
     const mark = `@${index2}`;
@@ -1990,7 +1060,7 @@ var extractGroupsFromPath = /* @__PURE__ */ __name2((path) => {
     path
   };
 }, "extractGroupsFromPath");
-var replaceGroupMarks = /* @__PURE__ */ __name2((paths, groups) => {
+var replaceGroupMarks = /* @__PURE__ */ __name((paths, groups) => {
   for (let i = groups.length - 1; i >= 0; i--) {
     const [mark] = groups[i];
     for (let j = paths.length - 1; j >= 0; j--) if (paths[j].includes(mark)) {
@@ -2001,7 +1071,7 @@ var replaceGroupMarks = /* @__PURE__ */ __name2((paths, groups) => {
   return paths;
 }, "replaceGroupMarks");
 var patternCache = {};
-var getPattern = /* @__PURE__ */ __name2((label, next) => {
+var getPattern = /* @__PURE__ */ __name((label, next) => {
   if (label === "*") return "*";
   const match2 = label.match(/^\:([^\{\}]+)(?:\{(.+)\})?$/);
   if (match2) {
@@ -2026,7 +1096,7 @@ var getPattern = /* @__PURE__ */ __name2((label, next) => {
   }
   return null;
 }, "getPattern");
-var tryDecode = /* @__PURE__ */ __name2((str, decoder) => {
+var tryDecode = /* @__PURE__ */ __name((str, decoder) => {
   try {
     return decoder(str);
   } catch {
@@ -2039,8 +1109,8 @@ var tryDecode = /* @__PURE__ */ __name2((str, decoder) => {
     });
   }
 }, "tryDecode");
-var tryDecodeURI = /* @__PURE__ */ __name2((str) => tryDecode(str, decodeURI), "tryDecodeURI");
-var getPath = /* @__PURE__ */ __name2((request) => {
+var tryDecodeURI = /* @__PURE__ */ __name((str) => tryDecode(str, decodeURI), "tryDecodeURI");
+var getPath = /* @__PURE__ */ __name((request) => {
   const url = request.url;
   const start = url.indexOf("/", url.indexOf(":") + 4);
   let i = start;
@@ -2056,11 +1126,11 @@ var getPath = /* @__PURE__ */ __name2((request) => {
   }
   return url.slice(start, i);
 }, "getPath");
-var getPathNoStrict = /* @__PURE__ */ __name2((request) => {
+var getPathNoStrict = /* @__PURE__ */ __name((request) => {
   const result = getPath(request);
   return result.length > 1 && result.at(-1) === "/" ? result.slice(0, -1) : result;
 }, "getPathNoStrict");
-var stripPathPrefix = /* @__PURE__ */ __name2((rawPath, decodedPath, prefixLength) => {
+var stripPathPrefix = /* @__PURE__ */ __name((rawPath, decodedPath, prefixLength) => {
   if (rawPath.at(-1) === "/" && decodedPath.at(-1) !== "/") rawPath = rawPath.slice(0, -1);
   let index2 = 0;
   for (let i = decodedPath.indexOf("/"); i !== -1 && i < prefixLength; i = decodedPath.indexOf("/", i + 1)) {
@@ -2069,11 +1139,11 @@ var stripPathPrefix = /* @__PURE__ */ __name2((rawPath, decodedPath, prefixLengt
   }
   return rawPath.slice(index2) || "/";
 }, "stripPathPrefix");
-var mergePath = /* @__PURE__ */ __name2((base, sub, ...rest) => {
+var mergePath = /* @__PURE__ */ __name((base, sub, ...rest) => {
   if (rest.length) sub = mergePath(sub, ...rest);
   return `${base?.[0] === "/" ? "" : "/"}${base}${sub === "/" ? "" : `${base?.at(-1) === "/" ? "" : "/"}${sub?.[0] === "/" ? sub.slice(1) : sub}`}`;
 }, "mergePath");
-var checkOptionalParameter = /* @__PURE__ */ __name2((path) => {
+var checkOptionalParameter = /* @__PURE__ */ __name((path) => {
   if (path.charCodeAt(path.length - 1) !== 63 || !path.includes(":")) return null;
   const segments = path.split("/");
   const results = [];
@@ -2092,12 +1162,12 @@ var checkOptionalParameter = /* @__PURE__ */ __name2((path) => {
   });
   return results.filter((v, i, a) => a.indexOf(v) === i);
 }, "checkOptionalParameter");
-var tryDecodeURIComponent = /* @__PURE__ */ __name2((str) => str.indexOf("%") !== -1 ? tryDecode(str, decodeURIComponent_) : str, "tryDecodeURIComponent");
-var _decodeURI = /* @__PURE__ */ __name2((value) => {
+var tryDecodeURIComponent = /* @__PURE__ */ __name((str) => str.indexOf("%") !== -1 ? tryDecode(str, decodeURIComponent_) : str, "tryDecodeURIComponent");
+var _decodeURI = /* @__PURE__ */ __name((value) => {
   if (value.indexOf("+") !== -1) value = value.replace(/\+/g, " ");
   return tryDecodeURIComponent(value);
 }, "_decodeURI");
-var _getQueryParam = /* @__PURE__ */ __name2((url, key, multiple) => {
+var _getQueryParam = /* @__PURE__ */ __name((url, key, multiple) => {
   const hashIndex = url.indexOf("#", 8);
   if (hashIndex !== -1) url = url.slice(0, hashIndex);
   let encoded;
@@ -2147,16 +1217,15 @@ var _getQueryParam = /* @__PURE__ */ __name2((url, key, multiple) => {
   return key ? results[key] : results;
 }, "_getQueryParam");
 var getQueryParam = _getQueryParam;
-var getQueryParams = /* @__PURE__ */ __name2((url, key) => {
+var getQueryParams = /* @__PURE__ */ __name((url, key) => {
   return _getQueryParam(url, key, true);
 }, "getQueryParams");
 var decodeURIComponent_ = decodeURIComponent;
+
+// ../node_modules/hono/dist/request.js
 var HonoRequest = class {
   static {
     __name(this, "HonoRequest");
-  }
-  static {
-    __name2(this, "HonoRequest");
   }
   /**
   * `.raw` can get the raw Request object.
@@ -2232,7 +1301,7 @@ var HonoRequest = class {
   async parseBody(options) {
     return parseBody(this, options);
   }
-  #cachedBody = /* @__PURE__ */ __name2((key) => {
+  #cachedBody = /* @__PURE__ */ __name((key) => {
     const { bodyCache, raw: raw2 } = this;
     const cachedBody = bodyCache[key];
     if (cachedBody) return cachedBody;
@@ -2425,18 +1494,20 @@ var HonoRequest = class {
     return this.#matchResult[0].map(([[, route]]) => route)[this.routeIndex].path;
   }
 };
+
+// ../node_modules/hono/dist/utils/html.js
 var HtmlEscapedCallbackPhase = {
   Stringify: 1,
   BeforeStream: 2,
   Stream: 3
 };
-var raw = /* @__PURE__ */ __name2((value, callbacks) => {
+var raw = /* @__PURE__ */ __name((value, callbacks) => {
   const escapedString = new String(value);
   escapedString.isEscaped = true;
   escapedString.callbacks = callbacks;
   return escapedString;
 }, "raw");
-var resolveCallback = /* @__PURE__ */ __name2(async (str, phase, preserveCallbacks, context22, buffer) => {
+var resolveCallback = /* @__PURE__ */ __name(async (str, phase, preserveCallbacks, context2, buffer) => {
   if (typeof str === "object" && !(str instanceof String)) {
     if (!(str instanceof Promise)) str = str.toString();
     if (str instanceof Promise) str = await str;
@@ -2448,25 +1519,24 @@ var resolveCallback = /* @__PURE__ */ __name2(async (str, phase, preserveCallbac
   const resStr = Promise.all(callbacks.map((c) => c({
     phase,
     buffer,
-    context: context22
-  }))).then((res) => Promise.all(res.filter(Boolean).map((str2) => resolveCallback(str2, phase, false, context22, buffer))).then(() => buffer[0]));
+    context: context2
+  }))).then((res) => Promise.all(res.filter(Boolean).map((str2) => resolveCallback(str2, phase, false, context2, buffer))).then(() => buffer[0]));
   if (preserveCallbacks) return raw(await resStr, callbacks);
   else return resStr;
 }, "resolveCallback");
+
+// ../node_modules/hono/dist/context.js
 var TEXT_PLAIN = "text/plain; charset=UTF-8";
-var setDefaultContentType = /* @__PURE__ */ __name2((contentType, headers) => {
+var setDefaultContentType = /* @__PURE__ */ __name((contentType, headers) => {
   return {
     "Content-Type": contentType,
     ...headers
   };
 }, "setDefaultContentType");
-var createResponseInstance = /* @__PURE__ */ __name2((body, init) => new Response(body, init), "createResponseInstance");
+var createResponseInstance = /* @__PURE__ */ __name((body, init) => new Response(body, init), "createResponseInstance");
 var Context = class {
   static {
     __name(this, "Context");
-  }
-  static {
-    __name2(this, "Context");
   }
   #rawRequest;
   #req;
@@ -2593,7 +1663,7 @@ var Context = class {
   * })
   * ```
   */
-  render = /* @__PURE__ */ __name2((...args) => {
+  render = /* @__PURE__ */ __name((...args) => {
     this.#renderer ??= (content) => this.html(content);
     return this.#renderer(...args);
   }, "render");
@@ -2603,13 +1673,13 @@ var Context = class {
   * @param layout - The layout to set.
   * @returns The layout function.
   */
-  setLayout = /* @__PURE__ */ __name2((layout) => this.#layout = layout, "setLayout");
+  setLayout = /* @__PURE__ */ __name((layout) => this.#layout = layout, "setLayout");
   /**
   * Gets the current layout for the response.
   *
   * @returns The current layout function.
   */
-  getLayout = /* @__PURE__ */ __name2(() => this.#layout, "getLayout");
+  getLayout = /* @__PURE__ */ __name(() => this.#layout, "getLayout");
   /**
   * `.setRenderer()` can set the layout in the custom middleware.
   *
@@ -2631,7 +1701,7 @@ var Context = class {
   * })
   * ```
   */
-  setRenderer = /* @__PURE__ */ __name2((renderer) => {
+  setRenderer = /* @__PURE__ */ __name((renderer) => {
     this.#renderer = renderer;
   }, "setRenderer");
   /**
@@ -2654,14 +1724,14 @@ var Context = class {
   * })
   * ```
   */
-  header = /* @__PURE__ */ __name2((name, value, options) => {
+  header = /* @__PURE__ */ __name((name, value, options) => {
     if (this.finalized && !this.#res.bodyUsed) this.#res = createResponseInstance(this.#res.body, this.#res);
     const headers = this.#res ? this.#res.headers : this.#preparedHeaders ??= new Headers();
     if (value === void 0) headers.delete(name);
     else if (options?.append) headers.append(name, value);
     else headers.set(name, value);
   }, "header");
-  status = /* @__PURE__ */ __name2((status) => {
+  status = /* @__PURE__ */ __name((status) => {
     this.#status = status;
   }, "status");
   /**
@@ -2677,7 +1747,7 @@ var Context = class {
   * })
   * ```
   */
-  set = /* @__PURE__ */ __name2((key, value) => {
+  set = /* @__PURE__ */ __name((key, value) => {
     this.#var ??= /* @__PURE__ */ new Map();
     this.#var.set(key, value);
   }, "set");
@@ -2694,7 +1764,7 @@ var Context = class {
   * })
   * ```
   */
-  get = /* @__PURE__ */ __name2((key) => {
+  get = /* @__PURE__ */ __name((key) => {
     return this.#var ? this.#var.get(key) : void 0;
   }, "get");
   /**
@@ -2720,8 +1790,8 @@ var Context = class {
     }
     if (headers) {
       if (!responseHeaders) {
-        let count32 = 0;
-        for (const k in headers) if (++count32 > 1 || typeof headers[k] !== "string") {
+        let count3 = 0;
+        for (const k in headers) if (++count3 > 1 || typeof headers[k] !== "string") {
           responseHeaders = new Headers();
           break;
         }
@@ -2741,7 +1811,7 @@ var Context = class {
       headers: responseHeaders ?? headers
     });
   }
-  newResponse = /* @__PURE__ */ __name2((...args) => this.#newResponse(...args), "newResponse");
+  newResponse = /* @__PURE__ */ __name((...args) => this.#newResponse(...args), "newResponse");
   /**
   * `.body()` can return the HTTP response.
   * You can set headers with `.header()` and set HTTP status code with `.status`.
@@ -2763,7 +1833,7 @@ var Context = class {
   * })
   * ```
   */
-  body = /* @__PURE__ */ __name2((data, arg, headers) => this.#newResponse(data, arg, headers), "body");
+  body = /* @__PURE__ */ __name((data, arg, headers) => this.#newResponse(data, arg, headers), "body");
   /**
   * `.text()` can render text as `Content-Type:text/plain`.
   *
@@ -2776,7 +1846,7 @@ var Context = class {
   * })
   * ```
   */
-  text = /* @__PURE__ */ __name2((text2, arg, headers) => {
+  text = /* @__PURE__ */ __name((text2, arg, headers) => {
     return !this.#preparedHeaders && !this.#status && !arg && !headers && !this.finalized ? new Response(text2) : this.#newResponse(text2, arg, setDefaultContentType(TEXT_PLAIN, headers));
   }, "text");
   /**
@@ -2791,11 +1861,11 @@ var Context = class {
   * })
   * ```
   */
-  json = /* @__PURE__ */ __name2((object, arg, headers) => {
+  json = /* @__PURE__ */ __name((object, arg, headers) => {
     return this.#newResponse(JSON.stringify(object), arg, setDefaultContentType("application/json", headers));
   }, "json");
-  html = /* @__PURE__ */ __name2((html, arg, headers) => {
-    const res = /* @__PURE__ */ __name2((html2) => this.#newResponse(html2, arg, setDefaultContentType("text/html; charset=UTF-8", headers)), "res");
+  html = /* @__PURE__ */ __name((html, arg, headers) => {
+    const res = /* @__PURE__ */ __name((html2) => this.#newResponse(html2, arg, setDefaultContentType("text/html; charset=UTF-8", headers)), "res");
     return typeof html === "object" ? resolveCallback(html, HtmlEscapedCallbackPhase.Stringify, false, {}).then(res) : res(html);
   }, "html");
   /**
@@ -2813,7 +1883,7 @@ var Context = class {
   * })
   * ```
   */
-  redirect = /* @__PURE__ */ __name2((location, status) => {
+  redirect = /* @__PURE__ */ __name((location, status) => {
     const locationString = String(location);
     this.header("Location", !/[^\x00-\xFF]/.test(locationString) ? locationString : encodeURI(locationString));
     return this.newResponse(null, status ?? 302);
@@ -2830,13 +1900,15 @@ var Context = class {
   * })
   * ```
   */
-  notFound = /* @__PURE__ */ __name2(() => {
+  notFound = /* @__PURE__ */ __name(() => {
     this.#notFoundHandler ??= () => createResponseInstance();
     return this.#notFoundHandler(this);
   }, "notFound");
 };
-var compose = /* @__PURE__ */ __name2((middleware, onError, onNotFound) => {
-  return (context22, next) => {
+
+// ../node_modules/hono/dist/compose.js
+var compose = /* @__PURE__ */ __name((middleware, onError, onNotFound) => {
+  return (context2, next) => {
     let index2 = -1;
     return dispatch(0);
     async function dispatch(i) {
@@ -2847,25 +1919,26 @@ var compose = /* @__PURE__ */ __name2((middleware, onError, onNotFound) => {
       let handler;
       if (middleware[i]) {
         handler = middleware[i][0][0];
-        context22.req.routeIndex = i;
+        context2.req.routeIndex = i;
       } else handler = i === middleware.length && next || void 0;
       if (handler) try {
-        res = await handler(context22, () => dispatch(i + 1));
+        res = await handler(context2, () => dispatch(i + 1));
       } catch (err) {
         if (err instanceof Error && onError) {
-          context22.error = err;
-          res = await onError(err, context22);
+          context2.error = err;
+          res = await onError(err, context2);
           isError = true;
         } else throw err;
       }
-      else if (context22.finalized === false && onNotFound) res = await onNotFound(context22);
-      if (res && (context22.finalized === false || isError)) context22.res = res;
-      return context22;
+      else if (context2.finalized === false && onNotFound) res = await onNotFound(context2);
+      if (res && (context2.finalized === false || isError)) context2.res = res;
+      return context2;
     }
     __name(dispatch, "dispatch");
-    __name2(dispatch, "dispatch");
   };
 }, "compose");
+
+// ../node_modules/hono/dist/router.js
 var METHODS = [
   "get",
   "post",
@@ -2880,12 +1953,13 @@ var UnsupportedPathError = class extends Error {
   static {
     __name(this, "UnsupportedPathError");
   }
-  static {
-    __name2(this, "UnsupportedPathError");
-  }
 };
+
+// ../node_modules/hono/dist/utils/constants.js
 var COMPOSED_HANDLER = "__COMPOSED_HANDLER";
-var getPathPrefixLength = /* @__PURE__ */ __name2((c, pathPrefix, routePath) => {
+
+// ../node_modules/hono/dist/utils/mount.js
+var getPathPrefixLength = /* @__PURE__ */ __name((c, pathPrefix, routePath) => {
   if (!/[:*]/.test(pathPrefix)) return pathPrefix.length;
   const path = c.req.path;
   const matchResult = c.req[GET_MATCH_RESULT];
@@ -2908,16 +1982,18 @@ var getPathPrefixLength = /* @__PURE__ */ __name2((c, pathPrefix, routePath) => 
   }
   return length;
 }, "getPathPrefixLength");
-var createMountedRequest = /* @__PURE__ */ __name2((c, pathPrefix, routePath) => {
+var createMountedRequest = /* @__PURE__ */ __name((c, pathPrefix, routePath) => {
   if (/[^/]\*$/.test(routePath)) throw new Error(`mount(): Wildcard must follow "/" in "${routePath}".`);
   const url = new URL(c.req.raw.url);
   url.pathname = stripPathPrefix(url.pathname, c.req.path, getPathPrefixLength(c, pathPrefix, routePath));
   return new Request(url, c.req.raw);
 }, "createMountedRequest");
-var notFoundHandler = /* @__PURE__ */ __name2((c) => {
+
+// ../node_modules/hono/dist/hono-base.js
+var notFoundHandler = /* @__PURE__ */ __name((c) => {
   return c.text("404 Not Found", 404);
 }, "notFoundHandler");
-var errorHandler = /* @__PURE__ */ __name2((err, c) => {
+var errorHandler = /* @__PURE__ */ __name((err, c) => {
   if ("getResponse" in err) {
     const res = err.getResponse();
     return c.newResponse(res.body, res);
@@ -2927,10 +2003,7 @@ var errorHandler = /* @__PURE__ */ __name2((err, c) => {
 }, "errorHandler");
 var Hono = class Hono2 {
   static {
-    __name(this, "Hono2");
-  }
-  static {
-    __name2(this, "Hono");
+    __name(this, "Hono");
   }
   get;
   post;
@@ -3020,7 +2093,7 @@ var Hono = class Hono2 {
       let handler;
       if (app2.errorHandler === errorHandler) handler = r.handler;
       else {
-        handler = /* @__PURE__ */ __name2(async (c, next) => (await compose([], app2.errorHandler)(c, () => r.handler(c, next))).res, "handler");
+        handler = /* @__PURE__ */ __name(async (c, next) => (await compose([], app2.errorHandler)(c, () => r.handler(c, next))).res, "handler");
         handler[COMPOSED_HANDLER] = r.handler;
       }
       subApp.#addRoute(r.method, r.path, handler, r.basePath);
@@ -3061,7 +2134,7 @@ var Hono = class Hono2 {
   * })
   * ```
   */
-  onError = /* @__PURE__ */ __name2((handler) => {
+  onError = /* @__PURE__ */ __name((handler) => {
     this.errorHandler = handler;
     return this;
   }, "onError");
@@ -3080,7 +2153,7 @@ var Hono = class Hono2 {
   * })
   * ```
   */
-  notFound = /* @__PURE__ */ __name2((handler) => {
+  notFound = /* @__PURE__ */ __name((handler) => {
     this.#notFoundHandler = handler;
     return this;
   }, "notFound");
@@ -3125,7 +2198,7 @@ var Hono = class Hono2 {
       if (typeof options === "function") optionHandler = options;
       else {
         optionHandler = options.optionHandler;
-        if (options.replaceRequest === false) replaceRequest = /* @__PURE__ */ __name2((request) => request, "replaceRequest");
+        if (options.replaceRequest === false) replaceRequest = /* @__PURE__ */ __name((request) => request, "replaceRequest");
         else replaceRequest = options.replaceRequest;
       }
     }
@@ -3141,8 +2214,8 @@ var Hono = class Hono2 {
       return [c.env, executionContext];
     };
     const mergedPath = mergePath(this._basePath, path);
-    const defaultReplaceRequest = /* @__PURE__ */ __name2((c) => createMountedRequest(c, mergedPath.replace(/\/$/, ""), mergePath(mergedPath, "*")), "defaultReplaceRequest");
-    const handler = /* @__PURE__ */ __name2(async (c, next) => {
+    const defaultReplaceRequest = /* @__PURE__ */ __name((c) => createMountedRequest(c, mergedPath.replace(/\/$/, ""), mergePath(mergedPath, "*")), "defaultReplaceRequest");
+    const handler = /* @__PURE__ */ __name(async (c, next) => {
       const res = await applicationHandler(replaceRequest ? replaceRequest(c.req.raw) : defaultReplaceRequest(c), ...getOptions(c));
       if (res) return res;
       await next();
@@ -3165,14 +2238,14 @@ var Hono = class Hono2 {
     if (err instanceof Error) return this.errorHandler(err, c);
     throw err;
   }
-  #dispatch(request, executionCtx, env22, method) {
-    if (method === "HEAD") return (async () => new Response(null, await this.#dispatch(request, executionCtx, env22, "GET")))();
-    const path = this.getPath(request, { env: env22 });
+  #dispatch(request, executionCtx, env2, method) {
+    if (method === "HEAD") return (async () => new Response(null, await this.#dispatch(request, executionCtx, env2, "GET")))();
+    const path = this.getPath(request, { env: env2 });
     const matchResult = this.router.match(method, path);
     const c = new Context(request, {
       path,
       matchResult,
-      env: env22,
+      env: env2,
       executionCtx,
       notFoundHandler: this.#notFoundHandler
     });
@@ -3190,9 +2263,9 @@ var Hono = class Hono2 {
     const composed = compose(matchResult[0], this.errorHandler, this.#notFoundHandler);
     return (async () => {
       try {
-        const context22 = await composed(c);
-        if (!context22.finalized) throw new Error("Context is not finalized. Did you forget to return a Response object or `await next()`?");
-        return context22.res;
+        const context2 = await composed(c);
+        if (!context2.finalized) throw new Error("Context is not finalized. Did you forget to return a Response object or `await next()`?");
+        return context2.res;
       } catch (err) {
         return this.#handleError(err, c);
       }
@@ -3209,7 +2282,7 @@ var Hono = class Hono2 {
   * @returns {Response | Promise<Response>} response of request
   *
   */
-  fetch = /* @__PURE__ */ __name2((request, ...rest) => {
+  fetch = /* @__PURE__ */ __name((request, ...rest) => {
     return this.#dispatch(request, rest[1], rest[0], request.method);
   }, "fetch");
   /**
@@ -3224,7 +2297,7 @@ var Hono = class Hono2 {
   * ```
   * @see https://hono.dev/docs/api/hono#request
   */
-  request = /* @__PURE__ */ __name2((input, requestInit, Env, executionCtx) => {
+  request = /* @__PURE__ */ __name((input, requestInit, Env, executionCtx) => {
     if (input instanceof Request) return this.fetch(requestInit ? new Request(input, requestInit) : input, Env, executionCtx);
     input = input.toString();
     return this.fetch(new Request(/^https?:\/\//.test(input) ? input : `http://localhost${mergePath("/", input)}`, requestInit), Env, executionCtx);
@@ -3246,17 +2319,21 @@ var Hono = class Hono2 {
   * @see https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API
   * @see https://developers.cloudflare.com/workers/reference/migrate-to-module-workers/
   */
-  fire = /* @__PURE__ */ __name2(() => {
+  fire = /* @__PURE__ */ __name(() => {
     addEventListener("fetch", (event) => {
       event.respondWith(this.#dispatch(event.request, event, void 0, event.request.method));
     });
   }, "fire");
 };
-var createNullObject = /* @__PURE__ */ __name2(() => /* @__PURE__ */ Object.create(null), "createNullObject");
+
+// ../node_modules/hono/dist/router/utils.js
+var createNullObject = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "createNullObject");
+
+// ../node_modules/hono/dist/router/reg-exp-router/matcher.js
 var emptyParam = [];
 function match(method, path) {
   const matchers = this.buildAllMatchers();
-  const match2 = /* @__PURE__ */ __name2(((method2, path2) => {
+  const match2 = /* @__PURE__ */ __name(((method2, path2) => {
     const matcher = matchers[method2] || matchers["ALL"];
     const staticMatch = matcher[2][path2];
     if (staticMatch) return staticMatch;
@@ -3269,7 +2346,8 @@ function match(method, path) {
   return match2(method, path);
 }
 __name(match, "match");
-__name2(match, "match");
+
+// ../node_modules/hono/dist/router/reg-exp-router/node.js
 var LABEL_REG_EXP_STR = "[^/]+";
 var ONLY_WILDCARD_REG_EXP_STR = "[^]*";
 var TAIL_WILDCARD_REG_EXP_STR = "(?:|/[^]*)";
@@ -3285,18 +2363,14 @@ function compareKey(a, b) {
   return a.length === b.length ? a < b ? -1 : 1 : b.length - a.length;
 }
 __name(compareKey, "compareKey");
-__name2(compareKey, "compareKey");
 var Node = class Node2 {
   static {
-    __name(this, "Node2");
-  }
-  static {
-    __name2(this, "Node");
+    __name(this, "Node");
   }
   #index;
   #varIndex;
   #children = createNullObject();
-  insert(tokens, index2, paramMap, context22, keys) {
+  insert(tokens, index2, paramMap, context2, keys) {
     let node = this;
     for (let i = 0, len = tokens.length; i < len; i++) {
       const token = tokens[i];
@@ -3332,7 +2406,7 @@ var Node = class Node2 {
           nextNode = node.#children[regexpStr] = new Node2();
         }
         if (name !== "") {
-          nextNode.#varIndex ??= context22.varIndex++;
+          nextNode.#varIndex ??= context2.varIndex++;
           paramMap.push([name, nextNode.#varIndex]);
         }
       } else {
@@ -3360,12 +2434,11 @@ var Node = class Node2 {
     return "(?:" + strList.join("|") + ")";
   }
 };
+
+// ../node_modules/hono/dist/router/reg-exp-router/trie.js
 var Trie = class {
   static {
     __name(this, "Trie");
-  }
-  static {
-    __name2(this, "Trie");
   }
   #context = { varIndex: 0 };
   #root = new Node();
@@ -3439,25 +2512,22 @@ var Trie = class {
     ];
   }
 };
+
+// ../node_modules/hono/dist/router/reg-exp-router/router.js
 function endsWithWildcard(keys) {
   const tail = keys[keys.length - 1];
   return tail === "[^]*" || tail === "(?:|/[^]*)";
 }
 __name(endsWithWildcard, "endsWithWildcard");
-__name2(endsWithWildcard, "endsWithWildcard");
 function covers(wildcard, target) {
   const last = wildcard.length - 1;
   for (let i = 0; i < last; i++) if (wildcard[i] !== target[i]) return false;
   return wildcard[last] === "[^]*" || target.length === last || target[last] === "/";
 }
 __name(covers, "covers");
-__name2(covers, "covers");
 var RegExpRouter = class {
   static {
     __name(this, "RegExpRouter");
-  }
-  static {
-    __name2(this, "RegExpRouter");
   }
   name = "RegExpRouter";
   #handlers;
@@ -3529,12 +2599,11 @@ var RegExpRouter = class {
     ];
   }
 };
+
+// ../node_modules/hono/dist/router/smart-router/router.js
 var SmartRouter = class {
   static {
     __name(this, "SmartRouter");
-  }
-  static {
-    __name2(this, "SmartRouter");
   }
   name = "SmartRouter";
   #routers = [];
@@ -3580,14 +2649,13 @@ var SmartRouter = class {
     return this.#routers[0];
   }
 };
+
+// ../node_modules/hono/dist/router/trie-router/node.js
 var emptyParams = createNullObject();
 var order = 0;
 var Node3 = class Node4 {
   static {
-    __name(this, "Node4");
-  }
-  static {
-    __name2(this, "Node");
+    __name(this, "Node");
   }
   #methods = [];
   #children = createNullObject();
@@ -3714,12 +2782,11 @@ var Node3 = class Node4 {
     return [handlerSets.map(({ handler, params }) => [handler, params])];
   }
 };
+
+// ../node_modules/hono/dist/router/trie-router/router.js
 var TrieRouter = class {
   static {
     __name(this, "TrieRouter");
-  }
-  static {
-    __name2(this, "TrieRouter");
   }
   name = "TrieRouter";
   #node = new Node3();
@@ -3730,12 +2797,11 @@ var TrieRouter = class {
     return this.#node.search(method, path);
   }
 };
+
+// ../node_modules/hono/dist/hono.js
 var Hono3 = class extends Hono {
   static {
-    __name(this, "Hono3");
-  }
-  static {
-    __name2(this, "Hono");
+    __name(this, "Hono");
   }
   /**
   * Creates an instance of the Hono class.
@@ -3747,7 +2813,9 @@ var Hono3 = class extends Hono {
     this.router = options.router ?? new SmartRouter({ routers: [new RegExpRouter(), new TrieRouter()] });
   }
 };
-var cors = /* @__PURE__ */ __name2((options) => {
+
+// ../node_modules/hono/dist/middleware/cors/index.js
+var cors = /* @__PURE__ */ __name((options) => {
   const opts = {
     origin: "*",
     allowMethods: [
@@ -3779,12 +2847,11 @@ var cors = /* @__PURE__ */ __name2((options) => {
       return () => methodsStr;
     } else return () => "";
   })(opts.allowMethods);
-  return /* @__PURE__ */ __name2(/* @__PURE__ */ __name(async function cors2(c, next) {
+  return /* @__PURE__ */ __name(async function cors2(c, next) {
     function set(key, value) {
       c.res.headers.set(key, value);
     }
     __name(set, "set");
-    __name2(set, "set");
     const allowOrigin = await findAllowOrigin(c.req.header("origin") || "", c);
     if (allowOrigin) set("Access-Control-Allow-Origin", allowOrigin);
     if (opts.credentials) set("Access-Control-Allow-Credentials", "true");
@@ -3813,14 +2880,15 @@ var cors = /* @__PURE__ */ __name2((options) => {
     }
     await next();
     if (opts.origin !== "*") c.header("Vary", "Origin", { append: true });
-  }, "cors2"), "cors");
+  }, "cors");
 }, "cors");
+
+// ../node_modules/hono/dist/utils/color.js
 function getColorEnabled() {
   const { process, Deno } = globalThis;
   return !(typeof Deno?.noColor === "boolean" ? Deno.noColor : process !== void 0 ? "NO_COLOR" in process?.env : false);
 }
 __name(getColorEnabled, "getColorEnabled");
-__name2(getColorEnabled, "getColorEnabled");
 async function getColorEnabledAsync() {
   const { navigator } = globalThis;
   const cfWorkers = "cloudflare:workers";
@@ -3833,16 +2901,17 @@ async function getColorEnabledAsync() {
   })() : !getColorEnabled());
 }
 __name(getColorEnabledAsync, "getColorEnabledAsync");
-__name2(getColorEnabledAsync, "getColorEnabledAsync");
-var humanize = /* @__PURE__ */ __name2((times) => {
+
+// ../node_modules/hono/dist/middleware/logger/index.js
+var humanize = /* @__PURE__ */ __name((times) => {
   const [delimiter, separator] = [",", "."];
   return times.map((v) => v.replace(/(\d)(?=(\d\d\d)+(?!\d))/g, "$1" + delimiter)).join(separator);
 }, "humanize");
-var time32 = /* @__PURE__ */ __name2((start) => {
+var time3 = /* @__PURE__ */ __name((start) => {
   const delta = Date.now() - start;
   return humanize([delta < 1e3 ? delta + "ms" : Math.round(delta / 1e3) + "s"]);
 }, "time");
-var colorStatus = /* @__PURE__ */ __name2(async (status) => {
+var colorStatus = /* @__PURE__ */ __name(async (status) => {
   if (await getColorEnabledAsync()) switch (status / 100 | 0) {
     case 5:
       return `\x1B[31m${status}\x1B[0m`;
@@ -3855,21 +2924,22 @@ var colorStatus = /* @__PURE__ */ __name2(async (status) => {
   }
   return `${status}`;
 }, "colorStatus");
-async function log32(fn, prefix, method, path, status = 0, elapsed) {
+async function log3(fn, prefix, method, path, status = 0, elapsed) {
   fn(prefix === "<--" ? `${prefix} ${method} ${path}` : `${prefix} ${method} ${path} ${await colorStatus(status)} ${elapsed}`);
 }
-__name(log32, "log3");
-__name2(log32, "log");
-var logger = /* @__PURE__ */ __name2((fn = console.log) => {
-  return /* @__PURE__ */ __name2(/* @__PURE__ */ __name(async function logger2(c, next) {
+__name(log3, "log");
+var logger = /* @__PURE__ */ __name((fn = console.log) => {
+  return /* @__PURE__ */ __name(async function logger2(c, next) {
     const { method, url } = c.req;
     const path = url.slice(url.indexOf("/", 8));
-    await log32(fn, "<--", method, path);
+    await log3(fn, "<--", method, path);
     const start = Date.now();
     await next();
-    await log32(fn, "-->", method, path, c.res.status, time32(start));
-  }, "logger2"), "logger");
+    await log3(fn, "-->", method, path, c.res.status, time3(start));
+  }, "logger");
 }, "logger");
+
+// ../node_modules/hono/dist/middleware/secure-headers/secure-headers.js
 var HEADERS_MAP = {
   crossOriginEmbedderPolicy: ["Cross-Origin-Embedder-Policy", "require-corp"],
   crossOriginResourcePolicy: ["Cross-Origin-Resource-Policy", "same-origin"],
@@ -3900,7 +2970,7 @@ var DEFAULT_OPTIONS = {
   removePoweredBy: true,
   permissionsPolicy: {}
 };
-var secureHeaders = /* @__PURE__ */ __name2((customOptions) => {
+var secureHeaders = /* @__PURE__ */ __name((customOptions) => {
   const options = {
     ...DEFAULT_OPTIONS,
     ...customOptions
@@ -3920,12 +2990,12 @@ var secureHeaders = /* @__PURE__ */ __name2((customOptions) => {
   if (options.permissionsPolicy && Object.keys(options.permissionsPolicy).length > 0) headersToSet.push(["Permissions-Policy", getPermissionsPolicyDirectives(options.permissionsPolicy)]);
   if (options.reportingEndpoints) headersToSet.push(["Reporting-Endpoints", getReportingEndpoints(options.reportingEndpoints)]);
   if (options.reportTo) headersToSet.push(["Report-To", getReportToOptions(options.reportTo)]);
-  return /* @__PURE__ */ __name2(/* @__PURE__ */ __name(async function secureHeaders2(ctx, next) {
+  return /* @__PURE__ */ __name(async function secureHeaders2(ctx, next) {
     const headersToSetForReq = callbacks.length === 0 ? headersToSet : callbacks.reduce((acc, cb) => cb(ctx, acc), headersToSet);
     await next();
     setHeaders(ctx, headersToSetForReq);
     if (options?.removePoweredBy) ctx.res.headers.delete("X-Powered-By");
-  }, "secureHeaders2"), "secureHeaders");
+  }, "secureHeaders");
 }, "secureHeaders");
 function getFilteredHeaders(options) {
   return Object.entries(HEADERS_MAP).filter(([key]) => options[key]).map(([key, defaultValue]) => {
@@ -3934,7 +3004,6 @@ function getFilteredHeaders(options) {
   });
 }
 __name(getFilteredHeaders, "getFilteredHeaders");
-__name2(getFilteredHeaders, "getFilteredHeaders");
 function getCSPDirectives(contentSecurityPolicy, headerName) {
   const callbacks = [];
   const resultValues = [];
@@ -3962,7 +3031,6 @@ function getCSPDirectives(contentSecurityPolicy, headerName) {
   }), resultValues];
 }
 __name(getCSPDirectives, "getCSPDirectives");
-__name2(getCSPDirectives, "getCSPDirectives");
 function getPermissionsPolicyDirectives(policy) {
   return Object.entries(policy).map(([directive, value]) => {
     const kebabDirective = camelToKebab(directive);
@@ -3977,29 +3045,26 @@ function getPermissionsPolicyDirectives(policy) {
   }).filter(Boolean).join(", ");
 }
 __name(getPermissionsPolicyDirectives, "getPermissionsPolicyDirectives");
-__name2(getPermissionsPolicyDirectives, "getPermissionsPolicyDirectives");
 function camelToKebab(str) {
   return str.replace(/([a-z\d])([A-Z])/g, "$1-$2").toLowerCase();
 }
 __name(camelToKebab, "camelToKebab");
-__name2(camelToKebab, "camelToKebab");
 function getReportingEndpoints(reportingEndpoints = []) {
   return reportingEndpoints.map((endpoint) => `${endpoint.name}="${endpoint.url}"`).join(", ");
 }
 __name(getReportingEndpoints, "getReportingEndpoints");
-__name2(getReportingEndpoints, "getReportingEndpoints");
 function getReportToOptions(reportTo = []) {
   return reportTo.map((option) => JSON.stringify(option)).join(", ");
 }
 __name(getReportToOptions, "getReportToOptions");
-__name2(getReportToOptions, "getReportToOptions");
 function setHeaders(ctx, headersToSet) {
   headersToSet.forEach(([header, value]) => {
     ctx.res.headers.set(header, value);
   });
 }
 __name(setHeaders, "setHeaders");
-__name2(setHeaders, "setHeaders");
+
+// ../shared/src/constants.ts
 var MEDIA_LIMITS = {
   image: {
     maxBytes: 10 * 1024 * 1024,
@@ -4066,6 +3131,8 @@ var API_ERROR_CODES = {
   PAYLOAD_TOO_LARGE: "payload_too_large",
   INTERNAL: "internal_error"
 };
+
+// ../shared/src/music.ts
 var MUSIC_TRACKS = [
   {
     id: "hip-hop-02",
@@ -4133,117 +3200,120 @@ function musicTrackById(id2) {
   return MUSIC_TRACKS.find((track) => track.id === id2) ?? null;
 }
 __name(musicTrackById, "musicTrackById");
-__name2(musicTrackById, "musicTrackById");
+
+// ../node_modules/zod/v3/external.js
 var external_exports = {};
 __export(external_exports, {
-  BRAND: /* @__PURE__ */ __name(() => BRAND, "BRAND"),
-  DIRTY: /* @__PURE__ */ __name(() => DIRTY, "DIRTY"),
-  EMPTY_PATH: /* @__PURE__ */ __name(() => EMPTY_PATH, "EMPTY_PATH"),
-  INVALID: /* @__PURE__ */ __name(() => INVALID, "INVALID"),
-  NEVER: /* @__PURE__ */ __name(() => NEVER, "NEVER"),
-  OK: /* @__PURE__ */ __name(() => OK, "OK"),
-  ParseStatus: /* @__PURE__ */ __name(() => ParseStatus, "ParseStatus"),
-  Schema: /* @__PURE__ */ __name(() => ZodType, "Schema"),
-  ZodAny: /* @__PURE__ */ __name(() => ZodAny, "ZodAny"),
-  ZodArray: /* @__PURE__ */ __name(() => ZodArray, "ZodArray"),
-  ZodBigInt: /* @__PURE__ */ __name(() => ZodBigInt, "ZodBigInt"),
-  ZodBoolean: /* @__PURE__ */ __name(() => ZodBoolean, "ZodBoolean"),
-  ZodBranded: /* @__PURE__ */ __name(() => ZodBranded, "ZodBranded"),
-  ZodCatch: /* @__PURE__ */ __name(() => ZodCatch, "ZodCatch"),
-  ZodDate: /* @__PURE__ */ __name(() => ZodDate, "ZodDate"),
-  ZodDefault: /* @__PURE__ */ __name(() => ZodDefault, "ZodDefault"),
-  ZodDiscriminatedUnion: /* @__PURE__ */ __name(() => ZodDiscriminatedUnion, "ZodDiscriminatedUnion"),
-  ZodEffects: /* @__PURE__ */ __name(() => ZodEffects, "ZodEffects"),
-  ZodEnum: /* @__PURE__ */ __name(() => ZodEnum, "ZodEnum"),
-  ZodError: /* @__PURE__ */ __name(() => ZodError, "ZodError"),
-  ZodFirstPartyTypeKind: /* @__PURE__ */ __name(() => ZodFirstPartyTypeKind, "ZodFirstPartyTypeKind"),
-  ZodFunction: /* @__PURE__ */ __name(() => ZodFunction, "ZodFunction"),
-  ZodIntersection: /* @__PURE__ */ __name(() => ZodIntersection, "ZodIntersection"),
-  ZodIssueCode: /* @__PURE__ */ __name(() => ZodIssueCode, "ZodIssueCode"),
-  ZodLazy: /* @__PURE__ */ __name(() => ZodLazy, "ZodLazy"),
-  ZodLiteral: /* @__PURE__ */ __name(() => ZodLiteral, "ZodLiteral"),
-  ZodMap: /* @__PURE__ */ __name(() => ZodMap, "ZodMap"),
-  ZodNaN: /* @__PURE__ */ __name(() => ZodNaN, "ZodNaN"),
-  ZodNativeEnum: /* @__PURE__ */ __name(() => ZodNativeEnum, "ZodNativeEnum"),
-  ZodNever: /* @__PURE__ */ __name(() => ZodNever, "ZodNever"),
-  ZodNull: /* @__PURE__ */ __name(() => ZodNull, "ZodNull"),
-  ZodNullable: /* @__PURE__ */ __name(() => ZodNullable, "ZodNullable"),
-  ZodNumber: /* @__PURE__ */ __name(() => ZodNumber, "ZodNumber"),
-  ZodObject: /* @__PURE__ */ __name(() => ZodObject, "ZodObject"),
-  ZodOptional: /* @__PURE__ */ __name(() => ZodOptional, "ZodOptional"),
-  ZodParsedType: /* @__PURE__ */ __name(() => ZodParsedType, "ZodParsedType"),
-  ZodPipeline: /* @__PURE__ */ __name(() => ZodPipeline, "ZodPipeline"),
-  ZodPromise: /* @__PURE__ */ __name(() => ZodPromise, "ZodPromise"),
-  ZodReadonly: /* @__PURE__ */ __name(() => ZodReadonly, "ZodReadonly"),
-  ZodRecord: /* @__PURE__ */ __name(() => ZodRecord, "ZodRecord"),
-  ZodSchema: /* @__PURE__ */ __name(() => ZodType, "ZodSchema"),
-  ZodSet: /* @__PURE__ */ __name(() => ZodSet, "ZodSet"),
-  ZodString: /* @__PURE__ */ __name(() => ZodString, "ZodString"),
-  ZodSymbol: /* @__PURE__ */ __name(() => ZodSymbol, "ZodSymbol"),
-  ZodTransformer: /* @__PURE__ */ __name(() => ZodEffects, "ZodTransformer"),
-  ZodTuple: /* @__PURE__ */ __name(() => ZodTuple, "ZodTuple"),
-  ZodType: /* @__PURE__ */ __name(() => ZodType, "ZodType"),
-  ZodUndefined: /* @__PURE__ */ __name(() => ZodUndefined, "ZodUndefined"),
-  ZodUnion: /* @__PURE__ */ __name(() => ZodUnion, "ZodUnion"),
-  ZodUnknown: /* @__PURE__ */ __name(() => ZodUnknown, "ZodUnknown"),
-  ZodVoid: /* @__PURE__ */ __name(() => ZodVoid, "ZodVoid"),
-  addIssueToContext: /* @__PURE__ */ __name(() => addIssueToContext, "addIssueToContext"),
-  any: /* @__PURE__ */ __name(() => anyType, "any"),
-  array: /* @__PURE__ */ __name(() => arrayType, "array"),
-  bigint: /* @__PURE__ */ __name(() => bigIntType, "bigint"),
-  boolean: /* @__PURE__ */ __name(() => booleanType, "boolean"),
-  coerce: /* @__PURE__ */ __name(() => coerce, "coerce"),
-  custom: /* @__PURE__ */ __name(() => custom, "custom"),
-  date: /* @__PURE__ */ __name(() => dateType, "date"),
-  datetimeRegex: /* @__PURE__ */ __name(() => datetimeRegex, "datetimeRegex"),
-  defaultErrorMap: /* @__PURE__ */ __name(() => en_default, "defaultErrorMap"),
-  discriminatedUnion: /* @__PURE__ */ __name(() => discriminatedUnionType, "discriminatedUnion"),
-  effect: /* @__PURE__ */ __name(() => effectsType, "effect"),
-  enum: /* @__PURE__ */ __name(() => enumType, "enum"),
-  function: /* @__PURE__ */ __name(() => functionType, "function"),
-  getErrorMap: /* @__PURE__ */ __name(() => getErrorMap, "getErrorMap"),
-  getParsedType: /* @__PURE__ */ __name(() => getParsedType, "getParsedType"),
-  instanceof: /* @__PURE__ */ __name(() => instanceOfType, "instanceof"),
-  intersection: /* @__PURE__ */ __name(() => intersectionType, "intersection"),
-  isAborted: /* @__PURE__ */ __name(() => isAborted, "isAborted"),
-  isAsync: /* @__PURE__ */ __name(() => isAsync, "isAsync"),
-  isDirty: /* @__PURE__ */ __name(() => isDirty, "isDirty"),
-  isValid: /* @__PURE__ */ __name(() => isValid, "isValid"),
-  late: /* @__PURE__ */ __name(() => late, "late"),
-  lazy: /* @__PURE__ */ __name(() => lazyType, "lazy"),
-  literal: /* @__PURE__ */ __name(() => literalType, "literal"),
-  makeIssue: /* @__PURE__ */ __name(() => makeIssue, "makeIssue"),
-  map: /* @__PURE__ */ __name(() => mapType, "map"),
-  nan: /* @__PURE__ */ __name(() => nanType, "nan"),
-  nativeEnum: /* @__PURE__ */ __name(() => nativeEnumType, "nativeEnum"),
-  never: /* @__PURE__ */ __name(() => neverType, "never"),
-  null: /* @__PURE__ */ __name(() => nullType, "null"),
-  nullable: /* @__PURE__ */ __name(() => nullableType, "nullable"),
-  number: /* @__PURE__ */ __name(() => numberType, "number"),
-  object: /* @__PURE__ */ __name(() => objectType, "object"),
-  objectUtil: /* @__PURE__ */ __name(() => objectUtil, "objectUtil"),
-  oboolean: /* @__PURE__ */ __name(() => oboolean, "oboolean"),
-  onumber: /* @__PURE__ */ __name(() => onumber, "onumber"),
-  optional: /* @__PURE__ */ __name(() => optionalType, "optional"),
-  ostring: /* @__PURE__ */ __name(() => ostring, "ostring"),
-  pipeline: /* @__PURE__ */ __name(() => pipelineType, "pipeline"),
-  preprocess: /* @__PURE__ */ __name(() => preprocessType, "preprocess"),
-  promise: /* @__PURE__ */ __name(() => promiseType, "promise"),
-  quotelessJson: /* @__PURE__ */ __name(() => quotelessJson, "quotelessJson"),
-  record: /* @__PURE__ */ __name(() => recordType, "record"),
-  set: /* @__PURE__ */ __name(() => setType, "set"),
-  setErrorMap: /* @__PURE__ */ __name(() => setErrorMap, "setErrorMap"),
-  strictObject: /* @__PURE__ */ __name(() => strictObjectType, "strictObject"),
-  string: /* @__PURE__ */ __name(() => stringType, "string"),
-  symbol: /* @__PURE__ */ __name(() => symbolType, "symbol"),
-  transformer: /* @__PURE__ */ __name(() => effectsType, "transformer"),
-  tuple: /* @__PURE__ */ __name(() => tupleType, "tuple"),
-  undefined: /* @__PURE__ */ __name(() => undefinedType, "undefined"),
-  union: /* @__PURE__ */ __name(() => unionType, "union"),
-  unknown: /* @__PURE__ */ __name(() => unknownType, "unknown"),
-  util: /* @__PURE__ */ __name(() => util, "util"),
-  void: /* @__PURE__ */ __name(() => voidType, "void")
+  BRAND: () => BRAND,
+  DIRTY: () => DIRTY,
+  EMPTY_PATH: () => EMPTY_PATH,
+  INVALID: () => INVALID,
+  NEVER: () => NEVER,
+  OK: () => OK,
+  ParseStatus: () => ParseStatus,
+  Schema: () => ZodType,
+  ZodAny: () => ZodAny,
+  ZodArray: () => ZodArray,
+  ZodBigInt: () => ZodBigInt,
+  ZodBoolean: () => ZodBoolean,
+  ZodBranded: () => ZodBranded,
+  ZodCatch: () => ZodCatch,
+  ZodDate: () => ZodDate,
+  ZodDefault: () => ZodDefault,
+  ZodDiscriminatedUnion: () => ZodDiscriminatedUnion,
+  ZodEffects: () => ZodEffects,
+  ZodEnum: () => ZodEnum,
+  ZodError: () => ZodError,
+  ZodFirstPartyTypeKind: () => ZodFirstPartyTypeKind,
+  ZodFunction: () => ZodFunction,
+  ZodIntersection: () => ZodIntersection,
+  ZodIssueCode: () => ZodIssueCode,
+  ZodLazy: () => ZodLazy,
+  ZodLiteral: () => ZodLiteral,
+  ZodMap: () => ZodMap,
+  ZodNaN: () => ZodNaN,
+  ZodNativeEnum: () => ZodNativeEnum,
+  ZodNever: () => ZodNever,
+  ZodNull: () => ZodNull,
+  ZodNullable: () => ZodNullable,
+  ZodNumber: () => ZodNumber,
+  ZodObject: () => ZodObject,
+  ZodOptional: () => ZodOptional,
+  ZodParsedType: () => ZodParsedType,
+  ZodPipeline: () => ZodPipeline,
+  ZodPromise: () => ZodPromise,
+  ZodReadonly: () => ZodReadonly,
+  ZodRecord: () => ZodRecord,
+  ZodSchema: () => ZodType,
+  ZodSet: () => ZodSet,
+  ZodString: () => ZodString,
+  ZodSymbol: () => ZodSymbol,
+  ZodTransformer: () => ZodEffects,
+  ZodTuple: () => ZodTuple,
+  ZodType: () => ZodType,
+  ZodUndefined: () => ZodUndefined,
+  ZodUnion: () => ZodUnion,
+  ZodUnknown: () => ZodUnknown,
+  ZodVoid: () => ZodVoid,
+  addIssueToContext: () => addIssueToContext,
+  any: () => anyType,
+  array: () => arrayType,
+  bigint: () => bigIntType,
+  boolean: () => booleanType,
+  coerce: () => coerce,
+  custom: () => custom,
+  date: () => dateType,
+  datetimeRegex: () => datetimeRegex,
+  defaultErrorMap: () => en_default,
+  discriminatedUnion: () => discriminatedUnionType,
+  effect: () => effectsType,
+  enum: () => enumType,
+  function: () => functionType,
+  getErrorMap: () => getErrorMap,
+  getParsedType: () => getParsedType,
+  instanceof: () => instanceOfType,
+  intersection: () => intersectionType,
+  isAborted: () => isAborted,
+  isAsync: () => isAsync,
+  isDirty: () => isDirty,
+  isValid: () => isValid,
+  late: () => late,
+  lazy: () => lazyType,
+  literal: () => literalType,
+  makeIssue: () => makeIssue,
+  map: () => mapType,
+  nan: () => nanType,
+  nativeEnum: () => nativeEnumType,
+  never: () => neverType,
+  null: () => nullType,
+  nullable: () => nullableType,
+  number: () => numberType,
+  object: () => objectType,
+  objectUtil: () => objectUtil,
+  oboolean: () => oboolean,
+  onumber: () => onumber,
+  optional: () => optionalType,
+  ostring: () => ostring,
+  pipeline: () => pipelineType,
+  preprocess: () => preprocessType,
+  promise: () => promiseType,
+  quotelessJson: () => quotelessJson,
+  record: () => recordType,
+  set: () => setType,
+  setErrorMap: () => setErrorMap,
+  strictObject: () => strictObjectType,
+  string: () => stringType,
+  symbol: () => symbolType,
+  transformer: () => effectsType,
+  tuple: () => tupleType,
+  undefined: () => undefinedType,
+  union: () => unionType,
+  unknown: () => unknownType,
+  util: () => util,
+  void: () => voidType
 });
+
+// ../node_modules/zod/v3/helpers/util.js
 var util;
 (function(util2) {
   util2.assertEqual = (_) => {
@@ -4251,13 +3321,11 @@ var util;
   function assertIs(_arg) {
   }
   __name(assertIs, "assertIs");
-  __name2(assertIs, "assertIs");
   util2.assertIs = assertIs;
   function assertNever(_x) {
     throw new Error();
   }
   __name(assertNever, "assertNever");
-  __name2(assertNever, "assertNever");
   util2.assertNever = assertNever;
   util2.arrayToEnum = (items) => {
     const obj = {};
@@ -4300,7 +3368,6 @@ var util;
     return array.map((val) => typeof val === "string" ? `'${val}'` : val).join(separator);
   }
   __name(joinValues, "joinValues");
-  __name2(joinValues, "joinValues");
   util2.joinValues = joinValues;
   util2.jsonStringifyReplacer = (_, value) => {
     if (typeof value === "bigint") {
@@ -4341,7 +3408,7 @@ var ZodParsedType = util.arrayToEnum([
   "map",
   "set"
 ]);
-var getParsedType = /* @__PURE__ */ __name2((data) => {
+var getParsedType = /* @__PURE__ */ __name((data) => {
   const t = typeof data;
   switch (t) {
     case "undefined":
@@ -4382,6 +3449,8 @@ var getParsedType = /* @__PURE__ */ __name2((data) => {
       return ZodParsedType.unknown;
   }
 }, "getParsedType");
+
+// ../node_modules/zod/v3/ZodError.js
 var ZodIssueCode = util.arrayToEnum([
   "invalid_type",
   "invalid_literal",
@@ -4400,16 +3469,13 @@ var ZodIssueCode = util.arrayToEnum([
   "not_multiple_of",
   "not_finite"
 ]);
-var quotelessJson = /* @__PURE__ */ __name2((obj) => {
+var quotelessJson = /* @__PURE__ */ __name((obj) => {
   const json = JSON.stringify(obj, null, 2);
   return json.replace(/"([^"]+)":/g, "$1:");
 }, "quotelessJson");
 var ZodError = class _ZodError extends Error {
   static {
-    __name(this, "_ZodError");
-  }
-  static {
-    __name2(this, "ZodError");
+    __name(this, "ZodError");
   }
   get errors() {
     return this.issues;
@@ -4437,8 +3503,8 @@ var ZodError = class _ZodError extends Error {
       return issue.message;
     };
     const fieldErrors = { _errors: [] };
-    const processError = /* @__PURE__ */ __name2((error32) => {
-      for (const issue of error32.issues) {
+    const processError = /* @__PURE__ */ __name((error3) => {
+      for (const issue of error3.issues) {
         if (issue.code === "invalid_union") {
           issue.unionErrors.map(processError);
         } else if (issue.code === "invalid_return_type") {
@@ -4501,10 +3567,12 @@ var ZodError = class _ZodError extends Error {
   }
 };
 ZodError.create = (issues) => {
-  const error32 = new ZodError(issues);
-  return error32;
+  const error3 = new ZodError(issues);
+  return error3;
 };
-var errorMap = /* @__PURE__ */ __name2((issue, _ctx) => {
+
+// ../node_modules/zod/v3/locales/en.js
+var errorMap = /* @__PURE__ */ __name((issue, _ctx) => {
   let message;
   switch (issue.code) {
     case ZodIssueCode.invalid_type:
@@ -4605,18 +3673,20 @@ var errorMap = /* @__PURE__ */ __name2((issue, _ctx) => {
   return { message };
 }, "errorMap");
 var en_default = errorMap;
+
+// ../node_modules/zod/v3/errors.js
 var overrideErrorMap = en_default;
 function setErrorMap(map) {
   overrideErrorMap = map;
 }
 __name(setErrorMap, "setErrorMap");
-__name2(setErrorMap, "setErrorMap");
 function getErrorMap() {
   return overrideErrorMap;
 }
 __name(getErrorMap, "getErrorMap");
-__name2(getErrorMap, "getErrorMap");
-var makeIssue = /* @__PURE__ */ __name2((params) => {
+
+// ../node_modules/zod/v3/helpers/parseUtil.js
+var makeIssue = /* @__PURE__ */ __name((params) => {
   const { data, path, errorMaps, issueData } = params;
   const fullPath = [...path, ...issueData.path || []];
   const fullIssue = {
@@ -4662,13 +3732,9 @@ function addIssueToContext(ctx, issueData) {
   ctx.common.issues.push(issue);
 }
 __name(addIssueToContext, "addIssueToContext");
-__name2(addIssueToContext, "addIssueToContext");
 var ParseStatus = class _ParseStatus {
   static {
-    __name(this, "_ParseStatus");
-  }
-  static {
-    __name2(this, "ParseStatus");
+    __name(this, "ParseStatus");
   }
   constructor() {
     this.value = "valid";
@@ -4726,23 +3792,24 @@ var ParseStatus = class _ParseStatus {
 var INVALID = Object.freeze({
   status: "aborted"
 });
-var DIRTY = /* @__PURE__ */ __name2((value) => ({ status: "dirty", value }), "DIRTY");
-var OK = /* @__PURE__ */ __name2((value) => ({ status: "valid", value }), "OK");
-var isAborted = /* @__PURE__ */ __name2((x) => x.status === "aborted", "isAborted");
-var isDirty = /* @__PURE__ */ __name2((x) => x.status === "dirty", "isDirty");
-var isValid = /* @__PURE__ */ __name2((x) => x.status === "valid", "isValid");
-var isAsync = /* @__PURE__ */ __name2((x) => typeof Promise !== "undefined" && x instanceof Promise, "isAsync");
+var DIRTY = /* @__PURE__ */ __name((value) => ({ status: "dirty", value }), "DIRTY");
+var OK = /* @__PURE__ */ __name((value) => ({ status: "valid", value }), "OK");
+var isAborted = /* @__PURE__ */ __name((x) => x.status === "aborted", "isAborted");
+var isDirty = /* @__PURE__ */ __name((x) => x.status === "dirty", "isDirty");
+var isValid = /* @__PURE__ */ __name((x) => x.status === "valid", "isValid");
+var isAsync = /* @__PURE__ */ __name((x) => typeof Promise !== "undefined" && x instanceof Promise, "isAsync");
+
+// ../node_modules/zod/v3/helpers/errorUtil.js
 var errorUtil;
 (function(errorUtil2) {
   errorUtil2.errToObj = (message) => typeof message === "string" ? { message } : message || {};
   errorUtil2.toString = (message) => typeof message === "string" ? message : message?.message;
 })(errorUtil || (errorUtil = {}));
+
+// ../node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
   static {
     __name(this, "ParseInputLazyPath");
-  }
-  static {
-    __name2(this, "ParseInputLazyPath");
   }
   constructor(parent, value, path, key) {
     this._cachedPath = [];
@@ -4762,7 +3829,7 @@ var ParseInputLazyPath = class {
     return this._cachedPath;
   }
 };
-var handleResult = /* @__PURE__ */ __name2((ctx, result) => {
+var handleResult = /* @__PURE__ */ __name((ctx, result) => {
   if (isValid(result)) {
     return { success: true, data: result.value };
   } else {
@@ -4774,8 +3841,8 @@ var handleResult = /* @__PURE__ */ __name2((ctx, result) => {
       get error() {
         if (this._error)
           return this._error;
-        const error32 = new ZodError(ctx.common.issues);
-        this._error = error32;
+        const error3 = new ZodError(ctx.common.issues);
+        this._error = error3;
         return this._error;
       }
     };
@@ -4790,7 +3857,7 @@ function processCreateParams(params) {
   }
   if (errorMap2)
     return { errorMap: errorMap2, description };
-  const customMap = /* @__PURE__ */ __name2((iss, ctx) => {
+  const customMap = /* @__PURE__ */ __name((iss, ctx) => {
     const { message } = params;
     if (iss.code === "invalid_enum_value") {
       return { message: message ?? ctx.defaultError };
@@ -4805,13 +3872,9 @@ function processCreateParams(params) {
   return { errorMap: customMap, description };
 }
 __name(processCreateParams, "processCreateParams");
-__name2(processCreateParams, "processCreateParams");
 var ZodType = class {
   static {
     __name(this, "ZodType");
-  }
-  static {
-    __name2(this, "ZodType");
   }
   get description() {
     return this._def.description;
@@ -4935,7 +3998,7 @@ var ZodType = class {
     return handleResult(ctx, result);
   }
   refine(check, message) {
-    const getIssueProperties = /* @__PURE__ */ __name2((val) => {
+    const getIssueProperties = /* @__PURE__ */ __name((val) => {
       if (typeof message === "string" || typeof message === "undefined") {
         return { message };
       } else if (typeof message === "function") {
@@ -4946,7 +4009,7 @@ var ZodType = class {
     }, "getIssueProperties");
     return this._refinement((val, ctx) => {
       const result = check(val);
-      const setError = /* @__PURE__ */ __name2(() => ctx.addIssue({
+      const setError = /* @__PURE__ */ __name(() => ctx.addIssue({
         code: ZodIssueCode.custom,
         ...getIssueProperties(val)
       }), "setError");
@@ -5018,7 +4081,7 @@ var ZodType = class {
     this["~standard"] = {
       version: 1,
       vendor: "zod",
-      validate: /* @__PURE__ */ __name2((data) => this["~validate"](data), "validate")
+      validate: /* @__PURE__ */ __name((data) => this["~validate"](data), "validate")
     };
   }
   optional() {
@@ -5124,12 +4187,10 @@ function timeRegexSource(args) {
   return `([01]\\d|2[0-3]):[0-5]\\d(:${secondsRegexSource})${secondsQuantifier}`;
 }
 __name(timeRegexSource, "timeRegexSource");
-__name2(timeRegexSource, "timeRegexSource");
 function timeRegex(args) {
   return new RegExp(`^${timeRegexSource(args)}$`);
 }
 __name(timeRegex, "timeRegex");
-__name2(timeRegex, "timeRegex");
 function datetimeRegex(args) {
   let regex = `${dateRegexSource}T${timeRegexSource(args)}`;
   const opts = [];
@@ -5140,7 +4201,6 @@ function datetimeRegex(args) {
   return new RegExp(`^${regex}$`);
 }
 __name(datetimeRegex, "datetimeRegex");
-__name2(datetimeRegex, "datetimeRegex");
 function isValidIP(ip, version3) {
   if ((version3 === "v4" || !version3) && ipv4Regex.test(ip)) {
     return true;
@@ -5151,7 +4211,6 @@ function isValidIP(ip, version3) {
   return false;
 }
 __name(isValidIP, "isValidIP");
-__name2(isValidIP, "isValidIP");
 function isValidJWT(jwt, alg) {
   if (!jwtRegex.test(jwt))
     return false;
@@ -5175,7 +4234,6 @@ function isValidJWT(jwt, alg) {
   }
 }
 __name(isValidJWT, "isValidJWT");
-__name2(isValidJWT, "isValidJWT");
 function isValidCidr(ip, version3) {
   if ((version3 === "v4" || !version3) && ipv4CidrRegex.test(ip)) {
     return true;
@@ -5186,13 +4244,9 @@ function isValidCidr(ip, version3) {
   return false;
 }
 __name(isValidCidr, "isValidCidr");
-__name2(isValidCidr, "isValidCidr");
 var ZodString = class _ZodString extends ZodType {
   static {
-    __name(this, "_ZodString");
-  }
-  static {
-    __name2(this, "ZodString");
+    __name(this, "ZodString");
   }
   _parse(input) {
     if (this._def.coerce) {
@@ -5748,13 +4802,9 @@ function floatSafeRemainder(val, step) {
   return valInt % stepInt / 10 ** decCount;
 }
 __name(floatSafeRemainder, "floatSafeRemainder");
-__name2(floatSafeRemainder, "floatSafeRemainder");
 var ZodNumber = class _ZodNumber extends ZodType {
   static {
-    __name(this, "_ZodNumber");
-  }
-  static {
-    __name2(this, "ZodNumber");
+    __name(this, "ZodNumber");
   }
   constructor() {
     super(...arguments);
@@ -5989,10 +5039,7 @@ ZodNumber.create = (params) => {
 };
 var ZodBigInt = class _ZodBigInt extends ZodType {
   static {
-    __name(this, "_ZodBigInt");
-  }
-  static {
-    __name2(this, "ZodBigInt");
+    __name(this, "ZodBigInt");
   }
   constructor() {
     super(...arguments);
@@ -6169,9 +5216,6 @@ var ZodBoolean = class extends ZodType {
   static {
     __name(this, "ZodBoolean");
   }
-  static {
-    __name2(this, "ZodBoolean");
-  }
   _parse(input) {
     if (this._def.coerce) {
       input.data = Boolean(input.data);
@@ -6198,10 +5242,7 @@ ZodBoolean.create = (params) => {
 };
 var ZodDate = class _ZodDate extends ZodType {
   static {
-    __name(this, "_ZodDate");
-  }
-  static {
-    __name2(this, "ZodDate");
+    __name(this, "ZodDate");
   }
   _parse(input) {
     if (this._def.coerce) {
@@ -6315,9 +5356,6 @@ var ZodSymbol = class extends ZodType {
   static {
     __name(this, "ZodSymbol");
   }
-  static {
-    __name2(this, "ZodSymbol");
-  }
   _parse(input) {
     const parsedType = this._getType(input);
     if (parsedType !== ZodParsedType.symbol) {
@@ -6341,9 +5379,6 @@ ZodSymbol.create = (params) => {
 var ZodUndefined = class extends ZodType {
   static {
     __name(this, "ZodUndefined");
-  }
-  static {
-    __name2(this, "ZodUndefined");
   }
   _parse(input) {
     const parsedType = this._getType(input);
@@ -6369,9 +5404,6 @@ var ZodNull = class extends ZodType {
   static {
     __name(this, "ZodNull");
   }
-  static {
-    __name2(this, "ZodNull");
-  }
   _parse(input) {
     const parsedType = this._getType(input);
     if (parsedType !== ZodParsedType.null) {
@@ -6396,9 +5428,6 @@ var ZodAny = class extends ZodType {
   static {
     __name(this, "ZodAny");
   }
-  static {
-    __name2(this, "ZodAny");
-  }
   constructor() {
     super(...arguments);
     this._any = true;
@@ -6417,9 +5446,6 @@ var ZodUnknown = class extends ZodType {
   static {
     __name(this, "ZodUnknown");
   }
-  static {
-    __name2(this, "ZodUnknown");
-  }
   constructor() {
     super(...arguments);
     this._unknown = true;
@@ -6437,9 +5463,6 @@ ZodUnknown.create = (params) => {
 var ZodNever = class extends ZodType {
   static {
     __name(this, "ZodNever");
-  }
-  static {
-    __name2(this, "ZodNever");
   }
   _parse(input) {
     const ctx = this._getOrReturnCtx(input);
@@ -6460,9 +5483,6 @@ ZodNever.create = (params) => {
 var ZodVoid = class extends ZodType {
   static {
     __name(this, "ZodVoid");
-  }
-  static {
-    __name2(this, "ZodVoid");
   }
   _parse(input) {
     const parsedType = this._getType(input);
@@ -6486,10 +5506,7 @@ ZodVoid.create = (params) => {
 };
 var ZodArray = class _ZodArray extends ZodType {
   static {
-    __name(this, "_ZodArray");
-  }
-  static {
-    __name2(this, "ZodArray");
+    __name(this, "ZodArray");
   }
   _parse(input) {
     const { ctx, status } = this._processInputParams(input);
@@ -6600,7 +5617,7 @@ function deepPartialify(schema) {
     }
     return new ZodObject({
       ...schema._def,
-      shape: /* @__PURE__ */ __name2(() => newShape, "shape")
+      shape: /* @__PURE__ */ __name(() => newShape, "shape")
     });
   } else if (schema instanceof ZodArray) {
     return new ZodArray({
@@ -6618,13 +5635,9 @@ function deepPartialify(schema) {
   }
 }
 __name(deepPartialify, "deepPartialify");
-__name2(deepPartialify, "deepPartialify");
 var ZodObject = class _ZodObject extends ZodType {
   static {
-    __name(this, "_ZodObject");
-  }
-  static {
-    __name2(this, "ZodObject");
+    __name(this, "ZodObject");
   }
   constructor() {
     super(...arguments);
@@ -6735,7 +5748,7 @@ var ZodObject = class _ZodObject extends ZodType {
       ...this._def,
       unknownKeys: "strict",
       ...message !== void 0 ? {
-        errorMap: /* @__PURE__ */ __name2((issue, ctx) => {
+        errorMap: /* @__PURE__ */ __name((issue, ctx) => {
           const defaultError = this._def.errorMap?.(issue, ctx).message ?? ctx.defaultError;
           if (issue.code === "unrecognized_keys")
             return {
@@ -6780,7 +5793,7 @@ var ZodObject = class _ZodObject extends ZodType {
   extend(augmentation) {
     return new _ZodObject({
       ...this._def,
-      shape: /* @__PURE__ */ __name2(() => ({
+      shape: /* @__PURE__ */ __name(() => ({
         ...this._def.shape(),
         ...augmentation
       }), "shape")
@@ -6795,7 +5808,7 @@ var ZodObject = class _ZodObject extends ZodType {
     const merged = new _ZodObject({
       unknownKeys: merging._def.unknownKeys,
       catchall: merging._def.catchall,
-      shape: /* @__PURE__ */ __name2(() => ({
+      shape: /* @__PURE__ */ __name(() => ({
         ...this._def.shape(),
         ...merging._def.shape()
       }), "shape"),
@@ -6877,7 +5890,7 @@ var ZodObject = class _ZodObject extends ZodType {
     }
     return new _ZodObject({
       ...this._def,
-      shape: /* @__PURE__ */ __name2(() => shape, "shape")
+      shape: /* @__PURE__ */ __name(() => shape, "shape")
     });
   }
   omit(mask) {
@@ -6889,7 +5902,7 @@ var ZodObject = class _ZodObject extends ZodType {
     }
     return new _ZodObject({
       ...this._def,
-      shape: /* @__PURE__ */ __name2(() => shape, "shape")
+      shape: /* @__PURE__ */ __name(() => shape, "shape")
     });
   }
   /**
@@ -6910,7 +5923,7 @@ var ZodObject = class _ZodObject extends ZodType {
     }
     return new _ZodObject({
       ...this._def,
-      shape: /* @__PURE__ */ __name2(() => newShape, "shape")
+      shape: /* @__PURE__ */ __name(() => newShape, "shape")
     });
   }
   required(mask) {
@@ -6929,7 +5942,7 @@ var ZodObject = class _ZodObject extends ZodType {
     }
     return new _ZodObject({
       ...this._def,
-      shape: /* @__PURE__ */ __name2(() => newShape, "shape")
+      shape: /* @__PURE__ */ __name(() => newShape, "shape")
     });
   }
   keyof() {
@@ -6938,7 +5951,7 @@ var ZodObject = class _ZodObject extends ZodType {
 };
 ZodObject.create = (shape, params) => {
   return new ZodObject({
-    shape: /* @__PURE__ */ __name2(() => shape, "shape"),
+    shape: /* @__PURE__ */ __name(() => shape, "shape"),
     unknownKeys: "strip",
     catchall: ZodNever.create(),
     typeName: ZodFirstPartyTypeKind.ZodObject,
@@ -6947,7 +5960,7 @@ ZodObject.create = (shape, params) => {
 };
 ZodObject.strictCreate = (shape, params) => {
   return new ZodObject({
-    shape: /* @__PURE__ */ __name2(() => shape, "shape"),
+    shape: /* @__PURE__ */ __name(() => shape, "shape"),
     unknownKeys: "strict",
     catchall: ZodNever.create(),
     typeName: ZodFirstPartyTypeKind.ZodObject,
@@ -6966,9 +5979,6 @@ ZodObject.lazycreate = (shape, params) => {
 var ZodUnion = class extends ZodType {
   static {
     __name(this, "ZodUnion");
-  }
-  static {
-    __name2(this, "ZodUnion");
   }
   _parse(input) {
     const { ctx } = this._processInputParams(input);
@@ -6993,7 +6003,6 @@ var ZodUnion = class extends ZodType {
       return INVALID;
     }
     __name(handleResults, "handleResults");
-    __name2(handleResults, "handleResults");
     if (ctx.common.async) {
       return Promise.all(options.map(async (option) => {
         const childCtx = {
@@ -7062,7 +6071,7 @@ ZodUnion.create = (types, params) => {
     ...processCreateParams(params)
   });
 };
-var getDiscriminator = /* @__PURE__ */ __name2((type) => {
+var getDiscriminator = /* @__PURE__ */ __name((type) => {
   if (type instanceof ZodLazy) {
     return getDiscriminator(type.schema);
   } else if (type instanceof ZodEffects) {
@@ -7095,10 +6104,7 @@ var getDiscriminator = /* @__PURE__ */ __name2((type) => {
 }, "getDiscriminator");
 var ZodDiscriminatedUnion = class _ZodDiscriminatedUnion extends ZodType {
   static {
-    __name(this, "_ZodDiscriminatedUnion");
-  }
-  static {
-    __name2(this, "ZodDiscriminatedUnion");
+    __name(this, "ZodDiscriminatedUnion");
   }
   _parse(input) {
     const { ctx } = this._processInputParams(input);
@@ -7214,17 +6220,13 @@ function mergeValues(a, b) {
   }
 }
 __name(mergeValues, "mergeValues");
-__name2(mergeValues, "mergeValues");
 var ZodIntersection = class extends ZodType {
   static {
     __name(this, "ZodIntersection");
   }
-  static {
-    __name2(this, "ZodIntersection");
-  }
   _parse(input) {
     const { status, ctx } = this._processInputParams(input);
-    const handleParsed = /* @__PURE__ */ __name2((parsedLeft, parsedRight) => {
+    const handleParsed = /* @__PURE__ */ __name((parsedLeft, parsedRight) => {
       if (isAborted(parsedLeft) || isAborted(parsedRight)) {
         return INVALID;
       }
@@ -7276,10 +6278,7 @@ ZodIntersection.create = (left, right, params) => {
 };
 var ZodTuple = class _ZodTuple extends ZodType {
   static {
-    __name(this, "_ZodTuple");
-  }
-  static {
-    __name2(this, "ZodTuple");
+    __name(this, "ZodTuple");
   }
   _parse(input) {
     const { status, ctx } = this._processInputParams(input);
@@ -7349,10 +6348,7 @@ ZodTuple.create = (schemas, params) => {
 };
 var ZodRecord = class _ZodRecord extends ZodType {
   static {
-    __name(this, "_ZodRecord");
-  }
-  static {
-    __name2(this, "ZodRecord");
+    __name(this, "ZodRecord");
   }
   get keySchema() {
     return this._def.keyType;
@@ -7409,9 +6405,6 @@ var ZodRecord = class _ZodRecord extends ZodType {
 var ZodMap = class extends ZodType {
   static {
     __name(this, "ZodMap");
-  }
-  static {
-    __name2(this, "ZodMap");
   }
   get keySchema() {
     return this._def.keyType;
@@ -7480,10 +6473,7 @@ ZodMap.create = (keyType, valueType, params) => {
 };
 var ZodSet = class _ZodSet extends ZodType {
   static {
-    __name(this, "_ZodSet");
-  }
-  static {
-    __name2(this, "ZodSet");
+    __name(this, "ZodSet");
   }
   _parse(input) {
     const { status, ctx } = this._processInputParams(input);
@@ -7535,7 +6525,6 @@ var ZodSet = class _ZodSet extends ZodType {
       return { status: status.value, value: parsedSet };
     }
     __name(finalizeSet, "finalizeSet");
-    __name2(finalizeSet, "finalizeSet");
     const elements = [...ctx.data.values()].map((item, i) => valueType._parse(new ParseInputLazyPath(ctx, item, ctx.path, i)));
     if (ctx.common.async) {
       return Promise.all(elements).then((elements2) => finalizeSet(elements2));
@@ -7573,10 +6562,7 @@ ZodSet.create = (valueType, params) => {
 };
 var ZodFunction = class _ZodFunction extends ZodType {
   static {
-    __name(this, "_ZodFunction");
-  }
-  static {
-    __name2(this, "ZodFunction");
+    __name(this, "ZodFunction");
   }
   constructor() {
     super(...arguments);
@@ -7592,46 +6578,44 @@ var ZodFunction = class _ZodFunction extends ZodType {
       });
       return INVALID;
     }
-    function makeArgsIssue(args, error32) {
+    function makeArgsIssue(args, error3) {
       return makeIssue({
         data: args,
         path: ctx.path,
         errorMaps: [ctx.common.contextualErrorMap, ctx.schemaErrorMap, getErrorMap(), en_default].filter((x) => !!x),
         issueData: {
           code: ZodIssueCode.invalid_arguments,
-          argumentsError: error32
+          argumentsError: error3
         }
       });
     }
     __name(makeArgsIssue, "makeArgsIssue");
-    __name2(makeArgsIssue, "makeArgsIssue");
-    function makeReturnsIssue(returns, error32) {
+    function makeReturnsIssue(returns, error3) {
       return makeIssue({
         data: returns,
         path: ctx.path,
         errorMaps: [ctx.common.contextualErrorMap, ctx.schemaErrorMap, getErrorMap(), en_default].filter((x) => !!x),
         issueData: {
           code: ZodIssueCode.invalid_return_type,
-          returnTypeError: error32
+          returnTypeError: error3
         }
       });
     }
     __name(makeReturnsIssue, "makeReturnsIssue");
-    __name2(makeReturnsIssue, "makeReturnsIssue");
     const params = { errorMap: ctx.common.contextualErrorMap };
     const fn = ctx.data;
     if (this._def.returns instanceof ZodPromise) {
       const me = this;
       return OK(async function(...args) {
-        const error32 = new ZodError([]);
+        const error3 = new ZodError([]);
         const parsedArgs = await me._def.args.parseAsync(args, params).catch((e) => {
-          error32.addIssue(makeArgsIssue(args, e));
-          throw error32;
+          error3.addIssue(makeArgsIssue(args, e));
+          throw error3;
         });
         const result = await Reflect.apply(fn, this, parsedArgs);
         const parsedReturns = await me._def.returns._def.type.parseAsync(result, params).catch((e) => {
-          error32.addIssue(makeReturnsIssue(result, e));
-          throw error32;
+          error3.addIssue(makeReturnsIssue(result, e));
+          throw error3;
         });
         return parsedReturns;
       });
@@ -7690,9 +6674,6 @@ var ZodLazy = class extends ZodType {
   static {
     __name(this, "ZodLazy");
   }
-  static {
-    __name2(this, "ZodLazy");
-  }
   get schema() {
     return this._def.getter();
   }
@@ -7712,9 +6693,6 @@ ZodLazy.create = (getter, params) => {
 var ZodLiteral = class extends ZodType {
   static {
     __name(this, "ZodLiteral");
-  }
-  static {
-    __name2(this, "ZodLiteral");
   }
   _parse(input) {
     if (input.data !== this._def.value) {
@@ -7747,13 +6725,9 @@ function createZodEnum(values2, params) {
   });
 }
 __name(createZodEnum, "createZodEnum");
-__name2(createZodEnum, "createZodEnum");
 var ZodEnum = class _ZodEnum extends ZodType {
   static {
-    __name(this, "_ZodEnum");
-  }
-  static {
-    __name2(this, "ZodEnum");
+    __name(this, "ZodEnum");
   }
   _parse(input) {
     if (typeof input.data !== "string") {
@@ -7823,9 +6797,6 @@ var ZodNativeEnum = class extends ZodType {
   static {
     __name(this, "ZodNativeEnum");
   }
-  static {
-    __name2(this, "ZodNativeEnum");
-  }
   _parse(input) {
     const nativeEnumValues = util.getValidEnumValues(this._def.values);
     const ctx = this._getOrReturnCtx(input);
@@ -7867,9 +6838,6 @@ var ZodPromise = class extends ZodType {
   static {
     __name(this, "ZodPromise");
   }
-  static {
-    __name2(this, "ZodPromise");
-  }
   unwrap() {
     return this._def.type;
   }
@@ -7903,9 +6871,6 @@ var ZodEffects = class extends ZodType {
   static {
     __name(this, "ZodEffects");
   }
-  static {
-    __name2(this, "ZodEffects");
-  }
   innerType() {
     return this._def.schema;
   }
@@ -7916,7 +6881,7 @@ var ZodEffects = class extends ZodType {
     const { status, ctx } = this._processInputParams(input);
     const effect = this._def.effect || null;
     const checkCtx = {
-      addIssue: /* @__PURE__ */ __name2((arg) => {
+      addIssue: /* @__PURE__ */ __name((arg) => {
         addIssueToContext(ctx, arg);
         if (arg.fatal) {
           status.abort();
@@ -7966,7 +6931,7 @@ var ZodEffects = class extends ZodType {
       }
     }
     if (effect.type === "refinement") {
-      const executeRefinement = /* @__PURE__ */ __name2((acc) => {
+      const executeRefinement = /* @__PURE__ */ __name((acc) => {
         const result = effect.refinement(acc, checkCtx);
         if (ctx.common.async) {
           return Promise.resolve(result);
@@ -8048,9 +7013,6 @@ var ZodOptional = class extends ZodType {
   static {
     __name(this, "ZodOptional");
   }
-  static {
-    __name2(this, "ZodOptional");
-  }
   _parse(input) {
     const parsedType = this._getType(input);
     if (parsedType === ZodParsedType.undefined) {
@@ -8073,9 +7035,6 @@ var ZodNullable = class extends ZodType {
   static {
     __name(this, "ZodNullable");
   }
-  static {
-    __name2(this, "ZodNullable");
-  }
   _parse(input) {
     const parsedType = this._getType(input);
     if (parsedType === ZodParsedType.null) {
@@ -8097,9 +7056,6 @@ ZodNullable.create = (type, params) => {
 var ZodDefault = class extends ZodType {
   static {
     __name(this, "ZodDefault");
-  }
-  static {
-    __name2(this, "ZodDefault");
   }
   _parse(input) {
     const { ctx } = this._processInputParams(input);
@@ -8128,9 +7084,6 @@ ZodDefault.create = (type, params) => {
 var ZodCatch = class extends ZodType {
   static {
     __name(this, "ZodCatch");
-  }
-  static {
-    __name2(this, "ZodCatch");
   }
   _parse(input) {
     const { ctx } = this._processInputParams(input);
@@ -8188,9 +7141,6 @@ var ZodNaN = class extends ZodType {
   static {
     __name(this, "ZodNaN");
   }
-  static {
-    __name2(this, "ZodNaN");
-  }
   _parse(input) {
     const parsedType = this._getType(input);
     if (parsedType !== ZodParsedType.nan) {
@@ -8216,9 +7166,6 @@ var ZodBranded = class extends ZodType {
   static {
     __name(this, "ZodBranded");
   }
-  static {
-    __name2(this, "ZodBranded");
-  }
   _parse(input) {
     const { ctx } = this._processInputParams(input);
     const data = ctx.data;
@@ -8234,15 +7181,12 @@ var ZodBranded = class extends ZodType {
 };
 var ZodPipeline = class _ZodPipeline extends ZodType {
   static {
-    __name(this, "_ZodPipeline");
-  }
-  static {
-    __name2(this, "ZodPipeline");
+    __name(this, "ZodPipeline");
   }
   _parse(input) {
     const { status, ctx } = this._processInputParams(input);
     if (ctx.common.async) {
-      const handleAsync = /* @__PURE__ */ __name2(async () => {
+      const handleAsync = /* @__PURE__ */ __name(async () => {
         const inResult = await this._def.in._parseAsync({
           data: ctx.data,
           path: ctx.path,
@@ -8297,12 +7241,9 @@ var ZodReadonly = class extends ZodType {
   static {
     __name(this, "ZodReadonly");
   }
-  static {
-    __name2(this, "ZodReadonly");
-  }
   _parse(input) {
     const result = this._def.innerType._parse(input);
-    const freeze = /* @__PURE__ */ __name2((data) => {
+    const freeze = /* @__PURE__ */ __name((data) => {
       if (isValid(data)) {
         data.value = Object.freeze(data.value);
       }
@@ -8327,7 +7268,6 @@ function cleanParams(params, data) {
   return p2;
 }
 __name(cleanParams, "cleanParams");
-__name2(cleanParams, "cleanParams");
 function custom(check, _params = {}, fatal) {
   if (check)
     return ZodAny.create().superRefine((data, ctx) => {
@@ -8351,7 +7291,6 @@ function custom(check, _params = {}, fatal) {
   return ZodAny.create();
 }
 __name(custom, "custom");
-__name2(custom, "custom");
 var late = {
   object: ZodObject.lazycreate
 };
@@ -8394,7 +7333,7 @@ var ZodFirstPartyTypeKind;
   ZodFirstPartyTypeKind2["ZodPipeline"] = "ZodPipeline";
   ZodFirstPartyTypeKind2["ZodReadonly"] = "ZodReadonly";
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
-var instanceOfType = /* @__PURE__ */ __name2((cls, params = {
+var instanceOfType = /* @__PURE__ */ __name((cls, params = {
   message: `Input not instance of ${cls.name}`
 }) => custom((data) => data instanceof cls, params), "instanceOfType");
 var stringType = ZodString.create;
@@ -8431,20 +7370,22 @@ var optionalType = ZodOptional.create;
 var nullableType = ZodNullable.create;
 var preprocessType = ZodEffects.createWithPreprocess;
 var pipelineType = ZodPipeline.create;
-var ostring = /* @__PURE__ */ __name2(() => stringType().optional(), "ostring");
-var onumber = /* @__PURE__ */ __name2(() => numberType().optional(), "onumber");
-var oboolean = /* @__PURE__ */ __name2(() => booleanType().optional(), "oboolean");
+var ostring = /* @__PURE__ */ __name(() => stringType().optional(), "ostring");
+var onumber = /* @__PURE__ */ __name(() => numberType().optional(), "onumber");
+var oboolean = /* @__PURE__ */ __name(() => booleanType().optional(), "oboolean");
 var coerce = {
-  string: /* @__PURE__ */ __name2(((arg) => ZodString.create({ ...arg, coerce: true })), "string"),
-  number: /* @__PURE__ */ __name2(((arg) => ZodNumber.create({ ...arg, coerce: true })), "number"),
-  boolean: /* @__PURE__ */ __name2(((arg) => ZodBoolean.create({
+  string: /* @__PURE__ */ __name(((arg) => ZodString.create({ ...arg, coerce: true })), "string"),
+  number: /* @__PURE__ */ __name(((arg) => ZodNumber.create({ ...arg, coerce: true })), "number"),
+  boolean: /* @__PURE__ */ __name(((arg) => ZodBoolean.create({
     ...arg,
     coerce: true
   })), "boolean"),
-  bigint: /* @__PURE__ */ __name2(((arg) => ZodBigInt.create({ ...arg, coerce: true })), "bigint"),
-  date: /* @__PURE__ */ __name2(((arg) => ZodDate.create({ ...arg, coerce: true })), "date")
+  bigint: /* @__PURE__ */ __name(((arg) => ZodBigInt.create({ ...arg, coerce: true })), "bigint"),
+  date: /* @__PURE__ */ __name(((arg) => ZodDate.create({ ...arg, coerce: true })), "date")
 };
 var NEVER = INVALID;
+
+// ../shared/src/schemas.ts
 var usernameSchema = external_exports.string().trim().toLowerCase().min(USERNAME.min, `Username must be at least ${USERNAME.min} characters`).max(USERNAME.max, `Username must be at most ${USERNAME.max} characters`).regex(USERNAME.pattern, "Usernames may only contain a-z, 0-9, dot and underscore").refine((v) => !USERNAME.reserved.includes(v), "That username is reserved");
 var emailSchema = external_exports.string().trim().toLowerCase().min(3).max(254).email("Enter a valid email address");
 var passwordSchema = external_exports.string().min(PASSWORD.min, `Password must be at least ${PASSWORD.min} characters`).max(PASSWORD.max);
@@ -8466,7 +7407,7 @@ var registerSchema = external_exports.object({
   password: passwordSchema,
   confirmPassword: external_exports.string(),
   acceptTerms: external_exports.literal(true, {
-    errorMap: /* @__PURE__ */ __name2(() => ({ message: "You must accept the terms to continue" }), "errorMap")
+    errorMap: /* @__PURE__ */ __name(() => ({ message: "You must accept the terms to continue" }), "errorMap")
   })
 }).refine((d) => d.password === d.confirmPassword, {
   path: ["confirmPassword"],
@@ -8516,6 +7457,8 @@ var createPostSchema = external_exports.object({
   caption: captionSchema.optional().default(""),
   location: locationSchema.optional(),
   mediaIds: external_exports.array(idSchema).min(1, "Add at least one photo or video").max(10),
+  textBg: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).nullish(),
+  textColor: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).nullish(),
   musicId: external_exports.string().trim().max(64).optional()
 });
 var updatePostSchema = external_exports.object({
@@ -8599,12 +7542,11 @@ var reportSchema = external_exports.object({
   reason: external_exports.enum(["spam", "nudity", "harassment", "violence", "hate", "misinformation", "other"]),
   details: external_exports.string().trim().max(500).optional()
 });
+
+// src/lib/errors.ts
 var AppError = class extends Error {
   static {
     __name(this, "AppError");
-  }
-  static {
-    __name2(this, "AppError");
   }
   status;
   code;
@@ -8617,14 +7559,16 @@ var AppError = class extends Error {
     if (fields) this.fields = fields;
   }
 };
-var badRequest = /* @__PURE__ */ __name2((m = "Bad request", f) => new AppError(400, API_ERROR_CODES.BAD_REQUEST, m, f), "badRequest");
-var validationError = /* @__PURE__ */ __name2((f, m = "Please check the form") => new AppError(422, API_ERROR_CODES.VALIDATION, m, f), "validationError");
-var unauthorized = /* @__PURE__ */ __name2((m = "You need to sign in") => new AppError(401, API_ERROR_CODES.UNAUTHORIZED, m), "unauthorized");
-var forbidden = /* @__PURE__ */ __name2((m = "You are not allowed to do that") => new AppError(403, API_ERROR_CODES.FORBIDDEN, m), "forbidden");
-var notFound = /* @__PURE__ */ __name2((m = "Not found") => new AppError(404, API_ERROR_CODES.NOT_FOUND, m), "notFound");
-var conflict = /* @__PURE__ */ __name2((m = "That already exists", f) => new AppError(409, API_ERROR_CODES.CONFLICT, m, f), "conflict");
-var tooLarge = /* @__PURE__ */ __name2((m = "File is too large") => new AppError(413, API_ERROR_CODES.PAYLOAD_TOO_LARGE, m), "tooLarge");
-var rateLimited = /* @__PURE__ */ __name2((m = "Too many attempts. Please wait and try again.") => new AppError(429, API_ERROR_CODES.RATE_LIMITED, m), "rateLimited");
+var badRequest = /* @__PURE__ */ __name((m = "Bad request", f) => new AppError(400, API_ERROR_CODES.BAD_REQUEST, m, f), "badRequest");
+var validationError = /* @__PURE__ */ __name((f, m = "Please check the form") => new AppError(422, API_ERROR_CODES.VALIDATION, m, f), "validationError");
+var unauthorized = /* @__PURE__ */ __name((m = "You need to sign in") => new AppError(401, API_ERROR_CODES.UNAUTHORIZED, m), "unauthorized");
+var forbidden = /* @__PURE__ */ __name((m = "You are not allowed to do that") => new AppError(403, API_ERROR_CODES.FORBIDDEN, m), "forbidden");
+var notFound = /* @__PURE__ */ __name((m = "Not found") => new AppError(404, API_ERROR_CODES.NOT_FOUND, m), "notFound");
+var conflict = /* @__PURE__ */ __name((m = "That already exists", f) => new AppError(409, API_ERROR_CODES.CONFLICT, m, f), "conflict");
+var tooLarge = /* @__PURE__ */ __name((m = "File is too large") => new AppError(413, API_ERROR_CODES.PAYLOAD_TOO_LARGE, m), "tooLarge");
+var rateLimited = /* @__PURE__ */ __name((m = "Too many attempts. Please wait and try again.") => new AppError(429, API_ERROR_CODES.RATE_LIMITED, m), "rateLimited");
+
+// src/lib/ids.ts
 var CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 function newId(at = Date.now()) {
   let timePart = "";
@@ -8642,7 +7586,6 @@ function newId(at = Date.now()) {
   return timePart + randPart;
 }
 __name(newId, "newId");
-__name2(newId, "newId");
 var lastId = "";
 function nextId() {
   let candidate = newId();
@@ -8651,7 +7594,8 @@ function nextId() {
   return candidate;
 }
 __name(nextId, "nextId");
-__name2(nextId, "nextId");
+
+// ../node_modules/drizzle-orm/entity.js
 var entityKind = /* @__PURE__ */ Symbol.for("drizzle:entityKind");
 function is(value, type) {
   if (!value || typeof value !== "object") {
@@ -8677,32 +7621,30 @@ function is(value, type) {
   return false;
 }
 __name(is, "is");
-__name2(is, "is");
+
+// ../node_modules/drizzle-orm/column.js
 var Column = class {
   static {
     __name(this, "Column");
   }
-  static {
-    __name2(this, "Column");
-  }
-  constructor(table32, config22) {
-    this.table = table32;
-    this.config = config22;
-    this.name = config22.name;
-    this.keyAsName = config22.keyAsName;
-    this.notNull = config22.notNull;
-    this.default = config22.default;
-    this.defaultFn = config22.defaultFn;
-    this.onUpdateFn = config22.onUpdateFn;
-    this.hasDefault = config22.hasDefault;
-    this.primary = config22.primaryKey;
-    this.isUnique = config22.isUnique;
-    this.uniqueName = config22.uniqueName;
-    this.uniqueType = config22.uniqueType;
-    this.dataType = config22.dataType;
-    this.columnType = config22.columnType;
-    this.generated = config22.generated;
-    this.generatedIdentity = config22.generatedIdentity;
+  constructor(table3, config2) {
+    this.table = table3;
+    this.config = config2;
+    this.name = config2.name;
+    this.keyAsName = config2.keyAsName;
+    this.notNull = config2.notNull;
+    this.default = config2.default;
+    this.defaultFn = config2.defaultFn;
+    this.onUpdateFn = config2.onUpdateFn;
+    this.hasDefault = config2.hasDefault;
+    this.primary = config2.primaryKey;
+    this.isUnique = config2.isUnique;
+    this.uniqueName = config2.uniqueName;
+    this.uniqueType = config2.uniqueType;
+    this.dataType = config2.dataType;
+    this.columnType = config2.columnType;
+    this.generated = config2.generated;
+    this.generatedIdentity = config2.generatedIdentity;
   }
   static [entityKind] = "Column";
   name;
@@ -8733,12 +7675,11 @@ var Column = class {
     return this.config.generated !== void 0 && this.config.generated.type !== "byDefault";
   }
 };
+
+// ../node_modules/drizzle-orm/column-builder.js
 var ColumnBuilder = class {
   static {
     __name(this, "ColumnBuilder");
-  }
-  static {
-    __name2(this, "ColumnBuilder");
   }
   static [entityKind] = "ColumnBuilder";
   config;
@@ -8840,13 +7781,14 @@ var ColumnBuilder = class {
     this.config.name = name;
   }
 };
+
+// ../node_modules/drizzle-orm/table.utils.js
 var TableName = /* @__PURE__ */ Symbol.for("drizzle:Name");
+
+// ../node_modules/drizzle-orm/pg-core/foreign-keys.js
 var ForeignKeyBuilder = class {
   static {
     __name(this, "ForeignKeyBuilder");
-  }
-  static {
-    __name2(this, "ForeignKeyBuilder");
   }
   static [entityKind] = "PgForeignKeyBuilder";
   /** @internal */
@@ -8855,9 +7797,9 @@ var ForeignKeyBuilder = class {
   _onUpdate = "no action";
   /** @internal */
   _onDelete = "no action";
-  constructor(config22, actions) {
+  constructor(config2, actions) {
     this.reference = () => {
-      const { name, columns: columns2, foreignColumns } = config22();
+      const { name, columns: columns2, foreignColumns } = config2();
       return { name, columns: columns2, foreignTable: foreignColumns[0].table, foreignColumns };
     };
     if (actions) {
@@ -8874,19 +7816,16 @@ var ForeignKeyBuilder = class {
     return this;
   }
   /** @internal */
-  build(table32) {
-    return new ForeignKey(table32, this);
+  build(table3) {
+    return new ForeignKey(table3, this);
   }
 };
 var ForeignKey = class {
   static {
     __name(this, "ForeignKey");
   }
-  static {
-    __name2(this, "ForeignKey");
-  }
-  constructor(table32, builder) {
-    this.table = table32;
+  constructor(table3, builder) {
+    this.table = table3;
     this.reference = builder.reference;
     this.onUpdate = builder._onUpdate;
     this.onDelete = builder._onDelete;
@@ -8908,22 +7847,21 @@ var ForeignKey = class {
     return name ?? `${chunks.join("_")}_fk`;
   }
 };
+
+// ../node_modules/drizzle-orm/tracing-utils.js
 function iife(fn, ...args) {
   return fn(...args);
 }
 __name(iife, "iife");
-__name2(iife, "iife");
-function uniqueKeyName(table32, columns2) {
-  return `${table32[TableName]}_${columns2.join("_")}_unique`;
+
+// ../node_modules/drizzle-orm/pg-core/unique-constraint.js
+function uniqueKeyName(table3, columns2) {
+  return `${table3[TableName]}_${columns2.join("_")}_unique`;
 }
 __name(uniqueKeyName, "uniqueKeyName");
-__name2(uniqueKeyName, "uniqueKeyName");
 var UniqueConstraintBuilder = class {
   static {
     __name(this, "UniqueConstraintBuilder");
-  }
-  static {
-    __name2(this, "UniqueConstraintBuilder");
   }
   constructor(columns2, name) {
     this.name = name;
@@ -8939,16 +7877,13 @@ var UniqueConstraintBuilder = class {
     return this;
   }
   /** @internal */
-  build(table32) {
-    return new UniqueConstraint(table32, this.columns, this.nullsNotDistinctConfig, this.name);
+  build(table3) {
+    return new UniqueConstraint(table3, this.columns, this.nullsNotDistinctConfig, this.name);
   }
 };
 var UniqueOnConstraintBuilder = class {
   static {
     __name(this, "UniqueOnConstraintBuilder");
-  }
-  static {
-    __name2(this, "UniqueOnConstraintBuilder");
   }
   static [entityKind] = "PgUniqueOnConstraintBuilder";
   /** @internal */
@@ -8964,11 +7899,8 @@ var UniqueConstraint = class {
   static {
     __name(this, "UniqueConstraint");
   }
-  static {
-    __name2(this, "UniqueConstraint");
-  }
-  constructor(table32, columns2, nullsNotDistinct, name) {
-    this.table = table32;
+  constructor(table3, columns2, nullsNotDistinct, name) {
+    this.table = table3;
     this.columns = columns2;
     this.name = name ?? uniqueKeyName(this.table, this.columns.map((column) => column.name));
     this.nullsNotDistinct = nullsNotDistinct;
@@ -8981,6 +7913,8 @@ var UniqueConstraint = class {
     return this.name;
   }
 };
+
+// ../node_modules/drizzle-orm/pg-core/utils/array.js
 function parsePgArrayValue(arrayString, startFrom, inQuotes) {
   for (let i = startFrom; i < arrayString.length; i++) {
     const char = arrayString[i];
@@ -9001,7 +7935,6 @@ function parsePgArrayValue(arrayString, startFrom, inQuotes) {
   return [arrayString.slice(startFrom).replace(/\\/g, ""), arrayString.length];
 }
 __name(parsePgArrayValue, "parsePgArrayValue");
-__name2(parsePgArrayValue, "parsePgArrayValue");
 function parsePgNestedArray(arrayString, startFrom = 0) {
   const result = [];
   let i = startFrom;
@@ -9043,13 +7976,11 @@ function parsePgNestedArray(arrayString, startFrom = 0) {
   return [result, i];
 }
 __name(parsePgNestedArray, "parsePgNestedArray");
-__name2(parsePgNestedArray, "parsePgNestedArray");
 function parsePgArray(arrayString) {
   const [result] = parsePgNestedArray(arrayString, 1);
   return result;
 }
 __name(parsePgArray, "parsePgArray");
-__name2(parsePgArray, "parsePgArray");
 function makePgArray(array) {
   return `{${array.map((item) => {
     if (Array.isArray(item)) {
@@ -9062,27 +7993,25 @@ function makePgArray(array) {
   }).join(",")}}`;
 }
 __name(makePgArray, "makePgArray");
-__name2(makePgArray, "makePgArray");
+
+// ../node_modules/drizzle-orm/pg-core/columns/common.js
 var PgColumnBuilder = class extends ColumnBuilder {
   static {
     __name(this, "PgColumnBuilder");
-  }
-  static {
-    __name2(this, "PgColumnBuilder");
   }
   foreignKeyConfigs = [];
   static [entityKind] = "PgColumnBuilder";
   array(size) {
     return new PgArrayBuilder(this.config.name, this, size);
   }
-  references(ref22, actions = {}) {
-    this.foreignKeyConfigs.push({ ref: ref22, actions });
+  references(ref2, actions = {}) {
+    this.foreignKeyConfigs.push({ ref: ref2, actions });
     return this;
   }
-  unique(name, config22) {
+  unique(name, config2) {
     this.config.isUnique = true;
     this.config.uniqueName = name;
-    this.config.uniqueType = config22?.nulls;
+    this.config.uniqueType = config2?.nulls;
     return this;
   }
   generatedAlwaysAs(as) {
@@ -9094,12 +8023,12 @@ var PgColumnBuilder = class extends ColumnBuilder {
     return this;
   }
   /** @internal */
-  buildForeignKeys(column, table32) {
-    return this.foreignKeyConfigs.map(({ ref: ref22, actions }) => {
+  buildForeignKeys(column, table3) {
+    return this.foreignKeyConfigs.map(({ ref: ref2, actions }) => {
       return iife(
-        (ref222, actions2) => {
+        (ref22, actions2) => {
           const builder = new ForeignKeyBuilder(() => {
-            const foreignColumn = ref222();
+            const foreignColumn = ref22();
             return { columns: [column], foreignColumns: [foreignColumn] };
           });
           if (actions2.onUpdate) {
@@ -9108,40 +8037,34 @@ var PgColumnBuilder = class extends ColumnBuilder {
           if (actions2.onDelete) {
             builder.onDelete(actions2.onDelete);
           }
-          return builder.build(table32);
+          return builder.build(table3);
         },
-        ref22,
+        ref2,
         actions
       );
     });
   }
   /** @internal */
-  buildExtraConfigColumn(table32) {
-    return new ExtraConfigColumn(table32, this.config);
+  buildExtraConfigColumn(table3) {
+    return new ExtraConfigColumn(table3, this.config);
   }
 };
 var PgColumn = class extends Column {
   static {
     __name(this, "PgColumn");
   }
-  static {
-    __name2(this, "PgColumn");
-  }
-  constructor(table32, config22) {
-    if (!config22.uniqueName) {
-      config22.uniqueName = uniqueKeyName(table32, [config22.name]);
+  constructor(table3, config2) {
+    if (!config2.uniqueName) {
+      config2.uniqueName = uniqueKeyName(table3, [config2.name]);
     }
-    super(table32, config22);
-    this.table = table32;
+    super(table3, config2);
+    this.table = table3;
   }
   static [entityKind] = "PgColumn";
 };
 var ExtraConfigColumn = class extends PgColumn {
   static {
     __name(this, "ExtraConfigColumn");
-  }
-  static {
-    __name2(this, "ExtraConfigColumn");
   }
   static [entityKind] = "ExtraConfigColumn";
   getSQLType() {
@@ -9211,9 +8134,6 @@ var IndexedColumn = class {
   static {
     __name(this, "IndexedColumn");
   }
-  static {
-    __name2(this, "IndexedColumn");
-  }
   static [entityKind] = "IndexedColumn";
   constructor(name, keyAsName, type, indexConfig) {
     this.name = name;
@@ -9230,9 +8150,6 @@ var PgArrayBuilder = class extends PgColumnBuilder {
   static {
     __name(this, "PgArrayBuilder");
   }
-  static {
-    __name2(this, "PgArrayBuilder");
-  }
   static [entityKind] = "PgArrayBuilder";
   constructor(name, baseBuilder, size) {
     super(name, "array", "PgArray");
@@ -9240,10 +8157,10 @@ var PgArrayBuilder = class extends PgColumnBuilder {
     this.config.size = size;
   }
   /** @internal */
-  build(table32) {
-    const baseColumn = this.config.baseBuilder.build(table32);
+  build(table3) {
+    const baseColumn = this.config.baseBuilder.build(table3);
     return new PgArray(
-      table32,
+      table3,
       this.config,
       baseColumn
     );
@@ -9251,16 +8168,13 @@ var PgArrayBuilder = class extends PgColumnBuilder {
 };
 var PgArray = class _PgArray extends PgColumn {
   static {
-    __name(this, "_PgArray");
+    __name(this, "PgArray");
   }
-  static {
-    __name2(this, "PgArray");
-  }
-  constructor(table32, config22, baseColumn, range) {
-    super(table32, config22);
+  constructor(table3, config2, baseColumn, range) {
+    super(table3, config2);
     this.baseColumn = baseColumn;
     this.range = range;
-    this.size = config22.size;
+    this.size = config2.size;
   }
   size;
   static [entityKind] = "PgArray";
@@ -9281,12 +8195,11 @@ var PgArray = class _PgArray extends PgColumn {
     return makePgArray(a);
   }
 };
+
+// ../node_modules/drizzle-orm/pg-core/columns/enum.js
 var PgEnumObjectColumnBuilder = class extends PgColumnBuilder {
   static {
     __name(this, "PgEnumObjectColumnBuilder");
-  }
-  static {
-    __name2(this, "PgEnumObjectColumnBuilder");
   }
   static [entityKind] = "PgEnumObjectColumnBuilder";
   constructor(name, enumInstance) {
@@ -9294,9 +8207,9 @@ var PgEnumObjectColumnBuilder = class extends PgColumnBuilder {
     this.config.enum = enumInstance;
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new PgEnumObjectColumn(
-      table32,
+      table3,
       this.config
     );
   }
@@ -9305,15 +8218,12 @@ var PgEnumObjectColumn = class extends PgColumn {
   static {
     __name(this, "PgEnumObjectColumn");
   }
-  static {
-    __name2(this, "PgEnumObjectColumn");
-  }
   static [entityKind] = "PgEnumObjectColumn";
   enum;
   enumValues = this.config.enum.enumValues;
-  constructor(table32, config22) {
-    super(table32, config22);
-    this.enum = config22.enum;
+  constructor(table3, config2) {
+    super(table3, config2);
+    this.enum = config2.enum;
   }
   getSQLType() {
     return this.enum.enumName;
@@ -9324,13 +8234,9 @@ function isPgEnum(obj) {
   return !!obj && typeof obj === "function" && isPgEnumSym in obj && obj[isPgEnumSym] === true;
 }
 __name(isPgEnum, "isPgEnum");
-__name2(isPgEnum, "isPgEnum");
 var PgEnumColumnBuilder = class extends PgColumnBuilder {
   static {
     __name(this, "PgEnumColumnBuilder");
-  }
-  static {
-    __name2(this, "PgEnumColumnBuilder");
   }
   static [entityKind] = "PgEnumColumnBuilder";
   constructor(name, enumInstance) {
@@ -9338,9 +8244,9 @@ var PgEnumColumnBuilder = class extends PgColumnBuilder {
     this.config.enum = enumInstance;
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new PgEnumColumn(
-      table32,
+      table3,
       this.config
     );
   }
@@ -9349,26 +8255,22 @@ var PgEnumColumn = class extends PgColumn {
   static {
     __name(this, "PgEnumColumn");
   }
-  static {
-    __name2(this, "PgEnumColumn");
-  }
   static [entityKind] = "PgEnumColumn";
   enum = this.config.enum;
   enumValues = this.config.enum.enumValues;
-  constructor(table32, config22) {
-    super(table32, config22);
-    this.enum = config22.enum;
+  constructor(table3, config2) {
+    super(table3, config2);
+    this.enum = config2.enum;
   }
   getSQLType() {
     return this.enum.enumName;
   }
 };
+
+// ../node_modules/drizzle-orm/subquery.js
 var Subquery = class {
   static {
     __name(this, "Subquery");
-  }
-  static {
-    __name2(this, "Subquery");
   }
   static [entityKind] = "Subquery";
   constructor(sql2, fields, alias, isWith = false, usedTables = []) {
@@ -9389,12 +8291,13 @@ var WithSubquery = class extends Subquery {
   static {
     __name(this, "WithSubquery");
   }
-  static {
-    __name2(this, "WithSubquery");
-  }
   static [entityKind] = "WithSubquery";
 };
-var version22 = "0.45.4";
+
+// ../node_modules/drizzle-orm/version.js
+var version2 = "0.45.4";
+
+// ../node_modules/drizzle-orm/tracing.js
 var otel;
 var rawTracer;
 var tracer = {
@@ -9403,7 +8306,7 @@ var tracer = {
       return fn();
     }
     if (!rawTracer) {
-      rawTracer = otel.trace.getTracer("drizzle-orm", version22);
+      rawTracer = otel.trace.getTracer("drizzle-orm", version2);
     }
     return iife(
       (otel2, rawTracer2) => rawTracer2.startActiveSpan(
@@ -9428,7 +8331,11 @@ var tracer = {
     );
   }
 };
+
+// ../node_modules/drizzle-orm/view-common.js
 var ViewBaseConfig = /* @__PURE__ */ Symbol.for("drizzle:ViewBaseConfig");
+
+// ../node_modules/drizzle-orm/table.js
 var Schema = /* @__PURE__ */ Symbol.for("drizzle:Schema");
 var Columns = /* @__PURE__ */ Symbol.for("drizzle:Columns");
 var ExtraConfigColumns = /* @__PURE__ */ Symbol.for("drizzle:ExtraConfigColumns");
@@ -9440,9 +8347,6 @@ var IsDrizzleTable = /* @__PURE__ */ Symbol.for("drizzle:IsDrizzleTable");
 var Table = class {
   static {
     __name(this, "Table");
-  }
-  static {
-    __name2(this, "Table");
   }
   static [entityKind] = "Table";
   /** @internal */
@@ -9489,22 +8393,19 @@ var Table = class {
     this[BaseName] = baseName;
   }
 };
-function getTableName(table32) {
-  return table32[TableName];
+function getTableName(table3) {
+  return table3[TableName];
 }
 __name(getTableName, "getTableName");
-__name2(getTableName, "getTableName");
-function getTableUniqueName(table32) {
-  return `${table32[Schema] ?? "public"}.${table32[TableName]}`;
+function getTableUniqueName(table3) {
+  return `${table3[Schema] ?? "public"}.${table3[TableName]}`;
 }
 __name(getTableUniqueName, "getTableUniqueName");
-__name2(getTableUniqueName, "getTableUniqueName");
+
+// ../node_modules/drizzle-orm/sql/sql.js
 var FakePrimitiveParam = class {
   static {
     __name(this, "FakePrimitiveParam");
-  }
-  static {
-    __name2(this, "FakePrimitiveParam");
   }
   static [entityKind] = "FakePrimitiveParam";
 };
@@ -9512,7 +8413,6 @@ function isSQLWrapper(value) {
   return value !== null && value !== void 0 && typeof value.getSQL === "function";
 }
 __name(isSQLWrapper, "isSQLWrapper");
-__name2(isSQLWrapper, "isSQLWrapper");
 function mergeQueries(queries) {
   const result = { sql: "", params: [] };
   for (const query of queries) {
@@ -9528,13 +8428,9 @@ function mergeQueries(queries) {
   return result;
 }
 __name(mergeQueries, "mergeQueries");
-__name2(mergeQueries, "mergeQueries");
 var StringChunk = class {
   static {
     __name(this, "StringChunk");
-  }
-  static {
-    __name2(this, "StringChunk");
   }
   static [entityKind] = "StringChunk";
   value;
@@ -9547,10 +8443,7 @@ var StringChunk = class {
 };
 var SQL = class _SQL {
   static {
-    __name(this, "_SQL");
-  }
-  static {
-    __name2(this, "SQL");
+    __name(this, "SQL");
   }
   constructor(queryChunks) {
     this.queryChunks = queryChunks;
@@ -9573,9 +8466,9 @@ var SQL = class _SQL {
     this.queryChunks.push(...query.queryChunks);
     return this;
   }
-  toQuery(config22) {
+  toQuery(config2) {
     return tracer.startActiveSpan("drizzle.buildSQL", (span) => {
-      const query = this.buildQueryFromSourceParams(this.queryChunks, config22);
+      const query = this.buildQueryFromSourceParams(this.queryChunks, config2);
       span?.setAttributes({
         "drizzle.query.text": query.sql,
         "drizzle.query.params": JSON.stringify(query.params)
@@ -9584,7 +8477,7 @@ var SQL = class _SQL {
     });
   }
   buildQueryFromSourceParams(chunks, _config) {
-    const config22 = Object.assign({}, _config, {
+    const config2 = Object.assign({}, _config, {
       inlineParams: _config.inlineParams || this.shouldInlineParams,
       paramStartIndex: _config.paramStartIndex || { value: 0 }
     });
@@ -9595,7 +8488,7 @@ var SQL = class _SQL {
       prepareTyping,
       inlineParams,
       paramStartIndex
-    } = config22;
+    } = config2;
     return mergeQueries(chunks.map((chunk) => {
       if (is(chunk, StringChunk)) {
         return { sql: chunk.value.join(""), params: [] };
@@ -9615,11 +8508,11 @@ var SQL = class _SQL {
           }
         }
         result.push(new StringChunk(")"));
-        return this.buildQueryFromSourceParams(result, config22);
+        return this.buildQueryFromSourceParams(result, config2);
       }
       if (is(chunk, _SQL)) {
         return this.buildQueryFromSourceParams(chunk.queryChunks, {
-          ...config22,
+          ...config2,
           inlineParams: inlineParams || chunk.shouldInlineParams
         });
       }
@@ -9656,10 +8549,10 @@ var SQL = class _SQL {
         }
         const mappedValue = chunk.value === null ? null : chunk.encoder.mapToDriverValue(chunk.value);
         if (is(mappedValue, _SQL)) {
-          return this.buildQueryFromSourceParams([mappedValue], config22);
+          return this.buildQueryFromSourceParams([mappedValue], config2);
         }
         if (inlineParams) {
-          return { sql: this.mapInlineParam(mappedValue, config22), params: [] };
+          return { sql: this.mapInlineParam(mappedValue, config2), params: [] };
         }
         let typings = ["none"];
         if (prepareTyping) {
@@ -9682,7 +8575,7 @@ var SQL = class _SQL {
           chunk._.sql,
           new StringChunk(") "),
           new Name(chunk._.alias)
-        ], config22);
+        ], config2);
       }
       if (isPgEnum(chunk)) {
         if (chunk.schema) {
@@ -9692,16 +8585,16 @@ var SQL = class _SQL {
       }
       if (isSQLWrapper(chunk)) {
         if (chunk.shouldOmitSQLParens?.()) {
-          return this.buildQueryFromSourceParams([chunk.getSQL()], config22);
+          return this.buildQueryFromSourceParams([chunk.getSQL()], config2);
         }
         return this.buildQueryFromSourceParams([
           new StringChunk("("),
           chunk.getSQL(),
           new StringChunk(")")
-        ], config22);
+        ], config2);
       }
       if (inlineParams) {
-        return { sql: this.mapInlineParam(chunk, config22), params: [] };
+        return { sql: this.mapInlineParam(chunk, config2), params: [] };
       }
       return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
     }));
@@ -9756,9 +8649,6 @@ var Name = class {
   static {
     __name(this, "Name");
   }
-  static {
-    __name2(this, "Name");
-  }
   constructor(value) {
     this.value = value;
   }
@@ -9772,12 +8662,11 @@ function isDriverValueEncoder(value) {
   return typeof value === "object" && value !== null && "mapToDriverValue" in value && typeof value.mapToDriverValue === "function";
 }
 __name(isDriverValueEncoder, "isDriverValueEncoder");
-__name2(isDriverValueEncoder, "isDriverValueEncoder");
 var noopDecoder = {
-  mapFromDriverValue: /* @__PURE__ */ __name2((value) => value, "mapFromDriverValue")
+  mapFromDriverValue: /* @__PURE__ */ __name((value) => value, "mapFromDriverValue")
 };
 var noopEncoder = {
-  mapToDriverValue: /* @__PURE__ */ __name2((value) => value, "mapToDriverValue")
+  mapToDriverValue: /* @__PURE__ */ __name((value) => value, "mapToDriverValue")
 };
 var noopMapper = {
   ...noopDecoder,
@@ -9786,9 +8675,6 @@ var noopMapper = {
 var Param = class {
   static {
     __name(this, "Param");
-  }
-  static {
-    __name2(this, "Param");
   }
   /**
    * @param value - Parameter value
@@ -9815,25 +8701,21 @@ function sql(strings, ...params) {
   return new SQL(queryChunks);
 }
 __name(sql, "sql");
-__name2(sql, "sql");
 ((sql2) => {
   function empty() {
     return new SQL([]);
   }
   __name(empty, "empty");
-  __name2(empty, "empty");
   sql2.empty = empty;
   function fromList(list) {
     return new SQL(list);
   }
   __name(fromList, "fromList");
-  __name2(fromList, "fromList");
   sql2.fromList = fromList;
   function raw2(str) {
     return new SQL([new StringChunk(str)]);
   }
-  __name(raw2, "raw2");
-  __name2(raw2, "raw");
+  __name(raw2, "raw");
   sql2.raw = raw2;
   function join(chunks, separator) {
     const result = [];
@@ -9846,34 +8728,27 @@ __name2(sql, "sql");
     return new SQL(result);
   }
   __name(join, "join");
-  __name2(join, "join");
   sql2.join = join;
   function identifier(value) {
     return new Name(value);
   }
   __name(identifier, "identifier");
-  __name2(identifier, "identifier");
   sql2.identifier = identifier;
   function placeholder2(name2) {
     return new Placeholder(name2);
   }
   __name(placeholder2, "placeholder2");
-  __name2(placeholder2, "placeholder2");
   sql2.placeholder = placeholder2;
   function param2(value, encoder) {
     return new Param(value, encoder);
   }
   __name(param2, "param2");
-  __name2(param2, "param2");
   sql2.param = param2;
 })(sql || (sql = {}));
 ((SQL2) => {
   class Aliased {
     static {
       __name(this, "Aliased");
-    }
-    static {
-      __name2(this, "Aliased");
     }
     constructor(sql2, fieldAlias) {
       this.sql = sql2;
@@ -9895,9 +8770,6 @@ __name2(sql, "sql");
 var Placeholder = class {
   static {
     __name(this, "Placeholder");
-  }
-  static {
-    __name2(this, "Placeholder");
   }
   constructor(name2) {
     this.name = name2;
@@ -9925,14 +8797,10 @@ function fillPlaceholders(params, values2) {
   });
 }
 __name(fillPlaceholders, "fillPlaceholders");
-__name2(fillPlaceholders, "fillPlaceholders");
 var IsDrizzleView = /* @__PURE__ */ Symbol.for("drizzle:IsDrizzleView");
 var View = class {
   static {
     __name(this, "View");
-  }
-  static {
-    __name2(this, "View");
   }
   static [entityKind] = "View";
   /** @internal */
@@ -9963,15 +8831,14 @@ Table.prototype.getSQL = function() {
 Subquery.prototype.getSQL = function() {
   return new SQL([this]);
 };
+
+// ../node_modules/drizzle-orm/alias.js
 var ColumnAliasProxyHandler = class {
   static {
     __name(this, "ColumnAliasProxyHandler");
   }
-  static {
-    __name2(this, "ColumnAliasProxyHandler");
-  }
-  constructor(table32) {
-    this.table = table32;
+  constructor(table3) {
+    this.table = table3;
   }
   static [entityKind] = "ColumnAliasProxyHandler";
   get(columnObj, prop) {
@@ -9984,9 +8851,6 @@ var ColumnAliasProxyHandler = class {
 var TableAliasProxyHandler = class {
   static {
     __name(this, "TableAliasProxyHandler");
-  }
-  static {
-    __name2(this, "TableAliasProxyHandler");
   }
   constructor(alias, replaceOriginalName) {
     this.alias = alias;
@@ -10035,9 +8899,6 @@ var RelationTableAliasProxyHandler = class {
   static {
     __name(this, "RelationTableAliasProxyHandler");
   }
-  static {
-    __name2(this, "RelationTableAliasProxyHandler");
-  }
   constructor(alias) {
     this.alias = alias;
   }
@@ -10049,11 +8910,10 @@ var RelationTableAliasProxyHandler = class {
     return target[prop];
   }
 };
-function aliasedTable(table32, tableAlias) {
-  return new Proxy(table32, new TableAliasProxyHandler(tableAlias, false));
+function aliasedTable(table3, tableAlias) {
+  return new Proxy(table3, new TableAliasProxyHandler(tableAlias, false));
 }
 __name(aliasedTable, "aliasedTable");
-__name2(aliasedTable, "aliasedTable");
 function aliasedTableColumn(column, tableAlias) {
   return new Proxy(
     column,
@@ -10061,12 +8921,10 @@ function aliasedTableColumn(column, tableAlias) {
   );
 }
 __name(aliasedTableColumn, "aliasedTableColumn");
-__name2(aliasedTableColumn, "aliasedTableColumn");
 function mapColumnsInAliasedSQLToAlias(query, alias) {
   return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias), query.fieldAlias);
 }
 __name(mapColumnsInAliasedSQLToAlias, "mapColumnsInAliasedSQLToAlias");
-__name2(mapColumnsInAliasedSQLToAlias, "mapColumnsInAliasedSQLToAlias");
 function mapColumnsInSQLToAlias(query, alias) {
   return sql.join(query.queryChunks.map((c) => {
     if (is(c, Column)) {
@@ -10082,13 +8940,11 @@ function mapColumnsInSQLToAlias(query, alias) {
   }));
 }
 __name(mapColumnsInSQLToAlias, "mapColumnsInSQLToAlias");
-__name2(mapColumnsInSQLToAlias, "mapColumnsInSQLToAlias");
+
+// ../node_modules/drizzle-orm/errors.js
 var DrizzleError = class extends Error {
   static {
     __name(this, "DrizzleError");
-  }
-  static {
-    __name2(this, "DrizzleError");
   }
   static [entityKind] = "DrizzleError";
   constructor({ message, cause }) {
@@ -10099,10 +8955,7 @@ var DrizzleError = class extends Error {
 };
 var DrizzleQueryError = class _DrizzleQueryError extends Error {
   static {
-    __name(this, "_DrizzleQueryError");
-  }
-  static {
-    __name2(this, "DrizzleQueryError");
+    __name(this, "DrizzleQueryError");
   }
   constructor(query, params, cause) {
     super(`Failed query: ${query}
@@ -10118,20 +8971,16 @@ var TransactionRollbackError = class extends DrizzleError {
   static {
     __name(this, "TransactionRollbackError");
   }
-  static {
-    __name2(this, "TransactionRollbackError");
-  }
   static [entityKind] = "TransactionRollbackError";
   constructor() {
     super({ message: "Rollback" });
   }
 };
+
+// ../node_modules/drizzle-orm/logger.js
 var ConsoleLogWriter = class {
   static {
     __name(this, "ConsoleLogWriter");
-  }
-  static {
-    __name2(this, "ConsoleLogWriter");
   }
   static [entityKind] = "ConsoleLogWriter";
   write(message) {
@@ -10142,13 +8991,10 @@ var DefaultLogger = class {
   static {
     __name(this, "DefaultLogger");
   }
-  static {
-    __name2(this, "DefaultLogger");
-  }
   static [entityKind] = "DefaultLogger";
   writer;
-  constructor(config22) {
-    this.writer = config22?.writer ?? new ConsoleLogWriter();
+  constructor(config2) {
+    this.writer = config2?.writer ?? new ConsoleLogWriter();
   }
   logQuery(query, params) {
     const stringifiedParams = params.map((p) => {
@@ -10166,19 +9012,15 @@ var NoopLogger = class {
   static {
     __name(this, "NoopLogger");
   }
-  static {
-    __name2(this, "NoopLogger");
-  }
   static [entityKind] = "NoopLogger";
   logQuery() {
   }
 };
+
+// ../node_modules/drizzle-orm/query-promise.js
 var QueryPromise = class {
   static {
     __name(this, "QueryPromise");
-  }
-  static {
-    __name2(this, "QueryPromise");
   }
   static [entityKind] = "QueryPromise";
   [Symbol.toStringTag] = "QueryPromise";
@@ -10201,6 +9043,8 @@ var QueryPromise = class {
     return this.execute().then(onFulfilled, onRejected);
   }
 };
+
+// ../node_modules/drizzle-orm/utils.js
 function mapResultRow(columns2, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns2.reduce(
@@ -10249,7 +9093,6 @@ function mapResultRow(columns2, row, joinsNotNullableMap) {
   return result;
 }
 __name(mapResultRow, "mapResultRow");
-__name2(mapResultRow, "mapResultRow");
 function orderSelectedFields(fields, pathPrefix) {
   return Object.entries(fields).reduce((result, [name, field]) => {
     if (typeof name !== "string") {
@@ -10267,7 +9110,6 @@ function orderSelectedFields(fields, pathPrefix) {
   }, []);
 }
 __name(orderSelectedFields, "orderSelectedFields");
-__name2(orderSelectedFields, "orderSelectedFields");
 function haveSameKeys(left, right) {
   const leftKeys = Object.keys(left);
   const rightKeys = Object.keys(right);
@@ -10282,13 +9124,12 @@ function haveSameKeys(left, right) {
   return true;
 }
 __name(haveSameKeys, "haveSameKeys");
-__name2(haveSameKeys, "haveSameKeys");
-function mapUpdateSet(table32, values2) {
+function mapUpdateSet(table3, values2) {
   const entries = Object.entries(values2).filter(([, value]) => value !== void 0).map(([key, value]) => {
     if (is(value, SQL) || is(value, Column)) {
       return [key, value];
     } else {
-      return [key, new Param(value, table32[Table.Symbol.Columns][key])];
+      return [key, new Param(value, table3[Table.Symbol.Columns][key])];
     }
   });
   if (entries.length === 0) {
@@ -10297,7 +9138,6 @@ function mapUpdateSet(table32, values2) {
   return Object.fromEntries(entries);
 }
 __name(mapUpdateSet, "mapUpdateSet");
-__name2(mapUpdateSet, "mapUpdateSet");
 function applyMixins(baseClass, extendedClasses) {
   for (const extendedClass of extendedClasses) {
     for (const name of Object.getOwnPropertyNames(extendedClass.prototype)) {
@@ -10311,17 +9151,14 @@ function applyMixins(baseClass, extendedClasses) {
   }
 }
 __name(applyMixins, "applyMixins");
-__name2(applyMixins, "applyMixins");
-function getTableColumns(table32) {
-  return table32[Table.Symbol.Columns];
+function getTableColumns(table3) {
+  return table3[Table.Symbol.Columns];
 }
 __name(getTableColumns, "getTableColumns");
-__name2(getTableColumns, "getTableColumns");
-function getTableLikeName(table32) {
-  return is(table32, Subquery) ? table32._.alias : is(table32, View) ? table32[ViewBaseConfig].name : is(table32, SQL) ? void 0 : table32[Table.Symbol.IsAlias] ? table32[Table.Symbol.Name] : table32[Table.Symbol.BaseName];
+function getTableLikeName(table3) {
+  return is(table3, Subquery) ? table3._.alias : is(table3, View) ? table3[ViewBaseConfig].name : is(table3, SQL) ? void 0 : table3[Table.Symbol.IsAlias] ? table3[Table.Symbol.Name] : table3[Table.Symbol.BaseName];
 }
 __name(getTableLikeName, "getTableLikeName");
-__name2(getTableLikeName, "getTableLikeName");
 function getColumnNameAndConfig(a, b) {
   return {
     name: typeof a === "string" && a.length > 0 ? a : "",
@@ -10329,16 +9166,14 @@ function getColumnNameAndConfig(a, b) {
   };
 }
 __name(getColumnNameAndConfig, "getColumnNameAndConfig");
-__name2(getColumnNameAndConfig, "getColumnNameAndConfig");
 var textDecoder = typeof TextDecoder === "undefined" ? null : new TextDecoder();
+
+// ../node_modules/drizzle-orm/pg-core/table.js
 var InlineForeignKeys = /* @__PURE__ */ Symbol.for("drizzle:PgInlineForeignKeys");
 var EnableRLS = /* @__PURE__ */ Symbol.for("drizzle:EnableRLS");
 var PgTable = class extends Table {
   static {
     __name(this, "PgTable");
-  }
-  static {
-    __name2(this, "PgTable");
   }
   static [entityKind] = "PgTable";
   /** @internal */
@@ -10355,12 +9190,11 @@ var PgTable = class extends Table {
   /** @internal */
   [Table.Symbol.ExtraConfigColumns] = {};
 };
+
+// ../node_modules/drizzle-orm/pg-core/primary-keys.js
 var PrimaryKeyBuilder = class {
   static {
     __name(this, "PrimaryKeyBuilder");
-  }
-  static {
-    __name2(this, "PrimaryKeyBuilder");
   }
   static [entityKind] = "PgPrimaryKeyBuilder";
   /** @internal */
@@ -10372,19 +9206,16 @@ var PrimaryKeyBuilder = class {
     this.name = name;
   }
   /** @internal */
-  build(table32) {
-    return new PrimaryKey(table32, this.columns, this.name);
+  build(table3) {
+    return new PrimaryKey(table3, this.columns, this.name);
   }
 };
 var PrimaryKey = class {
   static {
     __name(this, "PrimaryKey");
   }
-  static {
-    __name2(this, "PrimaryKey");
-  }
-  constructor(table32, columns2, name) {
-    this.table = table32;
+  constructor(table3, columns2, name) {
+    this.table = table3;
     this.columns = columns2;
     this.name = name;
   }
@@ -10395,6 +9226,8 @@ var PrimaryKey = class {
     return this.name ?? `${this.table[PgTable.Symbol.Name]}_${this.columns.map((column) => column.name).join("_")}_pk`;
   }
 };
+
+// ../node_modules/drizzle-orm/sql/expressions/conditions.js
 function bindIfParam(value, column) {
   if (isDriverValueEncoder(column) && !isSQLWrapper(value) && !is(value, Param) && !is(value, Placeholder) && !is(value, Column) && !is(value, Table) && !is(value, View)) {
     return new Param(value, column);
@@ -10402,11 +9235,10 @@ function bindIfParam(value, column) {
   return value;
 }
 __name(bindIfParam, "bindIfParam");
-__name2(bindIfParam, "bindIfParam");
-var eq = /* @__PURE__ */ __name2((left, right) => {
+var eq = /* @__PURE__ */ __name((left, right) => {
   return sql`${left} = ${bindIfParam(right, left)}`;
 }, "eq");
-var ne = /* @__PURE__ */ __name2((left, right) => {
+var ne = /* @__PURE__ */ __name((left, right) => {
   return sql`${left} <> ${bindIfParam(right, left)}`;
 }, "ne");
 function and(...unfilteredConditions) {
@@ -10426,7 +9258,6 @@ function and(...unfilteredConditions) {
   ]);
 }
 __name(and, "and");
-__name2(and, "and");
 function or(...unfilteredConditions) {
   const conditions = unfilteredConditions.filter(
     (c) => c !== void 0
@@ -10444,22 +9275,20 @@ function or(...unfilteredConditions) {
   ]);
 }
 __name(or, "or");
-__name2(or, "or");
 function not(condition) {
   return sql`not ${condition}`;
 }
 __name(not, "not");
-__name2(not, "not");
-var gt = /* @__PURE__ */ __name2((left, right) => {
+var gt = /* @__PURE__ */ __name((left, right) => {
   return sql`${left} > ${bindIfParam(right, left)}`;
 }, "gt");
-var gte = /* @__PURE__ */ __name2((left, right) => {
+var gte = /* @__PURE__ */ __name((left, right) => {
   return sql`${left} >= ${bindIfParam(right, left)}`;
 }, "gte");
-var lt = /* @__PURE__ */ __name2((left, right) => {
+var lt = /* @__PURE__ */ __name((left, right) => {
   return sql`${left} < ${bindIfParam(right, left)}`;
 }, "lt");
-var lte = /* @__PURE__ */ __name2((left, right) => {
+var lte = /* @__PURE__ */ __name((left, right) => {
   return sql`${left} <= ${bindIfParam(right, left)}`;
 }, "lte");
 function inArray(column, values2) {
@@ -10472,7 +9301,6 @@ function inArray(column, values2) {
   return sql`${column} in ${bindIfParam(values2, column)}`;
 }
 __name(inArray, "inArray");
-__name2(inArray, "inArray");
 function notInArray(column, values2) {
   if (Array.isArray(values2)) {
     if (values2.length === 0) {
@@ -10483,27 +9311,22 @@ function notInArray(column, values2) {
   return sql`${column} not in ${bindIfParam(values2, column)}`;
 }
 __name(notInArray, "notInArray");
-__name2(notInArray, "notInArray");
 function isNull(value) {
   return sql`${value} is null`;
 }
 __name(isNull, "isNull");
-__name2(isNull, "isNull");
 function isNotNull(value) {
   return sql`${value} is not null`;
 }
 __name(isNotNull, "isNotNull");
-__name2(isNotNull, "isNotNull");
 function exists(subquery) {
   return sql`exists ${subquery}`;
 }
 __name(exists, "exists");
-__name2(exists, "exists");
 function notExists(subquery) {
   return sql`not exists ${subquery}`;
 }
 __name(notExists, "notExists");
-__name2(notExists, "notExists");
 function between(column, min, max) {
   return sql`${column} between ${bindIfParam(min, column)} and ${bindIfParam(
     max,
@@ -10511,7 +9334,6 @@ function between(column, min, max) {
   )}`;
 }
 __name(between, "between");
-__name2(between, "between");
 function notBetween(column, min, max) {
   return sql`${column} not between ${bindIfParam(
     min,
@@ -10519,43 +9341,37 @@ function notBetween(column, min, max) {
   )} and ${bindIfParam(max, column)}`;
 }
 __name(notBetween, "notBetween");
-__name2(notBetween, "notBetween");
 function like(column, value) {
   return sql`${column} like ${value}`;
 }
 __name(like, "like");
-__name2(like, "like");
 function notLike(column, value) {
   return sql`${column} not like ${value}`;
 }
 __name(notLike, "notLike");
-__name2(notLike, "notLike");
 function ilike(column, value) {
   return sql`${column} ilike ${value}`;
 }
 __name(ilike, "ilike");
-__name2(ilike, "ilike");
 function notIlike(column, value) {
   return sql`${column} not ilike ${value}`;
 }
 __name(notIlike, "notIlike");
-__name2(notIlike, "notIlike");
+
+// ../node_modules/drizzle-orm/sql/expressions/select.js
 function asc(column) {
   return sql`${column} asc`;
 }
 __name(asc, "asc");
-__name2(asc, "asc");
 function desc(column) {
   return sql`${column} desc`;
 }
 __name(desc, "desc");
-__name2(desc, "desc");
+
+// ../node_modules/drizzle-orm/relations.js
 var Relation = class {
   static {
     __name(this, "Relation");
-  }
-  static {
-    __name2(this, "Relation");
   }
   constructor(sourceTable, referencedTable, relationName) {
     this.sourceTable = sourceTable;
@@ -10571,25 +9387,19 @@ var Relations = class {
   static {
     __name(this, "Relations");
   }
-  static {
-    __name2(this, "Relations");
-  }
-  constructor(table32, config22) {
-    this.table = table32;
-    this.config = config22;
+  constructor(table3, config2) {
+    this.table = table3;
+    this.config = config2;
   }
   static [entityKind] = "Relations";
 };
 var One = class _One extends Relation {
   static {
-    __name(this, "_One");
+    __name(this, "One");
   }
-  static {
-    __name2(this, "One");
-  }
-  constructor(sourceTable, referencedTable, config22, isNullable) {
-    super(sourceTable, referencedTable, config22?.relationName);
-    this.config = config22;
+  constructor(sourceTable, referencedTable, config2, isNullable) {
+    super(sourceTable, referencedTable, config2?.relationName);
+    this.config = config2;
     this.isNullable = isNullable;
   }
   static [entityKind] = "One";
@@ -10606,14 +9416,11 @@ var One = class _One extends Relation {
 };
 var Many = class _Many extends Relation {
   static {
-    __name(this, "_Many");
+    __name(this, "Many");
   }
-  static {
-    __name2(this, "Many");
-  }
-  constructor(sourceTable, referencedTable, config22) {
-    super(sourceTable, referencedTable, config22?.relationName);
-    this.config = config22;
+  constructor(sourceTable, referencedTable, config2) {
+    super(sourceTable, referencedTable, config2?.relationName);
+    this.config = config2;
   }
   static [entityKind] = "Many";
   withFieldName(fieldName) {
@@ -10653,7 +9460,6 @@ function getOperators() {
   };
 }
 __name(getOperators, "getOperators");
-__name2(getOperators, "getOperators");
 function getOrderByOperators() {
   return {
     sql,
@@ -10662,7 +9468,6 @@ function getOrderByOperators() {
   };
 }
 __name(getOrderByOperators, "getOrderByOperators");
-__name2(getOrderByOperators, "getOrderByOperators");
 function extractTablesRelationalConfig(schema, configHelpers) {
   if (Object.keys(schema).length === 1 && "default" in schema && !is(schema["default"], Table)) {
     schema = schema["default"];
@@ -10727,26 +9532,23 @@ function extractTablesRelationalConfig(schema, configHelpers) {
   return { tables: tablesConfig, tableNamesMap };
 }
 __name(extractTablesRelationalConfig, "extractTablesRelationalConfig");
-__name2(extractTablesRelationalConfig, "extractTablesRelationalConfig");
 function createOne(sourceTable) {
-  return /* @__PURE__ */ __name2(/* @__PURE__ */ __name(function one(table32, config22) {
+  return /* @__PURE__ */ __name(function one(table3, config2) {
     return new One(
       sourceTable,
-      table32,
-      config22,
-      config22?.fields.reduce((res, f) => res && f.notNull, true) ?? false
+      table3,
+      config2,
+      config2?.fields.reduce((res, f) => res && f.notNull, true) ?? false
     );
-  }, "one"), "one");
+  }, "one");
 }
 __name(createOne, "createOne");
-__name2(createOne, "createOne");
 function createMany(sourceTable) {
-  return /* @__PURE__ */ __name2(/* @__PURE__ */ __name(function many(referencedTable, config22) {
-    return new Many(sourceTable, referencedTable, config22);
-  }, "many"), "many");
+  return /* @__PURE__ */ __name(function many(referencedTable, config2) {
+    return new Many(sourceTable, referencedTable, config2);
+  }, "many");
 }
 __name(createMany, "createMany");
-__name2(createMany, "createMany");
 function normalizeRelation(schema, tableNamesMap, relation) {
   if (is(relation, One) && relation.config) {
     return {
@@ -10797,7 +9599,6 @@ function normalizeRelation(schema, tableNamesMap, relation) {
   );
 }
 __name(normalizeRelation, "normalizeRelation");
-__name2(normalizeRelation, "normalizeRelation");
 function createTableRelationsHelpers(sourceTable) {
   return {
     one: createOne(sourceTable),
@@ -10805,7 +9606,6 @@ function createTableRelationsHelpers(sourceTable) {
   };
 }
 __name(createTableRelationsHelpers, "createTableRelationsHelpers");
-__name2(createTableRelationsHelpers, "createTableRelationsHelpers");
 function mapRelationalRow(tablesConfig, tableConfig, row, buildQueryResultSelection, mapColumnValue = (value) => value) {
   const result = {};
   for (const [
@@ -10848,19 +9648,19 @@ function mapRelationalRow(tablesConfig, tableConfig, row, buildQueryResultSelect
   return result;
 }
 __name(mapRelationalRow, "mapRelationalRow");
-__name2(mapRelationalRow, "mapRelationalRow");
-var createMiddleware = /* @__PURE__ */ __name2((middleware) => middleware, "createMiddleware");
+
+// ../node_modules/hono/dist/helper/factory/index.js
+var createMiddleware = /* @__PURE__ */ __name((middleware) => middleware, "createMiddleware");
+
+// ../node_modules/drizzle-orm/selection-proxy.js
 var SelectionProxyHandler = class _SelectionProxyHandler {
   static {
-    __name(this, "_SelectionProxyHandler");
-  }
-  static {
-    __name2(this, "SelectionProxyHandler");
+    __name(this, "SelectionProxyHandler");
   }
   static [entityKind] = "SelectionProxyHandler";
   config;
-  constructor(config22) {
-    this.config = { ...config22 };
+  constructor(config2) {
+    this.config = { ...config2 };
   }
   get(subquery, prop) {
     if (prop === "_") {
@@ -10922,12 +9722,11 @@ var SelectionProxyHandler = class _SelectionProxyHandler {
     return new Proxy(value, new _SelectionProxyHandler(this.config));
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/foreign-keys.js
 var ForeignKeyBuilder2 = class {
   static {
-    __name(this, "ForeignKeyBuilder2");
-  }
-  static {
-    __name2(this, "ForeignKeyBuilder");
+    __name(this, "ForeignKeyBuilder");
   }
   static [entityKind] = "SQLiteForeignKeyBuilder";
   /** @internal */
@@ -10936,9 +9735,9 @@ var ForeignKeyBuilder2 = class {
   _onUpdate;
   /** @internal */
   _onDelete;
-  constructor(config22, actions) {
+  constructor(config2, actions) {
     this.reference = () => {
-      const { name, columns: columns2, foreignColumns } = config22();
+      const { name, columns: columns2, foreignColumns } = config2();
       return { name, columns: columns2, foreignTable: foreignColumns[0].table, foreignColumns };
     };
     if (actions) {
@@ -10955,19 +9754,16 @@ var ForeignKeyBuilder2 = class {
     return this;
   }
   /** @internal */
-  build(table32) {
-    return new ForeignKey2(table32, this);
+  build(table3) {
+    return new ForeignKey2(table3, this);
   }
 };
 var ForeignKey2 = class {
   static {
-    __name(this, "ForeignKey2");
+    __name(this, "ForeignKey");
   }
-  static {
-    __name2(this, "ForeignKey");
-  }
-  constructor(table32, builder) {
-    this.table = table32;
+  constructor(table3, builder) {
+    this.table = table3;
     this.reference = builder.reference;
     this.onUpdate = builder._onUpdate;
     this.onDelete = builder._onDelete;
@@ -10989,17 +9785,15 @@ var ForeignKey2 = class {
     return name ?? `${chunks.join("_")}_fk`;
   }
 };
-function uniqueKeyName2(table32, columns2) {
-  return `${table32[TableName]}_${columns2.join("_")}_unique`;
+
+// ../node_modules/drizzle-orm/sqlite-core/unique-constraint.js
+function uniqueKeyName2(table3, columns2) {
+  return `${table3[TableName]}_${columns2.join("_")}_unique`;
 }
-__name(uniqueKeyName2, "uniqueKeyName2");
-__name2(uniqueKeyName2, "uniqueKeyName");
+__name(uniqueKeyName2, "uniqueKeyName");
 var UniqueConstraintBuilder2 = class {
   static {
-    __name(this, "UniqueConstraintBuilder2");
-  }
-  static {
-    __name2(this, "UniqueConstraintBuilder");
+    __name(this, "UniqueConstraintBuilder");
   }
   constructor(columns2, name) {
     this.name = name;
@@ -11009,16 +9803,13 @@ var UniqueConstraintBuilder2 = class {
   /** @internal */
   columns;
   /** @internal */
-  build(table32) {
-    return new UniqueConstraint2(table32, this.columns, this.name);
+  build(table3) {
+    return new UniqueConstraint2(table3, this.columns, this.name);
   }
 };
 var UniqueOnConstraintBuilder2 = class {
   static {
-    __name(this, "UniqueOnConstraintBuilder2");
-  }
-  static {
-    __name2(this, "UniqueOnConstraintBuilder");
+    __name(this, "UniqueOnConstraintBuilder");
   }
   static [entityKind] = "SQLiteUniqueOnConstraintBuilder";
   /** @internal */
@@ -11032,13 +9823,10 @@ var UniqueOnConstraintBuilder2 = class {
 };
 var UniqueConstraint2 = class {
   static {
-    __name(this, "UniqueConstraint2");
+    __name(this, "UniqueConstraint");
   }
-  static {
-    __name2(this, "UniqueConstraint");
-  }
-  constructor(table32, columns2, name) {
-    this.table = table32;
+  constructor(table3, columns2, name) {
+    this.table = table3;
     this.columns = columns2;
     this.name = name ?? uniqueKeyName2(this.table, this.columns.map((column) => column.name));
   }
@@ -11049,17 +9837,16 @@ var UniqueConstraint2 = class {
     return this.name;
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/columns/common.js
 var SQLiteColumnBuilder = class extends ColumnBuilder {
   static {
     __name(this, "SQLiteColumnBuilder");
   }
-  static {
-    __name2(this, "SQLiteColumnBuilder");
-  }
   static [entityKind] = "SQLiteColumnBuilder";
   foreignKeyConfigs = [];
-  references(ref22, actions = {}) {
-    this.foreignKeyConfigs.push({ ref: ref22, actions });
+  references(ref2, actions = {}) {
+    this.foreignKeyConfigs.push({ ref: ref2, actions });
     return this;
   }
   unique(name) {
@@ -11067,20 +9854,20 @@ var SQLiteColumnBuilder = class extends ColumnBuilder {
     this.config.uniqueName = name;
     return this;
   }
-  generatedAlwaysAs(as, config22) {
+  generatedAlwaysAs(as, config2) {
     this.config.generated = {
       as,
       type: "always",
-      mode: config22?.mode ?? "virtual"
+      mode: config2?.mode ?? "virtual"
     };
     return this;
   }
   /** @internal */
-  buildForeignKeys(column, table32) {
-    return this.foreignKeyConfigs.map(({ ref: ref22, actions }) => {
-      return ((ref222, actions2) => {
+  buildForeignKeys(column, table3) {
+    return this.foreignKeyConfigs.map(({ ref: ref2, actions }) => {
+      return ((ref22, actions2) => {
         const builder = new ForeignKeyBuilder2(() => {
-          const foreignColumn = ref222();
+          const foreignColumn = ref22();
           return { columns: [column], foreignColumns: [foreignColumn] };
         });
         if (actions2.onUpdate) {
@@ -11089,8 +9876,8 @@ var SQLiteColumnBuilder = class extends ColumnBuilder {
         if (actions2.onDelete) {
           builder.onDelete(actions2.onDelete);
         }
-        return builder.build(table32);
-      })(ref22, actions);
+        return builder.build(table3);
+      })(ref2, actions);
     });
   }
 };
@@ -11098,40 +9885,33 @@ var SQLiteColumn = class extends Column {
   static {
     __name(this, "SQLiteColumn");
   }
-  static {
-    __name2(this, "SQLiteColumn");
-  }
-  constructor(table32, config22) {
-    if (!config22.uniqueName) {
-      config22.uniqueName = uniqueKeyName2(table32, [config22.name]);
+  constructor(table3, config2) {
+    if (!config2.uniqueName) {
+      config2.uniqueName = uniqueKeyName2(table3, [config2.name]);
     }
-    super(table32, config22);
-    this.table = table32;
+    super(table3, config2);
+    this.table = table3;
   }
   static [entityKind] = "SQLiteColumn";
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/columns/blob.js
 var SQLiteBigIntBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteBigIntBuilder");
-  }
-  static {
-    __name2(this, "SQLiteBigIntBuilder");
   }
   static [entityKind] = "SQLiteBigIntBuilder";
   constructor(name) {
     super(name, "bigint", "SQLiteBigInt");
   }
   /** @internal */
-  build(table32) {
-    return new SQLiteBigInt(table32, this.config);
+  build(table3) {
+    return new SQLiteBigInt(table3, this.config);
   }
 };
 var SQLiteBigInt = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteBigInt");
-  }
-  static {
-    __name2(this, "SQLiteBigInt");
   }
   static [entityKind] = "SQLiteBigInt";
   getSQLType() {
@@ -11152,17 +9932,14 @@ var SQLiteBlobJsonBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteBlobJsonBuilder");
   }
-  static {
-    __name2(this, "SQLiteBlobJsonBuilder");
-  }
   static [entityKind] = "SQLiteBlobJsonBuilder";
   constructor(name) {
     super(name, "json", "SQLiteBlobJson");
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new SQLiteBlobJson(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11170,9 +9947,6 @@ var SQLiteBlobJsonBuilder = class extends SQLiteColumnBuilder {
 var SQLiteBlobJson = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteBlobJson");
-  }
-  static {
-    __name2(this, "SQLiteBlobJson");
   }
   static [entityKind] = "SQLiteBlobJson";
   getSQLType() {
@@ -11193,24 +9967,18 @@ var SQLiteBlobBufferBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteBlobBufferBuilder");
   }
-  static {
-    __name2(this, "SQLiteBlobBufferBuilder");
-  }
   static [entityKind] = "SQLiteBlobBufferBuilder";
   constructor(name) {
     super(name, "buffer", "SQLiteBlobBuffer");
   }
   /** @internal */
-  build(table32) {
-    return new SQLiteBlobBuffer(table32, this.config);
+  build(table3) {
+    return new SQLiteBlobBuffer(table3, this.config);
   }
 };
 var SQLiteBlobBuffer = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteBlobBuffer");
-  }
-  static {
-    __name2(this, "SQLiteBlobBuffer");
   }
   static [entityKind] = "SQLiteBlobBuffer";
   mapFromDriverValue(value) {
@@ -11224,23 +9992,21 @@ var SQLiteBlobBuffer = class extends SQLiteColumn {
   }
 };
 function blob(a, b) {
-  const { name, config: config22 } = getColumnNameAndConfig(a, b);
-  if (config22?.mode === "json") {
+  const { name, config: config2 } = getColumnNameAndConfig(a, b);
+  if (config2?.mode === "json") {
     return new SQLiteBlobJsonBuilder(name);
   }
-  if (config22?.mode === "bigint") {
+  if (config2?.mode === "bigint") {
     return new SQLiteBigIntBuilder(name);
   }
   return new SQLiteBlobBufferBuilder(name);
 }
 __name(blob, "blob");
-__name2(blob, "blob");
+
+// ../node_modules/drizzle-orm/sqlite-core/columns/custom.js
 var SQLiteCustomColumnBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteCustomColumnBuilder");
-  }
-  static {
-    __name2(this, "SQLiteCustomColumnBuilder");
   }
   static [entityKind] = "SQLiteCustomColumnBuilder";
   constructor(name, fieldConfig, customTypeParams) {
@@ -11249,9 +10015,9 @@ var SQLiteCustomColumnBuilder = class extends SQLiteColumnBuilder {
     this.config.customTypeParams = customTypeParams;
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new SQLiteCustomColumn(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11260,18 +10026,15 @@ var SQLiteCustomColumn = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteCustomColumn");
   }
-  static {
-    __name2(this, "SQLiteCustomColumn");
-  }
   static [entityKind] = "SQLiteCustomColumn";
   sqlName;
   mapTo;
   mapFrom;
-  constructor(table32, config22) {
-    super(table32, config22);
-    this.sqlName = config22.customTypeParams.dataType(config22.fieldConfig);
-    this.mapTo = config22.customTypeParams.toDriver;
-    this.mapFrom = config22.customTypeParams.fromDriver;
+  constructor(table3, config2) {
+    super(table3, config2);
+    this.sqlName = config2.customTypeParams.dataType(config2.fieldConfig);
+    this.mapTo = config2.customTypeParams.toDriver;
+    this.mapFrom = config2.customTypeParams.fromDriver;
   }
   getSQLType() {
     return this.sqlName;
@@ -11285,30 +10048,28 @@ var SQLiteCustomColumn = class extends SQLiteColumn {
 };
 function customType(customTypeParams) {
   return (a, b) => {
-    const { name, config: config22 } = getColumnNameAndConfig(a, b);
+    const { name, config: config2 } = getColumnNameAndConfig(a, b);
     return new SQLiteCustomColumnBuilder(
       name,
-      config22,
+      config2,
       customTypeParams
     );
   };
 }
 __name(customType, "customType");
-__name2(customType, "customType");
+
+// ../node_modules/drizzle-orm/sqlite-core/columns/integer.js
 var SQLiteBaseIntegerBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteBaseIntegerBuilder");
-  }
-  static {
-    __name2(this, "SQLiteBaseIntegerBuilder");
   }
   static [entityKind] = "SQLiteBaseIntegerBuilder";
   constructor(name, dataType, columnType) {
     super(name, dataType, columnType);
     this.config.autoIncrement = false;
   }
-  primaryKey(config22) {
-    if (config22?.autoIncrement) {
+  primaryKey(config2) {
+    if (config2?.autoIncrement) {
       this.config.autoIncrement = true;
     }
     this.config.hasDefault = true;
@@ -11318,9 +10079,6 @@ var SQLiteBaseIntegerBuilder = class extends SQLiteColumnBuilder {
 var SQLiteBaseInteger = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteBaseInteger");
-  }
-  static {
-    __name2(this, "SQLiteBaseInteger");
   }
   static [entityKind] = "SQLiteBaseInteger";
   autoIncrement = this.config.autoIncrement;
@@ -11332,16 +10090,13 @@ var SQLiteIntegerBuilder = class extends SQLiteBaseIntegerBuilder {
   static {
     __name(this, "SQLiteIntegerBuilder");
   }
-  static {
-    __name2(this, "SQLiteIntegerBuilder");
-  }
   static [entityKind] = "SQLiteIntegerBuilder";
   constructor(name) {
     super(name, "number", "SQLiteInteger");
   }
-  build(table32) {
+  build(table3) {
     return new SQLiteInteger(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11350,17 +10105,11 @@ var SQLiteInteger = class extends SQLiteBaseInteger {
   static {
     __name(this, "SQLiteInteger");
   }
-  static {
-    __name2(this, "SQLiteInteger");
-  }
   static [entityKind] = "SQLiteInteger";
 };
 var SQLiteTimestampBuilder = class extends SQLiteBaseIntegerBuilder {
   static {
     __name(this, "SQLiteTimestampBuilder");
-  }
-  static {
-    __name2(this, "SQLiteTimestampBuilder");
   }
   static [entityKind] = "SQLiteTimestampBuilder";
   constructor(name, mode) {
@@ -11375,9 +10124,9 @@ var SQLiteTimestampBuilder = class extends SQLiteBaseIntegerBuilder {
   defaultNow() {
     return this.default(sql`(cast((julianday('now') - 2440587.5)*86400000 as integer))`);
   }
-  build(table32) {
+  build(table3) {
     return new SQLiteTimestamp(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11385,9 +10134,6 @@ var SQLiteTimestampBuilder = class extends SQLiteBaseIntegerBuilder {
 var SQLiteTimestamp = class extends SQLiteBaseInteger {
   static {
     __name(this, "SQLiteTimestamp");
-  }
-  static {
-    __name2(this, "SQLiteTimestamp");
   }
   static [entityKind] = "SQLiteTimestamp";
   mode = this.config.mode;
@@ -11409,17 +10155,14 @@ var SQLiteBooleanBuilder = class extends SQLiteBaseIntegerBuilder {
   static {
     __name(this, "SQLiteBooleanBuilder");
   }
-  static {
-    __name2(this, "SQLiteBooleanBuilder");
-  }
   static [entityKind] = "SQLiteBooleanBuilder";
   constructor(name, mode) {
     super(name, "boolean", "SQLiteBoolean");
     this.config.mode = mode;
   }
-  build(table32) {
+  build(table3) {
     return new SQLiteBoolean(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11427,9 +10170,6 @@ var SQLiteBooleanBuilder = class extends SQLiteBaseIntegerBuilder {
 var SQLiteBoolean = class extends SQLiteBaseInteger {
   static {
     __name(this, "SQLiteBoolean");
-  }
-  static {
-    __name2(this, "SQLiteBoolean");
   }
   static [entityKind] = "SQLiteBoolean";
   mode = this.config.mode;
@@ -11441,32 +10181,30 @@ var SQLiteBoolean = class extends SQLiteBaseInteger {
   }
 };
 function integer(a, b) {
-  const { name, config: config22 } = getColumnNameAndConfig(a, b);
-  if (config22?.mode === "timestamp" || config22?.mode === "timestamp_ms") {
-    return new SQLiteTimestampBuilder(name, config22.mode);
+  const { name, config: config2 } = getColumnNameAndConfig(a, b);
+  if (config2?.mode === "timestamp" || config2?.mode === "timestamp_ms") {
+    return new SQLiteTimestampBuilder(name, config2.mode);
   }
-  if (config22?.mode === "boolean") {
-    return new SQLiteBooleanBuilder(name, config22.mode);
+  if (config2?.mode === "boolean") {
+    return new SQLiteBooleanBuilder(name, config2.mode);
   }
   return new SQLiteIntegerBuilder(name);
 }
 __name(integer, "integer");
-__name2(integer, "integer");
+
+// ../node_modules/drizzle-orm/sqlite-core/columns/numeric.js
 var SQLiteNumericBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteNumericBuilder");
-  }
-  static {
-    __name2(this, "SQLiteNumericBuilder");
   }
   static [entityKind] = "SQLiteNumericBuilder";
   constructor(name) {
     super(name, "string", "SQLiteNumeric");
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new SQLiteNumeric(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11474,9 +10212,6 @@ var SQLiteNumericBuilder = class extends SQLiteColumnBuilder {
 var SQLiteNumeric = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteNumeric");
-  }
-  static {
-    __name2(this, "SQLiteNumeric");
   }
   static [entityKind] = "SQLiteNumeric";
   mapFromDriverValue(value) {
@@ -11491,17 +10226,14 @@ var SQLiteNumericNumberBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteNumericNumberBuilder");
   }
-  static {
-    __name2(this, "SQLiteNumericNumberBuilder");
-  }
   static [entityKind] = "SQLiteNumericNumberBuilder";
   constructor(name) {
     super(name, "number", "SQLiteNumericNumber");
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new SQLiteNumericNumber(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11509,9 +10241,6 @@ var SQLiteNumericNumberBuilder = class extends SQLiteColumnBuilder {
 var SQLiteNumericNumber = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteNumericNumber");
-  }
-  static {
-    __name2(this, "SQLiteNumericNumber");
   }
   static [entityKind] = "SQLiteNumericNumber";
   mapFromDriverValue(value) {
@@ -11527,17 +10256,14 @@ var SQLiteNumericBigIntBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteNumericBigIntBuilder");
   }
-  static {
-    __name2(this, "SQLiteNumericBigIntBuilder");
-  }
   static [entityKind] = "SQLiteNumericBigIntBuilder";
   constructor(name) {
     super(name, "bigint", "SQLiteNumericBigInt");
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new SQLiteNumericBigInt(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11545,9 +10271,6 @@ var SQLiteNumericBigIntBuilder = class extends SQLiteColumnBuilder {
 var SQLiteNumericBigInt = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteNumericBigInt");
-  }
-  static {
-    __name2(this, "SQLiteNumericBigInt");
   }
   static [entityKind] = "SQLiteNumericBigInt";
   mapFromDriverValue = BigInt;
@@ -11557,34 +10280,29 @@ var SQLiteNumericBigInt = class extends SQLiteColumn {
   }
 };
 function numeric(a, b) {
-  const { name, config: config22 } = getColumnNameAndConfig(a, b);
-  const mode = config22?.mode;
+  const { name, config: config2 } = getColumnNameAndConfig(a, b);
+  const mode = config2?.mode;
   return mode === "number" ? new SQLiteNumericNumberBuilder(name) : mode === "bigint" ? new SQLiteNumericBigIntBuilder(name) : new SQLiteNumericBuilder(name);
 }
 __name(numeric, "numeric");
-__name2(numeric, "numeric");
+
+// ../node_modules/drizzle-orm/sqlite-core/columns/real.js
 var SQLiteRealBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteRealBuilder");
-  }
-  static {
-    __name2(this, "SQLiteRealBuilder");
   }
   static [entityKind] = "SQLiteRealBuilder";
   constructor(name) {
     super(name, "number", "SQLiteReal");
   }
   /** @internal */
-  build(table32) {
-    return new SQLiteReal(table32, this.config);
+  build(table3) {
+    return new SQLiteReal(table3, this.config);
   }
 };
 var SQLiteReal = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteReal");
-  }
-  static {
-    __name2(this, "SQLiteReal");
   }
   static [entityKind] = "SQLiteReal";
   getSQLType() {
@@ -11595,24 +10313,22 @@ function real(name) {
   return new SQLiteRealBuilder(name ?? "");
 }
 __name(real, "real");
-__name2(real, "real");
+
+// ../node_modules/drizzle-orm/sqlite-core/columns/text.js
 var SQLiteTextBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteTextBuilder");
   }
-  static {
-    __name2(this, "SQLiteTextBuilder");
-  }
   static [entityKind] = "SQLiteTextBuilder";
-  constructor(name, config22) {
+  constructor(name, config2) {
     super(name, "string", "SQLiteText");
-    this.config.enumValues = config22.enum;
-    this.config.length = config22.length;
+    this.config.enumValues = config2.enum;
+    this.config.length = config2.length;
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new SQLiteText(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11621,14 +10337,11 @@ var SQLiteText = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteText");
   }
-  static {
-    __name2(this, "SQLiteText");
-  }
   static [entityKind] = "SQLiteText";
   enumValues = this.config.enumValues;
   length = this.config.length;
-  constructor(table32, config22) {
-    super(table32, config22);
+  constructor(table3, config2) {
+    super(table3, config2);
   }
   getSQLType() {
     return `text${this.config.length ? `(${this.config.length})` : ""}`;
@@ -11638,17 +10351,14 @@ var SQLiteTextJsonBuilder = class extends SQLiteColumnBuilder {
   static {
     __name(this, "SQLiteTextJsonBuilder");
   }
-  static {
-    __name2(this, "SQLiteTextJsonBuilder");
-  }
   static [entityKind] = "SQLiteTextJsonBuilder";
   constructor(name) {
     super(name, "json", "SQLiteTextJson");
   }
   /** @internal */
-  build(table32) {
+  build(table3) {
     return new SQLiteTextJson(
-      table32,
+      table3,
       this.config
     );
   }
@@ -11656,9 +10366,6 @@ var SQLiteTextJsonBuilder = class extends SQLiteColumnBuilder {
 var SQLiteTextJson = class extends SQLiteColumn {
   static {
     __name(this, "SQLiteTextJson");
-  }
-  static {
-    __name2(this, "SQLiteTextJson");
   }
   static [entityKind] = "SQLiteTextJson";
   getSQLType() {
@@ -11672,14 +10379,15 @@ var SQLiteTextJson = class extends SQLiteColumn {
   }
 };
 function text(a, b = {}) {
-  const { name, config: config22 } = getColumnNameAndConfig(a, b);
-  if (config22.mode === "json") {
+  const { name, config: config2 } = getColumnNameAndConfig(a, b);
+  if (config2.mode === "json") {
     return new SQLiteTextJsonBuilder(name);
   }
-  return new SQLiteTextBuilder(name, config22);
+  return new SQLiteTextBuilder(name, config2);
 }
 __name(text, "text");
-__name2(text, "text");
+
+// ../node_modules/drizzle-orm/sqlite-core/columns/all.js
 function getSQLiteColumnBuilders() {
   return {
     blob,
@@ -11691,14 +10399,12 @@ function getSQLiteColumnBuilders() {
   };
 }
 __name(getSQLiteColumnBuilders, "getSQLiteColumnBuilders");
-__name2(getSQLiteColumnBuilders, "getSQLiteColumnBuilders");
+
+// ../node_modules/drizzle-orm/sqlite-core/table.js
 var InlineForeignKeys2 = /* @__PURE__ */ Symbol.for("drizzle:SQLiteInlineForeignKeys");
 var SQLiteTable = class extends Table {
   static {
     __name(this, "SQLiteTable");
-  }
-  static {
-    __name2(this, "SQLiteTable");
   }
   static [entityKind] = "SQLiteTable";
   /** @internal */
@@ -11724,25 +10430,23 @@ function sqliteTableBase(name, columns2, extraConfig, schema, baseName = name) {
       return [name2, column];
     })
   );
-  const table32 = Object.assign(rawTable, builtColumns);
-  table32[Table.Symbol.Columns] = builtColumns;
-  table32[Table.Symbol.ExtraConfigColumns] = builtColumns;
+  const table3 = Object.assign(rawTable, builtColumns);
+  table3[Table.Symbol.Columns] = builtColumns;
+  table3[Table.Symbol.ExtraConfigColumns] = builtColumns;
   if (extraConfig) {
-    table32[SQLiteTable.Symbol.ExtraConfigBuilder] = extraConfig;
+    table3[SQLiteTable.Symbol.ExtraConfigBuilder] = extraConfig;
   }
-  return table32;
+  return table3;
 }
 __name(sqliteTableBase, "sqliteTableBase");
-__name2(sqliteTableBase, "sqliteTableBase");
-var sqliteTable = /* @__PURE__ */ __name2((name, columns2, extraConfig) => {
+var sqliteTable = /* @__PURE__ */ __name((name, columns2, extraConfig) => {
   return sqliteTableBase(name, columns2, extraConfig);
 }, "sqliteTable");
+
+// ../node_modules/drizzle-orm/sqlite-core/indexes.js
 var IndexBuilderOn = class {
   static {
     __name(this, "IndexBuilderOn");
-  }
-  static {
-    __name2(this, "IndexBuilderOn");
   }
   constructor(name, unique) {
     this.name = name;
@@ -11756,9 +10460,6 @@ var IndexBuilderOn = class {
 var IndexBuilder = class {
   static {
     __name(this, "IndexBuilder");
-  }
-  static {
-    __name2(this, "IndexBuilder");
   }
   static [entityKind] = "SQLiteIndexBuilder";
   /** @internal */
@@ -11779,47 +10480,40 @@ var IndexBuilder = class {
     return this;
   }
   /** @internal */
-  build(table32) {
-    return new Index(this.config, table32);
+  build(table3) {
+    return new Index(this.config, table3);
   }
 };
 var Index = class {
   static {
     __name(this, "Index");
   }
-  static {
-    __name2(this, "Index");
-  }
   static [entityKind] = "SQLiteIndex";
   config;
-  constructor(config22, table32) {
-    this.config = { ...config22, table: table32 };
+  constructor(config2, table3) {
+    this.config = { ...config2, table: table3 };
   }
 };
 function index(name) {
   return new IndexBuilderOn(name, false);
 }
 __name(index, "index");
-__name2(index, "index");
 function uniqueIndex(name) {
   return new IndexBuilderOn(name, true);
 }
 __name(uniqueIndex, "uniqueIndex");
-__name2(uniqueIndex, "uniqueIndex");
-function primaryKey(...config22) {
-  if (config22[0].columns) {
-    return new PrimaryKeyBuilder2(config22[0].columns, config22[0].name);
+
+// ../node_modules/drizzle-orm/sqlite-core/primary-keys.js
+function primaryKey(...config2) {
+  if (config2[0].columns) {
+    return new PrimaryKeyBuilder2(config2[0].columns, config2[0].name);
   }
-  return new PrimaryKeyBuilder2(config22);
+  return new PrimaryKeyBuilder2(config2);
 }
 __name(primaryKey, "primaryKey");
-__name2(primaryKey, "primaryKey");
 var PrimaryKeyBuilder2 = class {
   static {
-    __name(this, "PrimaryKeyBuilder2");
-  }
-  static {
-    __name2(this, "PrimaryKeyBuilder");
+    __name(this, "PrimaryKeyBuilder");
   }
   static [entityKind] = "SQLitePrimaryKeyBuilder";
   /** @internal */
@@ -11831,19 +10525,16 @@ var PrimaryKeyBuilder2 = class {
     this.name = name;
   }
   /** @internal */
-  build(table32) {
-    return new PrimaryKey2(table32, this.columns, this.name);
+  build(table3) {
+    return new PrimaryKey2(table3, this.columns, this.name);
   }
 };
 var PrimaryKey2 = class {
   static {
-    __name(this, "PrimaryKey2");
+    __name(this, "PrimaryKey");
   }
-  static {
-    __name2(this, "PrimaryKey");
-  }
-  constructor(table32, columns2, name) {
-    this.table = table32;
+  constructor(table3, columns2, name) {
+    this.table = table3;
     this.columns = columns2;
     this.name = name;
   }
@@ -11854,33 +10545,33 @@ var PrimaryKey2 = class {
     return this.name ?? `${this.table[SQLiteTable.Symbol.Name]}_${this.columns.map((column) => column.name).join("_")}_pk`;
   }
 };
-function extractUsedTable(table32) {
-  if (is(table32, SQLiteTable)) {
-    return [`${table32[Table.Symbol.BaseName]}`];
+
+// ../node_modules/drizzle-orm/sqlite-core/utils.js
+function extractUsedTable(table3) {
+  if (is(table3, SQLiteTable)) {
+    return [`${table3[Table.Symbol.BaseName]}`];
   }
-  if (is(table32, Subquery)) {
-    return table32._.usedTables ?? [];
+  if (is(table3, Subquery)) {
+    return table3._.usedTables ?? [];
   }
-  if (is(table32, SQL)) {
-    return table32.usedTables ?? [];
+  if (is(table3, SQL)) {
+    return table3.usedTables ?? [];
   }
   return [];
 }
 __name(extractUsedTable, "extractUsedTable");
-__name2(extractUsedTable, "extractUsedTable");
+
+// ../node_modules/drizzle-orm/sqlite-core/query-builders/delete.js
 var SQLiteDeleteBase = class extends QueryPromise {
   static {
     __name(this, "SQLiteDeleteBase");
   }
-  static {
-    __name2(this, "SQLiteDeleteBase");
-  }
-  constructor(table32, session, dialect, withList) {
+  constructor(table3, session, dialect, withList) {
     super();
-    this.table = table32;
+    this.table = table3;
     this.session = session;
     this.dialect = dialect;
-    this.config = { table: table32, withList };
+    this.config = { table: table3, withList };
   }
   static [entityKind] = "SQLiteDelete";
   /** @internal */
@@ -11967,16 +10658,16 @@ var SQLiteDeleteBase = class extends QueryPromise {
   prepare() {
     return this._prepare(false);
   }
-  run = /* @__PURE__ */ __name2((placeholderValues) => {
+  run = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().run(placeholderValues);
   }, "run");
-  all = /* @__PURE__ */ __name2((placeholderValues) => {
+  all = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().all(placeholderValues);
   }, "all");
-  get = /* @__PURE__ */ __name2((placeholderValues) => {
+  get = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().get(placeholderValues);
   }, "get");
-  values = /* @__PURE__ */ __name2((placeholderValues) => {
+  values = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().values(placeholderValues);
   }, "values");
   async execute(placeholderValues) {
@@ -11986,12 +10677,13 @@ var SQLiteDeleteBase = class extends QueryPromise {
     return this;
   }
 };
+
+// ../node_modules/drizzle-orm/casing.js
 function toSnakeCase(input) {
   const words = input.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
   return words.map((word) => word.toLowerCase()).join("_");
 }
 __name(toSnakeCase, "toSnakeCase");
-__name2(toSnakeCase, "toSnakeCase");
 function toCamelCase(input) {
   const words = input.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
   return words.reduce((acc, word, i) => {
@@ -12000,18 +10692,13 @@ function toCamelCase(input) {
   }, "");
 }
 __name(toCamelCase, "toCamelCase");
-__name2(toCamelCase, "toCamelCase");
 function noopCase(input) {
   return input;
 }
 __name(noopCase, "noopCase");
-__name2(noopCase, "noopCase");
 var CasingCache = class {
   static {
     __name(this, "CasingCache");
-  }
-  static {
-    __name2(this, "CasingCache");
   }
   static [entityKind] = "CasingCache";
   /** @internal */
@@ -12031,12 +10718,12 @@ var CasingCache = class {
     }
     return this.cache[key];
   }
-  cacheTable(table32) {
-    const schema = table32[Table.Symbol.Schema] ?? "public";
-    const tableName = table32[Table.Symbol.OriginalName];
+  cacheTable(table3) {
+    const schema = table3[Table.Symbol.Schema] ?? "public";
+    const tableName = table3[Table.Symbol.OriginalName];
     const tableKey = `${schema}.${tableName}`;
     if (!this.cachedTables[tableKey]) {
-      for (const column of Object.values(table32[Table.Symbol.Columns])) {
+      for (const column of Object.values(table3[Table.Symbol.Columns])) {
         const columnKey = `${tableKey}.${column.name}`;
         this.cache[columnKey] = this.convert(column.name);
       }
@@ -12048,27 +10735,25 @@ var CasingCache = class {
     this.cachedTables = {};
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/view-base.js
 var SQLiteViewBase = class extends View {
   static {
     __name(this, "SQLiteViewBase");
   }
-  static {
-    __name2(this, "SQLiteViewBase");
-  }
   static [entityKind] = "SQLiteViewBase";
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/dialect.js
 var SQLiteDialect = class {
   static {
     __name(this, "SQLiteDialect");
   }
-  static {
-    __name2(this, "SQLiteDialect");
-  }
   static [entityKind] = "SQLiteDialect";
   /** @internal */
   casing;
-  constructor(config22) {
-    this.casing = new CasingCache(config22?.casing);
+  constructor(config2) {
+    this.casing = new CasingCache(config2?.casing);
   }
   escapeName(name) {
     return `"${name.replace(/"/g, '""')}"`;
@@ -12092,7 +10777,7 @@ var SQLiteDialect = class {
     return sql.join(withSqlChunks);
   }
   buildDeleteQuery({
-    table: table32,
+    table: table3,
     where,
     returning,
     withList,
@@ -12104,10 +10789,10 @@ var SQLiteDialect = class {
     const whereSql = where ? sql` where ${where}` : void 0;
     const orderBySql = this.buildOrderBy(orderBy);
     const limitSql = this.buildLimit(limit);
-    return sql`${withSql}delete from ${table32}${whereSql}${returningSql}${orderBySql}${limitSql}`;
+    return sql`${withSql}delete from ${table3}${whereSql}${returningSql}${orderBySql}${limitSql}`;
   }
-  buildUpdateSet(table32, set) {
-    const tableColumns = table32[Table.Symbol.Columns];
+  buildUpdateSet(table3, set) {
+    const tableColumns = table3[Table.Symbol.Columns];
     const columnNames = Object.keys(tableColumns).filter(
       (colName) => set[colName] !== void 0 || tableColumns[colName]?.onUpdateFn !== void 0
     );
@@ -12126,7 +10811,7 @@ var SQLiteDialect = class {
     );
   }
   buildUpdateQuery({
-    table: table32,
+    table: table3,
     set,
     where,
     returning,
@@ -12137,14 +10822,14 @@ var SQLiteDialect = class {
     orderBy
   }) {
     const withSql = this.buildWithCTE(withList);
-    const setSql = this.buildUpdateSet(table32, set);
+    const setSql = this.buildUpdateSet(table3, set);
     const fromSql = from && sql.join([sql.raw(" from "), this.buildFromTable(from)]);
     const joinsSql = this.buildJoins(joins);
     const returningSql = returning ? sql` returning ${this.buildSelection(returning, { isSingleTable: true })}` : void 0;
     const whereSql = where ? sql` where ${where}` : void 0;
     const orderBySql = this.buildOrderBy(orderBy);
     const limitSql = this.buildLimit(limit);
-    return sql`${withSql}update ${table32} set ${setSql}${fromSql}${joinsSql}${whereSql}${returningSql}${orderBySql}${limitSql}`;
+    return sql`${withSql}update ${table3} set ${setSql}${fromSql}${joinsSql}${whereSql}${returningSql}${orderBySql}${limitSql}`;
   }
   /**
    * Builds selection SQL with provided fields/expressions
@@ -12207,7 +10892,7 @@ var SQLiteDialect = class {
         const entries = Object.entries(field._.selectedFields);
         if (entries.length === 1) {
           const entry = entries[0][1];
-          const fieldDecoder = is(entry, SQL) ? entry.decoder : is(entry, Column) ? { mapFromDriverValue: /* @__PURE__ */ __name2((v) => entry.mapFromDriverValue(v), "mapFromDriverValue") } : entry.sql.decoder;
+          const fieldDecoder = is(entry, SQL) ? entry.decoder : is(entry, Column) ? { mapFromDriverValue: /* @__PURE__ */ __name((v) => entry.mapFromDriverValue(v), "mapFromDriverValue") } : entry.sql.decoder;
           if (fieldDecoder) field._.sql.decoder = fieldDecoder;
         }
         chunk.push(field);
@@ -12229,12 +10914,12 @@ var SQLiteDialect = class {
         if (index2 === 0) {
           joinsArray.push(sql` `);
         }
-        const table32 = joinMeta.table;
+        const table3 = joinMeta.table;
         const onSql = joinMeta.on ? sql` on ${joinMeta.on}` : void 0;
-        if (is(table32, SQLiteTable)) {
-          const tableName = table32[SQLiteTable.Symbol.Name];
-          const tableSchema = table32[SQLiteTable.Symbol.Schema];
-          const origTableName = table32[SQLiteTable.Symbol.OriginalName];
+        if (is(table3, SQLiteTable)) {
+          const tableName = table3[SQLiteTable.Symbol.Name];
+          const tableSchema = table3[SQLiteTable.Symbol.Schema];
+          const origTableName = table3[SQLiteTable.Symbol.OriginalName];
           const alias = tableName === origTableName ? void 0 : joinMeta.alias;
           joinsArray.push(
             sql`${sql.raw(joinMeta.joinType)} join ${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(
@@ -12243,7 +10928,7 @@ var SQLiteDialect = class {
           );
         } else {
           joinsArray.push(
-            sql`${sql.raw(joinMeta.joinType)} join ${table32}${onSql}`
+            sql`${sql.raw(joinMeta.joinType)} join ${table3}${onSql}`
           );
         }
         if (index2 < joins.length - 1) {
@@ -12268,13 +10953,13 @@ var SQLiteDialect = class {
     }
     return orderByList.length > 0 ? sql` order by ${sql.join(orderByList)}` : void 0;
   }
-  buildFromTable(table32) {
-    if (is(table32, Table) && table32[Table.Symbol.IsAlias]) {
-      return sql`${sql`${sql.identifier(table32[Table.Symbol.Schema] ?? "")}.`.if(table32[Table.Symbol.Schema])}${sql.identifier(
-        table32[Table.Symbol.OriginalName]
-      )} ${sql.identifier(table32[Table.Symbol.Name])}`;
+  buildFromTable(table3) {
+    if (is(table3, Table) && table3[Table.Symbol.IsAlias]) {
+      return sql`${sql`${sql.identifier(table3[Table.Symbol.Schema] ?? "")}.`.if(table3[Table.Symbol.Schema])}${sql.identifier(
+        table3[Table.Symbol.OriginalName]
+      )} ${sql.identifier(table3[Table.Symbol.Name])}`;
     }
-    return table32;
+    return table3;
   }
   buildSelectQuery({
     withList,
@@ -12282,7 +10967,7 @@ var SQLiteDialect = class {
     fieldsFlat,
     where,
     having,
-    table: table32,
+    table: table3,
     joins,
     orderBy,
     groupBy,
@@ -12293,8 +10978,8 @@ var SQLiteDialect = class {
   }) {
     const fieldsList = fieldsFlat ?? orderSelectedFields(fields);
     for (const f of fieldsList) {
-      if (is(f.field, Column) && getTableName(f.field.table) !== (is(table32, Subquery) ? table32._.alias : is(table32, SQLiteViewBase) ? table32[ViewBaseConfig].name : is(table32, SQL) ? void 0 : getTableName(table32)) && !((table222) => joins?.some(
-        ({ alias }) => alias === (table222[Table.Symbol.IsAlias] ? getTableName(table222) : table222[Table.Symbol.BaseName])
+      if (is(f.field, Column) && getTableName(f.field.table) !== (is(table3, Subquery) ? table3._.alias : is(table3, SQLiteViewBase) ? table3[ViewBaseConfig].name : is(table3, SQL) ? void 0 : getTableName(table3)) && !((table22) => joins?.some(
+        ({ alias }) => alias === (table22[Table.Symbol.IsAlias] ? getTableName(table22) : table22[Table.Symbol.BaseName])
       ))(f.field.table)) {
         const tableName = getTableName(f.field.table);
         throw new Error(
@@ -12308,7 +10993,7 @@ var SQLiteDialect = class {
     const withSql = this.buildWithCTE(withList);
     const distinctSql = distinct ? sql` distinct` : void 0;
     const selection = this.buildSelection(fieldsList, { isSingleTable });
-    const tableSql = this.buildFromTable(table32);
+    const tableSql = this.buildFromTable(table3);
     const joinsSql = this.buildJoins(joins);
     const whereSql = where ? sql` where ${where}` : void 0;
     const havingSql = having ? sql` having ${having}` : void 0;
@@ -12378,7 +11063,7 @@ var SQLiteDialect = class {
     return sql`${leftChunk}${operatorChunk}${rightChunk}${orderBySql}${limitSql}${offsetSql}`;
   }
   buildInsertQuery({
-    table: table32,
+    table: table3,
     values: valuesOrSelect,
     onConflict,
     returning,
@@ -12386,7 +11071,7 @@ var SQLiteDialect = class {
     select
   }) {
     const valuesSqlList = [];
-    const columns2 = table32[Table.Symbol.Columns];
+    const columns2 = table3[Table.Symbol.Columns];
     const colEntries = Object.entries(columns2).filter(
       ([_, col]) => !col.shouldDisableInsert()
     );
@@ -12433,7 +11118,7 @@ var SQLiteDialect = class {
     const valuesSql = sql.join(valuesSqlList);
     const returningSql = returning ? sql` returning ${this.buildSelection(returning, { isSingleTable: true })}` : void 0;
     const onConflictSql = onConflict?.length ? sql.join(onConflict) : void 0;
-    return sql`${withSql}insert into ${table32} ${insertOrder} ${valuesSql}${onConflictSql}${returningSql}`;
+    return sql`${withSql}insert into ${table3} ${insertOrder} ${valuesSql}${onConflictSql}${returningSql}`;
   }
   sqlToQuery(sql2, invokeSource) {
     return sql2.toQuery({
@@ -12448,9 +11133,9 @@ var SQLiteDialect = class {
     fullSchema,
     schema,
     tableNamesMap,
-    table: table32,
+    table: table3,
     tableConfig,
-    queryConfig: config22,
+    queryConfig: config2,
     tableAlias,
     nestedQueryRelation,
     joinOn
@@ -12458,7 +11143,7 @@ var SQLiteDialect = class {
     let selection = [];
     let limit, offset, orderBy = [], where;
     const joins = [];
-    if (config22 === true) {
+    if (config2 === true) {
       const selectionEntries = Object.entries(tableConfig.columns);
       selection = selectionEntries.map(([key, value]) => ({
         dbKey: value.name,
@@ -12475,15 +11160,15 @@ var SQLiteDialect = class {
           aliasedTableColumn(value, tableAlias)
         ])
       );
-      if (config22.where) {
-        const whereSql = typeof config22.where === "function" ? config22.where(aliasedColumns, getOperators()) : config22.where;
+      if (config2.where) {
+        const whereSql = typeof config2.where === "function" ? config2.where(aliasedColumns, getOperators()) : config2.where;
         where = whereSql && mapColumnsInSQLToAlias(whereSql, tableAlias);
       }
       const fieldsSelection = [];
       let selectedColumns = [];
-      if (config22.columns) {
+      if (config2.columns) {
         let isIncludeMode = false;
-        for (const [field, value] of Object.entries(config22.columns)) {
+        for (const [field, value] of Object.entries(config2.columns)) {
           if (value === void 0) {
             continue;
           }
@@ -12495,7 +11180,7 @@ var SQLiteDialect = class {
           }
         }
         if (selectedColumns.length > 0) {
-          selectedColumns = isIncludeMode ? selectedColumns.filter((c) => config22.columns?.[c] === true) : Object.keys(tableConfig.columns).filter(
+          selectedColumns = isIncludeMode ? selectedColumns.filter((c) => config2.columns?.[c] === true) : Object.keys(tableConfig.columns).filter(
             (key) => !selectedColumns.includes(key)
           );
         }
@@ -12507,8 +11192,8 @@ var SQLiteDialect = class {
         fieldsSelection.push({ tsKey: field, value: column });
       }
       let selectedRelations = [];
-      if (config22.with) {
-        selectedRelations = Object.entries(config22.with).filter(
+      if (config2.with) {
+        selectedRelations = Object.entries(config2.with).filter(
           (entry) => !!entry[1]
         ).map(([tsKey, queryConfig]) => ({
           tsKey,
@@ -12517,8 +11202,8 @@ var SQLiteDialect = class {
         }));
       }
       let extras;
-      if (config22.extras) {
-        extras = typeof config22.extras === "function" ? config22.extras(aliasedColumns, { sql }) : config22.extras;
+      if (config2.extras) {
+        extras = typeof config2.extras === "function" ? config2.extras(aliasedColumns, { sql }) : config2.extras;
         for (const [tsKey, value] of Object.entries(extras)) {
           fieldsSelection.push({
             tsKey,
@@ -12536,7 +11221,7 @@ var SQLiteDialect = class {
           selection: []
         });
       }
-      let orderByOrig = typeof config22.orderBy === "function" ? config22.orderBy(aliasedColumns, getOrderByOperators()) : config22.orderBy ?? [];
+      let orderByOrig = typeof config2.orderBy === "function" ? config2.orderBy(aliasedColumns, getOrderByOperators()) : config2.orderBy ?? [];
       if (!Array.isArray(orderByOrig)) {
         orderByOrig = [orderByOrig];
       }
@@ -12546,8 +11231,8 @@ var SQLiteDialect = class {
         }
         return mapColumnsInSQLToAlias(orderByValue, tableAlias);
       });
-      limit = config22.limit;
-      offset = config22.offset;
+      limit = config2.limit;
+      offset = config2.offset;
       for (const {
         tsKey: selectedRelationTsKey,
         queryConfig: selectedRelationConfigValue,
@@ -12624,7 +11309,7 @@ var SQLiteDialect = class {
       const needsSubquery = limit !== void 0 || offset !== void 0 || orderBy.length > 0;
       if (needsSubquery) {
         result = this.buildSelectQuery({
-          table: aliasedTable(table32, tableAlias),
+          table: aliasedTable(table3, tableAlias),
           fields: {},
           fieldsFlat: [
             {
@@ -12643,7 +11328,7 @@ var SQLiteDialect = class {
         offset = void 0;
         orderBy = void 0;
       } else {
-        result = aliasedTable(table32, tableAlias);
+        result = aliasedTable(table3, tableAlias);
       }
       result = this.buildSelectQuery({
         table: is(result, SQLiteTable) ? result : new Subquery(result, {}, tableAlias),
@@ -12661,7 +11346,7 @@ var SQLiteDialect = class {
       });
     } else {
       result = this.buildSelectQuery({
-        table: aliasedTable(table32, tableAlias),
+        table: aliasedTable(table3, tableAlias),
         fields: {},
         fieldsFlat: selection.map(({ field }) => ({
           path: [],
@@ -12686,12 +11371,9 @@ var SQLiteSyncDialect = class extends SQLiteDialect {
   static {
     __name(this, "SQLiteSyncDialect");
   }
-  static {
-    __name2(this, "SQLiteSyncDialect");
-  }
   static [entityKind] = "SQLiteSyncDialect";
-  migrate(migrations, session, config22) {
-    const migrationsTable = config22 === void 0 ? "__drizzle_migrations" : typeof config22 === "string" ? "__drizzle_migrations" : config22.migrationsTable ?? "__drizzle_migrations";
+  migrate(migrations, session, config2) {
+    const migrationsTable = config2 === void 0 ? "__drizzle_migrations" : typeof config2 === "string" ? "__drizzle_migrations" : config2.migrationsTable ?? "__drizzle_migrations";
     const migrationTableCreate = sql`
 			CREATE TABLE IF NOT EXISTS ${sql.identifier(migrationsTable)} (
 				id SERIAL PRIMARY KEY,
@@ -12729,12 +11411,9 @@ var SQLiteAsyncDialect = class extends SQLiteDialect {
   static {
     __name(this, "SQLiteAsyncDialect");
   }
-  static {
-    __name2(this, "SQLiteAsyncDialect");
-  }
   static [entityKind] = "SQLiteAsyncDialect";
-  async migrate(migrations, session, config22) {
-    const migrationsTable = config22 === void 0 ? "__drizzle_migrations" : typeof config22 === "string" ? "__drizzle_migrations" : config22.migrationsTable ?? "__drizzle_migrations";
+  async migrate(migrations, session, config2) {
+    const migrationsTable = config2 === void 0 ? "__drizzle_migrations" : typeof config2 === "string" ? "__drizzle_migrations" : config2.migrationsTable ?? "__drizzle_migrations";
     const migrationTableCreate = sql`
 			CREATE TABLE IF NOT EXISTS ${sql.identifier(migrationsTable)} (
 				id SERIAL PRIMARY KEY,
@@ -12763,12 +11442,11 @@ var SQLiteAsyncDialect = class extends SQLiteDialect {
     });
   }
 };
+
+// ../node_modules/drizzle-orm/query-builders/query-builder.js
 var TypedQueryBuilder = class {
   static {
     __name(this, "TypedQueryBuilder");
-  }
-  static {
-    __name2(this, "TypedQueryBuilder");
   }
   static [entityKind] = "TypedQueryBuilder";
   /** @internal */
@@ -12776,12 +11454,11 @@ var TypedQueryBuilder = class {
     return this._.selectedFields;
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/query-builders/select.js
 var SQLiteSelectBuilder = class {
   static {
     __name(this, "SQLiteSelectBuilder");
-  }
-  static {
-    __name2(this, "SQLiteSelectBuilder");
   }
   static [entityKind] = "SQLiteSelectBuilder";
   fields;
@@ -12789,12 +11466,12 @@ var SQLiteSelectBuilder = class {
   dialect;
   withList;
   distinct;
-  constructor(config22) {
-    this.fields = config22.fields;
-    this.session = config22.session;
-    this.dialect = config22.dialect;
-    this.withList = config22.withList;
-    this.distinct = config22.distinct;
+  constructor(config2) {
+    this.fields = config2.fields;
+    this.session = config2.session;
+    this.dialect = config2.dialect;
+    this.withList = config2.withList;
+    this.distinct = config2.distinct;
   }
   from(source) {
     const isPartialSelect = !!this.fields;
@@ -12827,9 +11504,6 @@ var SQLiteSelectQueryBuilderBase = class extends TypedQueryBuilder {
   static {
     __name(this, "SQLiteSelectQueryBuilderBase");
   }
-  static {
-    __name2(this, "SQLiteSelectQueryBuilderBase");
-  }
   static [entityKind] = "SQLiteSelectQueryBuilder";
   _;
   /** @internal */
@@ -12841,11 +11515,11 @@ var SQLiteSelectQueryBuilderBase = class extends TypedQueryBuilder {
   dialect;
   cacheConfig = void 0;
   usedTables = /* @__PURE__ */ new Set();
-  constructor({ table: table32, fields, isPartialSelect, session, dialect, withList, distinct }) {
+  constructor({ table: table3, fields, isPartialSelect, session, dialect, withList, distinct }) {
     super();
     this.config = {
       withList,
-      table: table32,
+      table: table3,
       fields: { ...fields },
       distinct,
       setOperators: []
@@ -12857,19 +11531,19 @@ var SQLiteSelectQueryBuilderBase = class extends TypedQueryBuilder {
       selectedFields: fields,
       config: this.config
     };
-    this.tableName = getTableLikeName(table32);
+    this.tableName = getTableLikeName(table3);
     this.joinsNotNullableMap = typeof this.tableName === "string" ? { [this.tableName]: true } : {};
-    for (const item of extractUsedTable(table32)) this.usedTables.add(item);
+    for (const item of extractUsedTable(table3)) this.usedTables.add(item);
   }
   /** @internal */
   getUsedTables() {
     return [...this.usedTables];
   }
   createJoin(joinType) {
-    return (table32, on22) => {
+    return (table3, on2) => {
       const baseTableName = this.tableName;
-      const tableName = getTableLikeName(table32);
-      for (const item of extractUsedTable(table32)) this.usedTables.add(item);
+      const tableName = getTableLikeName(table3);
+      for (const item of extractUsedTable(table3)) this.usedTables.add(item);
       if (typeof tableName === "string" && this.config.joins?.some((join) => join.alias === tableName)) {
         throw new Error(`Alias "${tableName}" is already used in this query`);
       }
@@ -12879,13 +11553,13 @@ var SQLiteSelectQueryBuilderBase = class extends TypedQueryBuilder {
             [baseTableName]: this.config.fields
           };
         }
-        if (typeof tableName === "string" && !is(table32, SQL)) {
-          const selection = is(table32, Subquery) ? table32._.selectedFields : is(table32, View) ? table32[ViewBaseConfig].selectedFields : table32[Table.Symbol.Columns];
+        if (typeof tableName === "string" && !is(table3, SQL)) {
+          const selection = is(table3, Subquery) ? table3._.selectedFields : is(table3, View) ? table3[ViewBaseConfig].selectedFields : table3[Table.Symbol.Columns];
           this.config.fields[tableName] = selection;
         }
       }
-      if (typeof on22 === "function") {
-        on22 = on22(
+      if (typeof on2 === "function") {
+        on2 = on2(
           new Proxy(
             this.config.fields,
             new SelectionProxyHandler({ sqlAliasedBehavior: "sql", sqlBehavior: "sql" })
@@ -12895,7 +11569,7 @@ var SQLiteSelectQueryBuilderBase = class extends TypedQueryBuilder {
       if (!this.config.joins) {
         this.config.joins = [];
       }
-      this.config.joins.push({ on: on22, table: table32, joinType, alias: tableName });
+      this.config.joins.push({ on: on2, table: table3, joinType, alias: tableName });
       if (typeof tableName === "string") {
         switch (joinType) {
           case "left": {
@@ -13381,9 +12055,6 @@ var SQLiteSelectBase = class extends SQLiteSelectQueryBuilderBase {
   static {
     __name(this, "SQLiteSelectBase");
   }
-  static {
-    __name2(this, "SQLiteSelectBase");
-  }
   static [entityKind] = "SQLiteSelect";
   /** @internal */
   _prepare(isOneTimeQuery = true) {
@@ -13406,23 +12077,23 @@ var SQLiteSelectBase = class extends SQLiteSelectQueryBuilderBase {
     query.joinsNotNullableMap = this.joinsNotNullableMap;
     return query;
   }
-  $withCache(config22) {
-    this.cacheConfig = config22 === void 0 ? { config: {}, enable: true, autoInvalidate: true } : config22 === false ? { enable: false } : { enable: true, autoInvalidate: true, ...config22 };
+  $withCache(config2) {
+    this.cacheConfig = config2 === void 0 ? { config: {}, enable: true, autoInvalidate: true } : config2 === false ? { enable: false } : { enable: true, autoInvalidate: true, ...config2 };
     return this;
   }
   prepare() {
     return this._prepare(false);
   }
-  run = /* @__PURE__ */ __name2((placeholderValues) => {
+  run = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().run(placeholderValues);
   }, "run");
-  all = /* @__PURE__ */ __name2((placeholderValues) => {
+  all = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().all(placeholderValues);
   }, "all");
-  get = /* @__PURE__ */ __name2((placeholderValues) => {
+  get = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().get(placeholderValues);
   }, "get");
-  values = /* @__PURE__ */ __name2((placeholderValues) => {
+  values = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().values(placeholderValues);
   }, "values");
   async execute() {
@@ -13448,8 +12119,7 @@ function createSetOperator(type, isAll) {
   };
 }
 __name(createSetOperator, "createSetOperator");
-__name2(createSetOperator, "createSetOperator");
-var getSQLiteSetOperators = /* @__PURE__ */ __name2(() => ({
+var getSQLiteSetOperators = /* @__PURE__ */ __name(() => ({
   union,
   unionAll,
   intersect,
@@ -13459,12 +12129,11 @@ var union = createSetOperator("union", false);
 var unionAll = createSetOperator("union", true);
 var intersect = createSetOperator("intersect", false);
 var except = createSetOperator("except", false);
+
+// ../node_modules/drizzle-orm/sqlite-core/query-builders/query-builder.js
 var QueryBuilder = class {
   static {
     __name(this, "QueryBuilder");
-  }
-  static {
-    __name2(this, "QueryBuilder");
   }
   static [entityKind] = "SQLiteQueryBuilder";
   dialect;
@@ -13473,9 +12142,9 @@ var QueryBuilder = class {
     this.dialect = is(dialect, SQLiteDialect) ? dialect : void 0;
     this.dialectConfig = is(dialect, SQLiteDialect) ? void 0 : dialect;
   }
-  $with = /* @__PURE__ */ __name2((alias, selection) => {
+  $with = /* @__PURE__ */ __name((alias, selection) => {
     const queryBuilder = this;
-    const as = /* @__PURE__ */ __name2((qb) => {
+    const as = /* @__PURE__ */ __name((qb) => {
       if (typeof qb === "function") {
         qb = qb(queryBuilder);
       }
@@ -13502,7 +12171,6 @@ var QueryBuilder = class {
       });
     }
     __name(select, "select");
-    __name2(select, "select");
     function selectDistinct(fields) {
       return new SQLiteSelectBuilder({
         fields: fields ?? void 0,
@@ -13513,7 +12181,6 @@ var QueryBuilder = class {
       });
     }
     __name(selectDistinct, "selectDistinct");
-    __name2(selectDistinct, "selectDistinct");
     return { select, selectDistinct };
   }
   select(fields) {
@@ -13535,15 +12202,14 @@ var QueryBuilder = class {
     return this.dialect;
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/query-builders/insert.js
 var SQLiteInsertBuilder = class {
   static {
     __name(this, "SQLiteInsertBuilder");
   }
-  static {
-    __name2(this, "SQLiteInsertBuilder");
-  }
-  constructor(table32, session, dialect, withList) {
-    this.table = table32;
+  constructor(table3, session, dialect, withList) {
+    this.table = table3;
     this.session = session;
     this.dialect = dialect;
     this.withList = withList;
@@ -13579,14 +12245,11 @@ var SQLiteInsertBase = class extends QueryPromise {
   static {
     __name(this, "SQLiteInsertBase");
   }
-  static {
-    __name2(this, "SQLiteInsertBase");
-  }
-  constructor(table32, values2, session, dialect, withList, select) {
+  constructor(table3, values2, session, dialect, withList, select) {
     super();
     this.session = session;
     this.dialect = dialect;
-    this.config = { table: table32, values: values2, withList, select };
+    this.config = { table: table3, values: values2, withList, select };
   }
   static [entityKind] = "SQLiteInsert";
   /** @internal */
@@ -13617,13 +12280,13 @@ var SQLiteInsertBase = class extends QueryPromise {
    *   .onConflictDoNothing({ target: cars.id });
    * ```
    */
-  onConflictDoNothing(config22 = {}) {
+  onConflictDoNothing(config2 = {}) {
     if (!this.config.onConflict) this.config.onConflict = [];
-    if (config22.target === void 0) {
+    if (config2.target === void 0) {
       this.config.onConflict.push(sql` on conflict do nothing`);
     } else {
-      const targetSql = Array.isArray(config22.target) ? sql`${config22.target}` : sql`${[config22.target]}`;
-      const whereSql = config22.where ? sql` where ${config22.where}` : sql``;
+      const targetSql = Array.isArray(config2.target) ? sql`${config2.target}` : sql`${[config2.target]}`;
+      const whereSql = config2.where ? sql` where ${config2.where}` : sql``;
       this.config.onConflict.push(sql` on conflict ${targetSql} do nothing${whereSql}`);
     }
     return this;
@@ -13657,18 +12320,18 @@ var SQLiteInsertBase = class extends QueryPromise {
    *   });
    * ```
    */
-  onConflictDoUpdate(config22) {
-    if (config22.where && (config22.targetWhere || config22.setWhere)) {
+  onConflictDoUpdate(config2) {
+    if (config2.where && (config2.targetWhere || config2.setWhere)) {
       throw new Error(
         'You cannot use both "where" and "targetWhere"/"setWhere" at the same time - "where" is deprecated, use "targetWhere" or "setWhere" instead.'
       );
     }
     if (!this.config.onConflict) this.config.onConflict = [];
-    const whereSql = config22.where ? sql` where ${config22.where}` : void 0;
-    const targetWhereSql = config22.targetWhere ? sql` where ${config22.targetWhere}` : void 0;
-    const setWhereSql = config22.setWhere ? sql` where ${config22.setWhere}` : void 0;
-    const targetSql = Array.isArray(config22.target) ? sql`${config22.target}` : sql`${[config22.target]}`;
-    const setSql = this.dialect.buildUpdateSet(this.config.table, mapUpdateSet(this.config.table, config22.set));
+    const whereSql = config2.where ? sql` where ${config2.where}` : void 0;
+    const targetWhereSql = config2.targetWhere ? sql` where ${config2.targetWhere}` : void 0;
+    const setWhereSql = config2.setWhere ? sql` where ${config2.setWhere}` : void 0;
+    const targetSql = Array.isArray(config2.target) ? sql`${config2.target}` : sql`${[config2.target]}`;
+    const setSql = this.dialect.buildUpdateSet(this.config.table, mapUpdateSet(this.config.table, config2.set));
     this.config.onConflict.push(
       sql` on conflict ${targetSql}${targetWhereSql} do update set ${setSql}${whereSql}${setWhereSql}`
     );
@@ -13699,16 +12362,16 @@ var SQLiteInsertBase = class extends QueryPromise {
   prepare() {
     return this._prepare(false);
   }
-  run = /* @__PURE__ */ __name2((placeholderValues) => {
+  run = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().run(placeholderValues);
   }, "run");
-  all = /* @__PURE__ */ __name2((placeholderValues) => {
+  all = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().all(placeholderValues);
   }, "all");
-  get = /* @__PURE__ */ __name2((placeholderValues) => {
+  get = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().get(placeholderValues);
   }, "get");
-  values = /* @__PURE__ */ __name2((placeholderValues) => {
+  values = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().values(placeholderValues);
   }, "values");
   async execute() {
@@ -13718,15 +12381,14 @@ var SQLiteInsertBase = class extends QueryPromise {
     return this;
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/query-builders/update.js
 var SQLiteUpdateBuilder = class {
   static {
     __name(this, "SQLiteUpdateBuilder");
   }
-  static {
-    __name2(this, "SQLiteUpdateBuilder");
-  }
-  constructor(table32, session, dialect, withList) {
-    this.table = table32;
+  constructor(table3, session, dialect, withList) {
+    this.table = table3;
     this.session = session;
     this.dialect = dialect;
     this.withList = withList;
@@ -13746,14 +12408,11 @@ var SQLiteUpdateBase = class extends QueryPromise {
   static {
     __name(this, "SQLiteUpdateBase");
   }
-  static {
-    __name2(this, "SQLiteUpdateBase");
-  }
-  constructor(table32, set, session, dialect, withList) {
+  constructor(table3, set, session, dialect, withList) {
     super();
     this.session = session;
     this.dialect = dialect;
-    this.config = { set, table: table32, withList, joins: [] };
+    this.config = { set, table: table3, withList, joins: [] };
   }
   static [entityKind] = "SQLiteUpdate";
   /** @internal */
@@ -13763,14 +12422,14 @@ var SQLiteUpdateBase = class extends QueryPromise {
     return this;
   }
   createJoin(joinType) {
-    return (table32, on22) => {
-      const tableName = getTableLikeName(table32);
+    return (table3, on2) => {
+      const tableName = getTableLikeName(table3);
       if (typeof tableName === "string" && this.config.joins.some((join) => join.alias === tableName)) {
         throw new Error(`Alias "${tableName}" is already used in this query`);
       }
-      if (typeof on22 === "function") {
-        const from = this.config.from ? is(table32, SQLiteTable) ? table32[Table.Symbol.Columns] : is(table32, Subquery) ? table32._.selectedFields : is(table32, SQLiteViewBase) ? table32[ViewBaseConfig].selectedFields : void 0 : void 0;
-        on22 = on22(
+      if (typeof on2 === "function") {
+        const from = this.config.from ? is(table3, SQLiteTable) ? table3[Table.Symbol.Columns] : is(table3, Subquery) ? table3._.selectedFields : is(table3, SQLiteViewBase) ? table3[ViewBaseConfig].selectedFields : void 0 : void 0;
+        on2 = on2(
           new Proxy(
             this.config.table[Table.Symbol.Columns],
             new SelectionProxyHandler({ sqlAliasedBehavior: "sql", sqlBehavior: "sql" })
@@ -13781,7 +12440,7 @@ var SQLiteUpdateBase = class extends QueryPromise {
           )
         );
       }
-      this.config.joins.push({ on: on22, table: table32, joinType, alias: tableName });
+      this.config.joins.push({ on: on2, table: table3, joinType, alias: tableName });
       return this;
     };
   }
@@ -13875,16 +12534,16 @@ var SQLiteUpdateBase = class extends QueryPromise {
   prepare() {
     return this._prepare(false);
   }
-  run = /* @__PURE__ */ __name2((placeholderValues) => {
+  run = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().run(placeholderValues);
   }, "run");
-  all = /* @__PURE__ */ __name2((placeholderValues) => {
+  all = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().all(placeholderValues);
   }, "all");
-  get = /* @__PURE__ */ __name2((placeholderValues) => {
+  get = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().get(placeholderValues);
   }, "get");
-  values = /* @__PURE__ */ __name2((placeholderValues) => {
+  values = /* @__PURE__ */ __name((placeholderValues) => {
     return this._prepare().values(placeholderValues);
   }, "values");
   async execute() {
@@ -13894,12 +12553,11 @@ var SQLiteUpdateBase = class extends QueryPromise {
     return this;
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/query-builders/count.js
 var SQLiteCountBuilder = class _SQLiteCountBuilder extends SQL {
   static {
-    __name(this, "_SQLiteCountBuilder");
-  }
-  static {
-    __name2(this, "SQLiteCountBuilder");
+    __name(this, "SQLiteCountBuilder");
   }
   constructor(params) {
     super(_SQLiteCountBuilder.buildEmbeddedCount(params.source, params.filters).queryChunks);
@@ -13942,25 +12600,24 @@ var SQLiteCountBuilder = class _SQLiteCountBuilder extends SQL {
     );
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/query-builders/query.js
 var RelationalQueryBuilder = class {
   static {
     __name(this, "RelationalQueryBuilder");
   }
-  static {
-    __name2(this, "RelationalQueryBuilder");
-  }
-  constructor(mode, fullSchema, schema, tableNamesMap, table32, tableConfig, dialect, session) {
+  constructor(mode, fullSchema, schema, tableNamesMap, table3, tableConfig, dialect, session) {
     this.mode = mode;
     this.fullSchema = fullSchema;
     this.schema = schema;
     this.tableNamesMap = tableNamesMap;
-    this.table = table32;
+    this.table = table3;
     this.tableConfig = tableConfig;
     this.dialect = dialect;
     this.session = session;
   }
   static [entityKind] = "SQLiteAsyncRelationalQueryBuilder";
-  findMany(config22) {
+  findMany(config2) {
     return this.mode === "sync" ? new SQLiteSyncRelationalQuery(
       this.fullSchema,
       this.schema,
@@ -13969,7 +12626,7 @@ var RelationalQueryBuilder = class {
       this.tableConfig,
       this.dialect,
       this.session,
-      config22 ? config22 : {},
+      config2 ? config2 : {},
       "many"
     ) : new SQLiteRelationalQuery(
       this.fullSchema,
@@ -13979,11 +12636,11 @@ var RelationalQueryBuilder = class {
       this.tableConfig,
       this.dialect,
       this.session,
-      config22 ? config22 : {},
+      config2 ? config2 : {},
       "many"
     );
   }
-  findFirst(config22) {
+  findFirst(config2) {
     return this.mode === "sync" ? new SQLiteSyncRelationalQuery(
       this.fullSchema,
       this.schema,
@@ -13992,7 +12649,7 @@ var RelationalQueryBuilder = class {
       this.tableConfig,
       this.dialect,
       this.session,
-      config22 ? { ...config22, limit: 1 } : { limit: 1 },
+      config2 ? { ...config2, limit: 1 } : { limit: 1 },
       "first"
     ) : new SQLiteRelationalQuery(
       this.fullSchema,
@@ -14002,7 +12659,7 @@ var RelationalQueryBuilder = class {
       this.tableConfig,
       this.dialect,
       this.session,
-      config22 ? { ...config22, limit: 1 } : { limit: 1 },
+      config2 ? { ...config2, limit: 1 } : { limit: 1 },
       "first"
     );
   }
@@ -14011,19 +12668,16 @@ var SQLiteRelationalQuery = class extends QueryPromise {
   static {
     __name(this, "SQLiteRelationalQuery");
   }
-  static {
-    __name2(this, "SQLiteRelationalQuery");
-  }
-  constructor(fullSchema, schema, tableNamesMap, table32, tableConfig, dialect, session, config22, mode) {
+  constructor(fullSchema, schema, tableNamesMap, table3, tableConfig, dialect, session, config2, mode) {
     super();
     this.fullSchema = fullSchema;
     this.schema = schema;
     this.tableNamesMap = tableNamesMap;
-    this.table = table32;
+    this.table = table3;
     this.tableConfig = tableConfig;
     this.dialect = dialect;
     this.session = session;
-    this.config = config22;
+    this.config = config2;
     this.mode = mode;
   }
   static [entityKind] = "SQLiteAsyncRelationalQuery";
@@ -14094,20 +12748,16 @@ var SQLiteSyncRelationalQuery = class extends SQLiteRelationalQuery {
   static {
     __name(this, "SQLiteSyncRelationalQuery");
   }
-  static {
-    __name2(this, "SQLiteSyncRelationalQuery");
-  }
   static [entityKind] = "SQLiteSyncRelationalQuery";
   sync() {
     return this.executeRaw();
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/query-builders/raw.js
 var SQLiteRaw = class extends QueryPromise {
   static {
     __name(this, "SQLiteRaw");
-  }
-  static {
-    __name2(this, "SQLiteRaw");
   }
   constructor(execute, getSQL, action, dialect, mapBatchResult) {
     super();
@@ -14134,12 +12784,11 @@ var SQLiteRaw = class extends QueryPromise {
     return false;
   }
 };
+
+// ../node_modules/drizzle-orm/sqlite-core/db.js
 var BaseSQLiteDatabase = class {
   static {
     __name(this, "BaseSQLiteDatabase");
-  }
-  static {
-    __name2(this, "BaseSQLiteDatabase");
   }
   constructor(resultKind, dialect, session, schema) {
     this.resultKind = resultKind;
@@ -14170,7 +12819,7 @@ var BaseSQLiteDatabase = class {
         );
       }
     }
-    this.$cache = { invalidate: /* @__PURE__ */ __name2(async (_params) => {
+    this.$cache = { invalidate: /* @__PURE__ */ __name(async (_params) => {
     }, "invalidate") };
   }
   static [entityKind] = "BaseSQLiteDatabase";
@@ -14207,9 +12856,9 @@ var BaseSQLiteDatabase = class {
    * const result = await db.with(sq).select({ name: sq.name }).from(sq);
    * ```
    */
-  $with = /* @__PURE__ */ __name2((alias, selection) => {
+  $with = /* @__PURE__ */ __name((alias, selection) => {
     const self = this;
-    const as = /* @__PURE__ */ __name2((qb) => {
+    const as = /* @__PURE__ */ __name((qb) => {
       if (typeof qb === "function") {
         qb = qb(new QueryBuilder(self.dialect));
       }
@@ -14258,7 +12907,6 @@ var BaseSQLiteDatabase = class {
       });
     }
     __name(select, "select");
-    __name2(select, "select");
     function selectDistinct(fields) {
       return new SQLiteSelectBuilder({
         fields: fields ?? void 0,
@@ -14269,22 +12917,18 @@ var BaseSQLiteDatabase = class {
       });
     }
     __name(selectDistinct, "selectDistinct");
-    __name2(selectDistinct, "selectDistinct");
-    function update(table32) {
-      return new SQLiteUpdateBuilder(table32, self.session, self.dialect, queries);
+    function update(table3) {
+      return new SQLiteUpdateBuilder(table3, self.session, self.dialect, queries);
     }
     __name(update, "update");
-    __name2(update, "update");
     function insert(into) {
       return new SQLiteInsertBuilder(into, self.session, self.dialect, queries);
     }
     __name(insert, "insert");
-    __name2(insert, "insert");
     function delete_(from) {
       return new SQLiteDeleteBase(from, self.session, self.dialect, queries);
     }
     __name(delete_, "delete_");
-    __name2(delete_, "delete_");
     return { select, selectDistinct, update, insert, delete: delete_ };
   }
   select(fields) {
@@ -14325,8 +12969,8 @@ var BaseSQLiteDatabase = class {
    *   .returning();
    * ```
    */
-  update(table32) {
-    return new SQLiteUpdateBuilder(table32, this.session, this.dialect);
+  update(table3) {
+    return new SQLiteUpdateBuilder(table3, this.session, this.dialect);
   }
   $cache;
   /**
@@ -14435,25 +13079,21 @@ var BaseSQLiteDatabase = class {
     }
     return this.session.values(sequel);
   }
-  transaction(transaction, config22) {
-    return this.session.transaction(transaction, config22);
+  transaction(transaction, config2) {
+    return this.session.transaction(transaction, config2);
   }
 };
+
+// ../node_modules/drizzle-orm/cache/core/cache.js
 var Cache = class {
   static {
     __name(this, "Cache");
-  }
-  static {
-    __name2(this, "Cache");
   }
   static [entityKind] = "Cache";
 };
 var NoopCache = class extends Cache {
   static {
     __name(this, "NoopCache");
-  }
-  static {
-    __name2(this, "NoopCache");
   }
   strategy() {
     return "all";
@@ -14477,13 +13117,11 @@ async function hashQuery(sql2, params) {
   return hashHex;
 }
 __name(hashQuery, "hashQuery");
-__name2(hashQuery, "hashQuery");
+
+// ../node_modules/drizzle-orm/sqlite-core/session.js
 var ExecuteResultSync = class extends QueryPromise {
   static {
     __name(this, "ExecuteResultSync");
-  }
-  static {
-    __name2(this, "ExecuteResultSync");
   }
   constructor(resultCb) {
     super();
@@ -14500,9 +13138,6 @@ var ExecuteResultSync = class extends QueryPromise {
 var SQLitePreparedQuery = class {
   static {
     __name(this, "SQLitePreparedQuery");
-  }
-  static {
-    __name2(this, "SQLitePreparedQuery");
   }
   constructor(mode, executeMethod, query, cache, queryMetadata, cacheConfig) {
     this.mode = mode;
@@ -14623,9 +13258,6 @@ var SQLiteSession = class {
   static {
     __name(this, "SQLiteSession");
   }
-  static {
-    __name2(this, "SQLiteSession");
-  }
   constructor(dialect) {
     this.dialect = dialect;
   }
@@ -14683,9 +13315,6 @@ var SQLiteTransaction = class extends BaseSQLiteDatabase {
   static {
     __name(this, "SQLiteTransaction");
   }
-  static {
-    __name2(this, "SQLiteTransaction");
-  }
   constructor(resultType, dialect, session, schema, nestedIndex = 0) {
     super(resultType, dialect, session, schema);
     this.schema = schema;
@@ -14696,12 +13325,11 @@ var SQLiteTransaction = class extends BaseSQLiteDatabase {
     throw new TransactionRollbackError();
   }
 };
+
+// ../node_modules/drizzle-orm/d1/session.js
 var SQLiteD1Session = class extends SQLiteSession {
   static {
     __name(this, "SQLiteD1Session");
-  }
-  static {
-    __name2(this, "SQLiteD1Session");
   }
   constructor(client, dialect, schema, options = {}) {
     super(dialect);
@@ -14757,9 +13385,9 @@ var SQLiteD1Session = class extends SQLiteSession {
   extractRawValuesValueFromBatchResult(result) {
     return d1ToRawMapping(result.results);
   }
-  async transaction(transaction, config22) {
+  async transaction(transaction, config2) {
     const tx = new D1Transaction("async", this.dialect, this, this.schema);
-    await this.run(sql.raw(`begin${config22?.behavior ? " " + config22.behavior : ""}`));
+    await this.run(sql.raw(`begin${config2?.behavior ? " " + config2.behavior : ""}`));
     try {
       const result = await transaction(tx);
       await this.run(sql`commit`);
@@ -14772,10 +13400,7 @@ var SQLiteD1Session = class extends SQLiteSession {
 };
 var D1Transaction = class _D1Transaction extends SQLiteTransaction {
   static {
-    __name(this, "_D1Transaction");
-  }
-  static {
-    __name2(this, "D1Transaction");
+    __name(this, "D1Transaction");
   }
   static [entityKind] = "D1Transaction";
   async transaction(transaction) {
@@ -14801,13 +13426,9 @@ function d1ToRawMapping(results) {
   return rows;
 }
 __name(d1ToRawMapping, "d1ToRawMapping");
-__name2(d1ToRawMapping, "d1ToRawMapping");
 var D1PreparedQuery = class extends SQLitePreparedQuery {
   static {
     __name(this, "D1PreparedQuery");
-  }
-  static {
-    __name2(this, "D1PreparedQuery");
   }
   constructor(stmt, query, logger2, cache, queryMetadata, cacheConfig, fields, executeMethod, _isResponseInArrayMode, customResultMapper) {
     super("async", executeMethod, query, cache, queryMetadata, cacheConfig);
@@ -14897,89 +13518,89 @@ var D1PreparedQuery = class extends SQLitePreparedQuery {
     return this._isResponseInArrayMode;
   }
 };
+
+// ../node_modules/drizzle-orm/d1/driver.js
 var DrizzleD1Database = class extends BaseSQLiteDatabase {
   static {
     __name(this, "DrizzleD1Database");
-  }
-  static {
-    __name2(this, "DrizzleD1Database");
   }
   static [entityKind] = "D1Database";
   async batch(batch) {
     return this.session.batch(batch);
   }
 };
-function drizzle(client, config22 = {}) {
-  const dialect = new SQLiteAsyncDialect({ casing: config22.casing });
+function drizzle(client, config2 = {}) {
+  const dialect = new SQLiteAsyncDialect({ casing: config2.casing });
   let logger2;
-  if (config22.logger === true) {
+  if (config2.logger === true) {
     logger2 = new DefaultLogger();
-  } else if (config22.logger !== false) {
-    logger2 = config22.logger;
+  } else if (config2.logger !== false) {
+    logger2 = config2.logger;
   }
   let schema;
-  if (config22.schema) {
+  if (config2.schema) {
     const tablesConfig = extractTablesRelationalConfig(
-      config22.schema,
+      config2.schema,
       createTableRelationsHelpers
     );
     schema = {
-      fullSchema: config22.schema,
+      fullSchema: config2.schema,
       schema: tablesConfig.tables,
       tableNamesMap: tablesConfig.tableNamesMap
     };
   }
-  const session = new SQLiteD1Session(client, dialect, schema, { logger: logger2, cache: config22.cache });
+  const session = new SQLiteD1Session(client, dialect, schema, { logger: logger2, cache: config2.cache });
   const db2 = new DrizzleD1Database("async", dialect, session, schema);
   db2.$client = client;
-  db2.$cache = config22.cache;
+  db2.$cache = config2.cache;
   if (db2.$cache) {
-    db2.$cache["invalidate"] = config22.cache?.onMutate;
+    db2.$cache["invalidate"] = config2.cache?.onMutate;
   }
   return db2;
 }
 __name(drizzle, "drizzle");
-__name2(drizzle, "drizzle");
+
+// src/db/schema.ts
 var schema_exports = {};
 __export(schema_exports, {
-  auditLogs: /* @__PURE__ */ __name(() => auditLogs, "auditLogs"),
-  blocks: /* @__PURE__ */ __name(() => blocks, "blocks"),
-  commentLikes: /* @__PURE__ */ __name(() => commentLikes, "commentLikes"),
-  comments: /* @__PURE__ */ __name(() => comments, "comments"),
-  conversationParticipants: /* @__PURE__ */ __name(() => conversationParticipants, "conversationParticipants"),
-  conversations: /* @__PURE__ */ __name(() => conversations, "conversations"),
-  emailOutbox: /* @__PURE__ */ __name(() => emailOutbox, "emailOutbox"),
-  followRequests: /* @__PURE__ */ __name(() => followRequests, "followRequests"),
-  follows: /* @__PURE__ */ __name(() => follows, "follows"),
-  highlightItems: /* @__PURE__ */ __name(() => highlightItems, "highlightItems"),
-  jobs: /* @__PURE__ */ __name(() => jobs, "jobs"),
-  media: /* @__PURE__ */ __name(() => media, "media"),
-  messageAttachments: /* @__PURE__ */ __name(() => messageAttachments, "messageAttachments"),
-  messages: /* @__PURE__ */ __name(() => messages, "messages"),
-  notificationPreferences: /* @__PURE__ */ __name(() => notificationPreferences, "notificationPreferences"),
-  notifications: /* @__PURE__ */ __name(() => notifications, "notifications"),
-  passwordResets: /* @__PURE__ */ __name(() => passwordResets, "passwordResets"),
-  postLikes: /* @__PURE__ */ __name(() => postLikes, "postLikes"),
-  postMedia: /* @__PURE__ */ __name(() => postMedia, "postMedia"),
-  posts: /* @__PURE__ */ __name(() => posts, "posts"),
-  reelComments: /* @__PURE__ */ __name(() => reelComments, "reelComments"),
-  reelLikes: /* @__PURE__ */ __name(() => reelLikes, "reelLikes"),
-  reelViews: /* @__PURE__ */ __name(() => reelViews, "reelViews"),
-  reels: /* @__PURE__ */ __name(() => reels, "reels"),
-  reports: /* @__PURE__ */ __name(() => reports, "reports"),
-  savedPosts: /* @__PURE__ */ __name(() => savedPosts, "savedPosts"),
-  savedReels: /* @__PURE__ */ __name(() => savedReels, "savedReels"),
-  sessions: /* @__PURE__ */ __name(() => sessions, "sessions"),
-  stories: /* @__PURE__ */ __name(() => stories, "stories"),
-  storyHighlights: /* @__PURE__ */ __name(() => storyHighlights, "storyHighlights"),
-  storyViews: /* @__PURE__ */ __name(() => storyViews, "storyViews"),
-  userProfiles: /* @__PURE__ */ __name(() => userProfiles, "userProfiles"),
-  userSettings: /* @__PURE__ */ __name(() => userSettings, "userSettings"),
-  users: /* @__PURE__ */ __name(() => users, "users"),
-  verificationRequests: /* @__PURE__ */ __name(() => verificationRequests, "verificationRequests")
+  auditLogs: () => auditLogs,
+  blocks: () => blocks,
+  commentLikes: () => commentLikes,
+  comments: () => comments,
+  conversationParticipants: () => conversationParticipants,
+  conversations: () => conversations,
+  emailOutbox: () => emailOutbox,
+  followRequests: () => followRequests,
+  follows: () => follows,
+  highlightItems: () => highlightItems,
+  jobs: () => jobs,
+  media: () => media,
+  messageAttachments: () => messageAttachments,
+  messages: () => messages,
+  notificationPreferences: () => notificationPreferences,
+  notifications: () => notifications,
+  passwordResets: () => passwordResets,
+  postLikes: () => postLikes,
+  postMedia: () => postMedia,
+  posts: () => posts,
+  reelComments: () => reelComments,
+  reelLikes: () => reelLikes,
+  reelViews: () => reelViews,
+  reels: () => reels,
+  reports: () => reports,
+  savedPosts: () => savedPosts,
+  savedReels: () => savedReels,
+  sessions: () => sessions,
+  stories: () => stories,
+  storyHighlights: () => storyHighlights,
+  storyViews: () => storyViews,
+  userProfiles: () => userProfiles,
+  userSettings: () => userSettings,
+  users: () => users,
+  verificationRequests: () => verificationRequests
 });
-var id = /* @__PURE__ */ __name2(() => text("id").primaryKey(), "id");
-var now = /* @__PURE__ */ __name2((name) => integer(name), "now");
+var id = /* @__PURE__ */ __name(() => text("id").primaryKey(), "id");
+var now = /* @__PURE__ */ __name((name) => integer(name), "now");
 var users = sqliteTable(
   "users",
   {
@@ -15158,6 +13779,8 @@ var posts = sqliteTable(
     userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     caption: text("caption").notNull().default(""),
     location: text("location"),
+    textBg: text("text_bg"),
+    textColor: text("text_color"),
     musicId: text("music_id"),
     likeCount: integer("like_count").notNull().default(0),
     commentCount: integer("comment_count").notNull().default(0),
@@ -15233,6 +13856,19 @@ var savedPosts = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.postId, t.userId] }),
     index("saved_posts_user_idx").on(t.userId, t.createdAt)
+  ]
+);
+var reposts = sqliteTable(
+  "reposts",
+  {
+    postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdAt: now("created_at").notNull()
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId] }),
+    index("reposts_user_idx").on(t.userId, t.createdAt),
+    index("reposts_post_idx").on(t.postId)
   ]
 );
 var stories = sqliteTable(
@@ -15476,7 +14112,6 @@ var emailOutbox = sqliteTable(
     to: text("to").notNull(),
     subject: text("subject").notNull(),
     body: text("body").notNull(),
-    html: text("html"),
     template: text("template").notNull().default("generic"),
     status: text("status", { enum: ["queued", "sent", "failed"] }).notNull().default("queued"),
     error: text("error"),
@@ -15498,32 +14133,32 @@ var jobs = sqliteTable(
   },
   (t) => [index("jobs_due_idx").on(t.status, t.runAt)]
 );
+
+// src/db/client.ts
 function createDb(d1) {
   return drizzle(d1, { schema: schema_exports });
 }
 __name(createDb, "createDb");
-__name2(createDb, "createDb");
 function db(c) {
   return createDb(c.env.DB);
 }
 __name(db, "db");
-__name2(db, "db");
+
+// ../node_modules/@noble/hashes/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
 }
 __name(isBytes, "isBytes");
-__name2(isBytes, "isBytes");
-var atitle = /* @__PURE__ */ __name2((title22) => title22 ? `"${title22}" ` : "", "atitle");
-function anumber(n, title22 = "") {
+var atitle = /* @__PURE__ */ __name((title2) => title2 ? `"${title2}" ` : "", "atitle");
+function anumber(n, title2 = "") {
   if (typeof n !== "number")
-    throw new TypeError(atitle(title22) + "expected number, got " + typeof n);
+    throw new TypeError(atitle(title2) + "expected number, got " + typeof n);
   if (!Number.isSafeInteger(n) || n < 0)
-    throw new RangeError(atitle(title22) + "expected integer >= 0, got " + n);
+    throw new RangeError(atitle(title2) + "expected integer >= 0, got " + n);
   return n;
 }
 __name(anumber, "anumber");
-__name2(anumber, "anumber");
-function abytes(value, length, title22 = "") {
+function abytes(value, length, title2 = "") {
   if (isBytes(value) && (length === void 0 || value.length === length))
     return value;
   if (length !== void 0)
@@ -15531,13 +14166,12 @@ function abytes(value, length, title22 = "") {
   const bytes = isBytes(value);
   const ofLen = length !== void 0 ? ` of length ${length}` : "";
   const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
-  const message = atitle(title22) + "expected Uint8Array" + ofLen + ", got " + got;
+  const message = atitle(title2) + "expected Uint8Array" + ofLen + ", got " + got;
   if (!bytes)
     throw new TypeError(message);
   throw new RangeError(message);
 }
 __name(abytes, "abytes");
-__name2(abytes, "abytes");
 function ahash(h) {
   if (typeof h !== "function" || typeof h.create !== "function")
     throw new TypeError("expected hash wrapped by utils.createHasher");
@@ -15547,12 +14181,11 @@ function ahash(h) {
     throw new Error("hash blockLen / outputLen must be >= 1");
 }
 __name(ahash, "ahash");
-__name2(ahash, "ahash");
-var aobject = /* @__PURE__ */ __name2((value, label) => {
+var aobject = /* @__PURE__ */ __name((value, label) => {
   if (value === null || typeof value !== "object" || Array.isArray(value))
     throw new TypeError((label === "object" ? "" : `"${label}" `) + "expected object, got type=" + typeof value);
 }, "aobject");
-var aopts = /* @__PURE__ */ __name2((value, label) => {
+var aopts = /* @__PURE__ */ __name((value, label) => {
   aobject(value, label);
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null)
@@ -15567,7 +14200,6 @@ function aexists(instance, checkFinished = true) {
     throw new Error("digest() was already called");
 }
 __name(aexists, "aexists");
-__name2(aexists, "aexists");
 function aoutput(out, instance) {
   abytes(out, void 0, "output");
   const min = instance.outputLen;
@@ -15576,25 +14208,21 @@ function aoutput(out, instance) {
   }
 }
 __name(aoutput, "aoutput");
-__name2(aoutput, "aoutput");
 function clean(...arrays) {
   for (let i = 0; i < arrays.length; i++) {
     arrays[i].fill(0);
   }
 }
 __name(clean, "clean");
-__name2(clean, "clean");
 function createView(arr) {
   return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
 }
 __name(createView, "createView");
-__name2(createView, "createView");
 function rotr(word, shift) {
   return word << 32 - shift | word >>> shift;
 }
 __name(rotr, "rotr");
-__name2(rotr, "rotr");
-function nextTick22(onReject) {
+function nextTick2(onReject) {
   const host = globalThis;
   if (typeof host.scheduler?.yield === "function") {
     const promise = host.scheduler.yield();
@@ -15604,8 +14232,7 @@ function nextTick22(onReject) {
   }
   return new Promise((resolve) => host.setTimeout(resolve, 0));
 }
-__name(nextTick22, "nextTick2");
-__name2(nextTick22, "nextTick");
+__name(nextTick2, "nextTick");
 async function asyncLoop(iters, tick, cb, onReject) {
   anumber(iters, "iters");
   anumber(tick, "tick");
@@ -15617,12 +14244,11 @@ async function asyncLoop(iters, tick, cb, onReject) {
     const diff = Date.now() - ts;
     if (diff >= 0 && diff < tick)
       continue;
-    await nextTick22(onReject);
+    await nextTick2(onReject);
     ts = Date.now();
   }
 }
 __name(asyncLoop, "asyncLoop");
-__name2(asyncLoop, "asyncLoop");
 function utf8ToBytes(str) {
   if (typeof str !== "string")
     throw new TypeError("string expected");
@@ -15634,49 +14260,44 @@ function utf8ToBytes(str) {
   }
 }
 __name(utf8ToBytes, "utf8ToBytes");
-__name2(utf8ToBytes, "utf8ToBytes");
 function kdfInputToBytes(data, errorTitle = "") {
   if (typeof data === "string")
     return utf8ToBytes(data);
   return abytes(data, void 0, errorTitle);
 }
 __name(kdfInputToBytes, "kdfInputToBytes");
-__name2(kdfInputToBytes, "kdfInputToBytes");
-function checkOpts(defaults, opts, title22 = "opts") {
+function checkOpts(defaults, opts, title2 = "opts") {
   aopts(defaults, "defaults");
   if (opts !== void 0)
-    aopts(opts, title22);
+    aopts(opts, title2);
   const merged = Object.assign(/* @__PURE__ */ Object.create(null), defaults, opts);
   return merged;
 }
 __name(checkOpts, "checkOpts");
-__name2(checkOpts, "checkOpts");
-function createHasher(hashCons, info32 = {}) {
+function createHasher(hashCons, info3 = {}) {
   if (typeof hashCons !== "function")
     throw new TypeError('"hashCons" expected function, got type=' + typeof hashCons);
-  info32 = checkOpts({}, info32, "info");
-  const hashC = /* @__PURE__ */ __name2((msg, opts) => hashCons(opts).update(msg).digest(), "hashC");
+  info3 = checkOpts({}, info3, "info");
+  const hashC = /* @__PURE__ */ __name((msg, opts) => hashCons(opts).update(msg).digest(), "hashC");
   const tmp = hashCons(void 0);
   hashC.outputLen = tmp.outputLen;
   hashC.blockLen = tmp.blockLen;
   hashC.canXOF = tmp.canXOF;
   hashC.create = (opts) => hashCons(opts);
-  Object.assign(hashC, info32);
+  Object.assign(hashC, info3);
   return Object.freeze(hashC);
 }
 __name(createHasher, "createHasher");
-__name2(createHasher, "createHasher");
-var oidNist = /* @__PURE__ */ __name2((suffix) => ({
+var oidNist = /* @__PURE__ */ __name((suffix) => ({
   // Current NIST hashAlgs suffixes used here fit in one DER subidentifier octet.
   // Larger suffix values would need base-128 OID encoding and a different length byte.
   oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
 }), "oidNist");
+
+// ../node_modules/@noble/hashes/hmac.js
 var _HMAC = class {
   static {
     __name(this, "_HMAC");
-  }
-  static {
-    __name2(this, "_HMAC");
   }
   oHash;
   iHash;
@@ -15748,10 +14369,12 @@ var _HMAC = class {
   }
 };
 var hmac = /* @__PURE__ */ (() => {
-  const hmac_ = /* @__PURE__ */ __name2(((hash, key, message) => new _HMAC(hash, key).update(message).digest()), "hmac_");
+  const hmac_ = /* @__PURE__ */ __name(((hash, key, message) => new _HMAC(hash, key).update(message).digest()), "hmac_");
   hmac_.create = (hash, key) => new _HMAC(hash, key);
   return hmac_;
 })();
+
+// ../node_modules/@noble/hashes/pbkdf2.js
 function pbkdf2Init(hash, _password, _salt, _opts) {
   ahash(hash);
   const opts = checkOpts({ dkLen: 32, asyncTick: 10 }, _opts);
@@ -15784,7 +14407,6 @@ function pbkdf2Init(hash, _password, _salt, _opts) {
   }
 }
 __name(pbkdf2Init, "pbkdf2Init");
-__name2(pbkdf2Init, "pbkdf2Init");
 function pbkdf2Engine(iHash, oHash, salt, u) {
   const counter = new Uint8Array(4);
   const view = createView(counter);
@@ -15793,14 +14415,14 @@ function pbkdf2Engine(iHash, oHash, salt, u) {
   const iClone = iHash._cloneInto;
   const oClone = oHash._cloneInto;
   return {
-    u1: /* @__PURE__ */ __name2((ti, Ti) => {
+    u1: /* @__PURE__ */ __name((ti, Ti) => {
       view.setInt32(0, ti, false);
       salted._cloneInto(work).update(counter).digestInto(u);
       oHash._cloneInto(work).update(u).digestInto(u);
       Ti.set(u.subarray(0, Ti.length));
     }, "u1"),
     // Whole `F` inner loop for the sync variant: one optimized function owns the hot loop.
-    rounds: /* @__PURE__ */ __name2((c, Ti) => {
+    rounds: /* @__PURE__ */ __name((c, Ti) => {
       for (let ui = 1; ui < c; ui++) {
         iClone.call(iHash, work).update(u).digestInto(u);
         oClone.call(oHash, work).update(u).digestInto(u);
@@ -15808,7 +14430,7 @@ function pbkdf2Engine(iHash, oHash, salt, u) {
           Ti[i] ^= u[i];
       }
     }, "rounds"),
-    output: /* @__PURE__ */ __name2((DK) => {
+    output: /* @__PURE__ */ __name((DK) => {
       iHash.destroy();
       oHash.destroy();
       salted.destroy();
@@ -15819,10 +14441,9 @@ function pbkdf2Engine(iHash, oHash, salt, u) {
   };
 }
 __name(pbkdf2Engine, "pbkdf2Engine");
-__name2(pbkdf2Engine, "pbkdf2Engine");
 async function pbkdf2Async(hash, password, salt, opts) {
   const { c, dkLen, asyncTick, DK, outputLen, eng } = pbkdf2Init(hash, password, salt, opts);
-  const abort22 = /* @__PURE__ */ __name2(() => {
+  const abort2 = /* @__PURE__ */ __name(() => {
     eng.output(DK);
     clean(DK);
   }, "abort");
@@ -15831,14 +14452,15 @@ async function pbkdf2Async(hash, password, salt, opts) {
     eng.u1(ti, Ti);
     await asyncLoop(c - 1, asyncTick, () => {
       eng.rounds(2, Ti);
-    }, abort22);
+    }, abort2);
   }
   return eng.output(DK);
 }
 __name(pbkdf2Async, "pbkdf2Async");
-__name2(pbkdf2Async, "pbkdf2Async");
-var fromNumH = /* @__PURE__ */ __name2((n) => n / 2 ** 32 | 0, "fromNumH");
-var fromNumL = /* @__PURE__ */ __name2((n) => n >>> 0, "fromNumL");
+
+// ../node_modules/@noble/hashes/_u64.js
+var fromNumH = /* @__PURE__ */ __name((n) => n / 2 ** 32 | 0, "fromNumH");
+var fromNumL = /* @__PURE__ */ __name((n) => n >>> 0, "fromNumL");
 function setU64FromNum(view, byteOffset, n, isLE) {
   const h = fromNumH(n);
   const l = fromNumL(n);
@@ -15846,23 +14468,19 @@ function setU64FromNum(view, byteOffset, n, isLE) {
   view.setUint32(byteOffset + 4, isLE ? h : l, isLE);
 }
 __name(setU64FromNum, "setU64FromNum");
-__name2(setU64FromNum, "setU64FromNum");
+
+// ../node_modules/@noble/hashes/_md.js
 function Chi(a, b, c) {
   return a & b ^ ~a & c;
 }
 __name(Chi, "Chi");
-__name2(Chi, "Chi");
 function Maj(a, b, c) {
   return a & b ^ a & c ^ b & c;
 }
 __name(Maj, "Maj");
-__name2(Maj, "Maj");
 var HashMD = class {
   static {
     __name(this, "HashMD");
-  }
-  static {
-    __name2(this, "HashMD");
   }
   blockLen;
   outputLen;
@@ -15968,6 +14586,8 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   528734635,
   1541459225
 ]);
+
+// ../node_modules/@noble/hashes/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -16038,9 +14658,6 @@ var SHA256_W = /* @__PURE__ */ new Uint32Array(64);
 var SHA2_32B = class extends HashMD {
   static {
     __name(this, "SHA2_32B");
-  }
-  static {
-    __name2(this, "SHA2_32B");
   }
   // We cannot use array here since array allows indexing by variable
   // which means optimizer/compiler cannot use registers.
@@ -16132,9 +14749,6 @@ var _SHA256 = class extends SHA2_32B {
   static {
     __name(this, "_SHA256");
   }
-  static {
-    __name2(this, "_SHA256");
-  }
   constructor() {
     super(32, SHA256_IV);
   }
@@ -16143,6 +14757,8 @@ var sha2562 = /* @__PURE__ */ createHasher(
   () => new _SHA256(),
   /* @__PURE__ */ oidNist(1)
 );
+
+// src/lib/crypto.ts
 var enc = new TextEncoder();
 var WORKERS_PBKDF2_LIMIT = 1e5;
 var DEFAULT_PBKDF2_ITERATIONS = 21e4;
@@ -16152,7 +14768,6 @@ function toBase64Url(bytes) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 __name(toBase64Url, "toBase64Url");
-__name2(toBase64Url, "toBase64Url");
 function fromBase64Url(value) {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/");
   const bin = atob(padded + "=".repeat((4 - padded.length % 4) % 4));
@@ -16161,19 +14776,16 @@ function fromBase64Url(value) {
   return out;
 }
 __name(fromBase64Url, "fromBase64Url");
-__name2(fromBase64Url, "fromBase64Url");
 function randomBytes(length) {
   const out = new Uint8Array(length);
   crypto.getRandomValues(out);
   return out;
 }
 __name(randomBytes, "randomBytes");
-__name2(randomBytes, "randomBytes");
 function randomToken(bytes = 32) {
   return toBase64Url(randomBytes(bytes));
 }
 __name(randomToken, "randomToken");
-__name2(randomToken, "randomToken");
 function safeEqual(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -16181,13 +14793,11 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 __name(safeEqual, "safeEqual");
-__name2(safeEqual, "safeEqual");
 async function sha256Hex(input) {
   const digest = await crypto.subtle.digest("SHA-256", enc.encode(input));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 __name(sha256Hex, "sha256Hex");
-__name2(sha256Hex, "sha256Hex");
 async function pbkdf2(password, salt, iterations, bits) {
   if (iterations > WORKERS_PBKDF2_LIMIT) {
     return pbkdf2Async(sha2562, enc.encode(password), salt, { c: iterations, dkLen: bits / 8 });
@@ -16203,14 +14813,12 @@ async function pbkdf2(password, salt, iterations, bits) {
   return new Uint8Array(derived);
 }
 __name(pbkdf2, "pbkdf2");
-__name2(pbkdf2, "pbkdf2");
 async function hashPassword(password, iterations = DEFAULT_PBKDF2_ITERATIONS) {
   const salt = randomBytes(16);
   const hash = await pbkdf2(password, salt, iterations, 256);
   return `pbkdf2$sha256$${iterations}$${toBase64Url(salt)}$${toBase64Url(hash)}`;
 }
 __name(hashPassword, "hashPassword");
-__name2(hashPassword, "hashPassword");
 async function verifyPassword(password, stored) {
   const parts = stored.split("$");
   if (parts.length !== 5 || parts[0] !== "pbkdf2") return false;
@@ -16222,17 +14830,17 @@ async function verifyPassword(password, stored) {
   return safeEqual(actual, expected);
 }
 __name(verifyPassword, "verifyPassword");
-__name2(verifyPassword, "verifyPassword");
 function newOpaqueToken() {
   const token = randomToken(32);
   return { token, hashPromise: sha256Hex(token) };
 }
 __name(newOpaqueToken, "newOpaqueToken");
-__name2(newOpaqueToken, "newOpaqueToken");
+
+// ../node_modules/hono/dist/utils/cookie.js
 var validCookieNameRegEx = /^[\w!#$%&'*.^`|~+-]+$/;
 var relaxedCookieNameRegEx = /^[!#-:<>-[\]-~]+$/;
 var validCookieValueRegEx = /^[ !#-:<-[\]-~]*$/;
-var trimCookieWhitespace = /* @__PURE__ */ __name2((value) => {
+var trimCookieWhitespace = /* @__PURE__ */ __name((value) => {
   let start = 0;
   let end = value.length;
   while (start < end) {
@@ -16247,7 +14855,7 @@ var trimCookieWhitespace = /* @__PURE__ */ __name2((value) => {
   }
   return start === 0 && end === value.length ? value : value.slice(start, end);
 }, "trimCookieWhitespace");
-var parse = /* @__PURE__ */ __name2((cookie, name) => {
+var parse = /* @__PURE__ */ __name((cookie, name) => {
   if (name && cookie.indexOf(name) === -1) return {};
   const pairs = cookie.split(";");
   const parsedCookie = /* @__PURE__ */ Object.create(null);
@@ -16265,7 +14873,7 @@ var parse = /* @__PURE__ */ __name2((cookie, name) => {
   }
   return parsedCookie;
 }, "parse");
-var _serialize = /* @__PURE__ */ __name2((name, value, opt = {}) => {
+var _serialize = /* @__PURE__ */ __name((name, value, opt = {}) => {
   if (!validCookieNameRegEx.test(name)) throw new Error("Invalid cookie name");
   let cookie = `${name}=${value}`;
   if (/^__secure-/i.test(name) && !opt.secure) throw new Error("__Secure- Cookie must have Secure attributes");
@@ -16300,11 +14908,13 @@ var _serialize = /* @__PURE__ */ __name2((name, value, opt = {}) => {
   }
   return cookie;
 }, "_serialize");
-var serialize = /* @__PURE__ */ __name2((name, value, opt) => {
+var serialize = /* @__PURE__ */ __name((name, value, opt) => {
   value = encodeURIComponent(value);
   return _serialize(name, value, opt);
 }, "serialize");
-var getCookie = /* @__PURE__ */ __name2((c, key, prefix) => {
+
+// ../node_modules/hono/dist/helper/cookie/index.js
+var getCookie = /* @__PURE__ */ __name((c, key, prefix) => {
   const cookie = c.req.raw.headers.get("Cookie");
   if (typeof key === "string") {
     if (!cookie) return;
@@ -16316,7 +14926,7 @@ var getCookie = /* @__PURE__ */ __name2((c, key, prefix) => {
   if (!cookie) return {};
   return parse(cookie);
 }, "getCookie");
-var generateCookie = /* @__PURE__ */ __name2((name, value, opt) => {
+var generateCookie = /* @__PURE__ */ __name((name, value, opt) => {
   let cookie;
   if (opt?.prefix === "secure") cookie = serialize("__Secure-" + name, value, {
     path: "/",
@@ -16335,11 +14945,11 @@ var generateCookie = /* @__PURE__ */ __name2((name, value, opt) => {
   });
   return cookie;
 }, "generateCookie");
-var setCookie = /* @__PURE__ */ __name2((c, name, value, opt) => {
+var setCookie = /* @__PURE__ */ __name((c, name, value, opt) => {
   const cookie = generateCookie(name, value, opt);
   c.header("Set-Cookie", cookie, { append: true });
 }, "setCookie");
-var deleteCookie = /* @__PURE__ */ __name2((c, name, opt) => {
+var deleteCookie = /* @__PURE__ */ __name((c, name, opt) => {
   const deletedCookie = getCookie(c, name, opt?.prefix);
   setCookie(c, name, "", {
     ...opt,
@@ -16347,11 +14957,12 @@ var deleteCookie = /* @__PURE__ */ __name2((c, name, opt) => {
   });
   return deletedCookie;
 }, "deleteCookie");
+
+// src/lib/http.ts
 function readSessionCookie(c) {
   return getCookie(c, SESSION.cookieName) ?? null;
 }
 __name(readSessionCookie, "readSessionCookie");
-__name2(readSessionCookie, "readSessionCookie");
 function writeSessionCookie(c, token, maxAgeSeconds) {
   const secure = new URL(c.env.APP_ORIGIN).protocol === "https:";
   const sameSite = secure ? "none" : "Lax";
@@ -16364,17 +14975,14 @@ function writeSessionCookie(c, token, maxAgeSeconds) {
   });
 }
 __name(writeSessionCookie, "writeSessionCookie");
-__name2(writeSessionCookie, "writeSessionCookie");
 function clearSessionCookie(c) {
   deleteCookie(c, SESSION.cookieName, { path: "/" });
 }
 __name(clearSessionCookie, "clearSessionCookie");
-__name2(clearSessionCookie, "clearSessionCookie");
 function encodeCursor(createdAt, id2) {
   return btoa(JSON.stringify([createdAt, id2])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 __name(encodeCursor, "encodeCursor");
-__name2(encodeCursor, "encodeCursor");
 function decodeCursor(raw2) {
   if (!raw2) return null;
   try {
@@ -16390,13 +14998,13 @@ function decodeCursor(raw2) {
   }
 }
 __name(decodeCursor, "decodeCursor");
-__name2(decodeCursor, "decodeCursor");
 function clampLimit(limit) {
   if (!limit || !Number.isFinite(limit)) return PAGE_SIZE.default;
   return Math.min(Math.max(Math.trunc(limit), 1), PAGE_SIZE.max);
 }
 __name(clampLimit, "clampLimit");
-__name2(clampLimit, "clampLimit");
+
+// src/middleware/auth.ts
 async function loadSession(c) {
   const token = readSessionCookie(c);
   if (!token) return null;
@@ -16440,7 +15048,6 @@ async function loadSession(c) {
   };
 }
 __name(loadSession, "loadSession");
-__name2(loadSession, "loadSession");
 var optionalAuth = createMiddleware(async (c, next) => {
   const loaded = await loadSession(c);
   c.set("user", loaded?.user ?? null);
@@ -16466,12 +15073,12 @@ function currentUser(c) {
   return user;
 }
 __name(currentUser, "currentUser");
-__name2(currentUser, "currentUser");
+
+// src/middleware/errors.ts
 function errorBody(code, message, fields) {
   return { error: fields ? { code, message, fields } : { code, message } };
 }
 __name(errorBody, "errorBody");
-__name2(errorBody, "errorBody");
 function onApiError(err, c) {
   const requestId = c.get("requestId");
   if (err instanceof AppError) {
@@ -16493,12 +15100,12 @@ function onApiError(err, c) {
   return c.json(errorBody(API_ERROR_CODES.INTERNAL, "Something went wrong on our side"), 500);
 }
 __name(onApiError, "onApiError");
-__name2(onApiError, "onApiError");
 function notFoundHandler2(c) {
   return c.json(errorBody(API_ERROR_CODES.NOT_FOUND, `No route for ${c.req.method} ${c.req.path}`), 404);
 }
-__name(notFoundHandler2, "notFoundHandler2");
-__name2(notFoundHandler2, "notFoundHandler");
+__name(notFoundHandler2, "notFoundHandler");
+
+// src/lib/validate.ts
 function parseOrThrow(schema, input) {
   const result = schema.safeParse(input);
   if (result.success) return result.data;
@@ -16510,7 +15117,6 @@ function parseOrThrow(schema, input) {
   throw validationError(fields);
 }
 __name(parseOrThrow, "parseOrThrow");
-__name2(parseOrThrow, "parseOrThrow");
 async function jsonBody(c) {
   try {
     return await c.req.json();
@@ -16519,12 +15125,12 @@ async function jsonBody(c) {
   }
 }
 __name(jsonBody, "jsonBody");
-__name2(jsonBody, "jsonBody");
+
+// src/middleware/rate-limit.ts
 function clientIp(c) {
   return c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? c.req.header("x-real-ip") ?? "127.0.0.1";
 }
 __name(clientIp, "clientIp");
-__name2(clientIp, "clientIp");
 function rateLimit(opts) {
   return createMiddleware(async (c, next) => {
     const identity = opts.key ? opts.key(c) : await sha256Hex(`${clientIp(c)}|${c.req.header("user-agent") ?? ""}`);
@@ -16542,7 +15148,8 @@ function rateLimit(opts) {
   });
 }
 __name(rateLimit, "rateLimit");
-__name2(rateLimit, "rateLimit");
+
+// src/services/audit.ts
 async function audit(c, entry) {
   try {
     await db(c).insert(auditLogs).values({
@@ -16561,258 +15168,16 @@ async function audit(c, entry) {
   }
 }
 __name(audit, "audit");
-__name2(audit, "audit");
-var EMAIL_BRAND = {
-  name: "ALIX",
-  site: "https://alix.alphaandomegacollege.org",
-  logo: "https://alix.alphaandomegacollege.org/logo-mark.png",
-  tagline: "A private network for our community.",
-  accent: "#48e0b0",
-  accentInk: "#04231c",
-  accentDeep: "#0b8f76",
-  ink: "#0b1a17",
-  body: "#4b5754",
-  muted: "#8b9a96",
-  page: "#eef1f0",
-  border: "#e3e9e7",
-  soft: "#f4f8f7"
-};
-function escHtml2(value) {
-  return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-__name(escHtml2, "escHtml2");
-__name2(escHtml2, "escHtml2");
-function emailFirstName(value) {
-  const clean = String(value || "").trim();
-  if (!clean) return "there";
-  return clean.split(/\s+/)[0].slice(0, 40);
-}
-__name(emailFirstName, "emailFirstName");
-__name2(emailFirstName, "emailFirstName");
-function emailShell(opts) {
-  const b = EMAIL_BRAND;
-  const preheader = escHtml2(opts.preheader || "");
-  const rows = opts.rows || "";
-  return `<!doctype html>
-<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="x-apple-disable-message-reformatting">
-<meta name="color-scheme" content="light only">
-<meta name="supported-color-schemes" content="light only">
-<title>${escHtml2(opts.subject || b.name)}</title>
-<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
-<style>
-  body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
-  table,td{mso-table-lspace:0pt;mso-table-rspace:0pt}
-  img{-ms-interpolation-mode:bicubic;border:0;height:auto;line-height:100%;outline:none;text-decoration:none}
-  a{text-decoration:none}
-  @media (max-width:620px){
-    .wrap{width:100%!important}
-    .pad{padding-left:24px!important;padding-right:24px!important}
-    .h1{font-size:24px!important;line-height:31px!important}
-    .btn a{display:block!important;width:auto!important}
-  }
-</style>
-</head>
-<body style="margin:0;padding:0;background-color:${b.page};">
-<div style="display:none;font-size:1px;color:${b.page};line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${preheader}</div>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:${b.page};">
-  <tr>
-    <td align="center" style="padding:36px 14px 44px;">
-      <table role="presentation" class="wrap" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:600px;">
-        <tr>
-          <td style="padding:0 0 18px 4px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td style="vertical-align:middle;">
-                  <img src="${b.logo}" width="36" height="36" alt="ALIX" style="display:block;width:36px;height:36px;border-radius:10px;">
-                </td>
-                <td style="vertical-align:middle;padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:19px;font-weight:800;letter-spacing:-0.4px;color:${b.ink};">
-                  ${b.name}
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td style="background-color:#ffffff;border:1px solid ${b.border};border-top:6px solid ${b.accent};border-radius:22px;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                            <tr>
-                <td class="pad" style="padding:38px 48px 42px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-                  ${rows}
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td class="pad" style="padding:26px 40px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-            <p style="margin:0 0 6px;font-size:12px;line-height:19px;color:${b.muted};">${escHtml2(b.tagline)}</p>
-            <p style="margin:0;font-size:12px;line-height:19px;color:${b.muted};">
-              <a href="${b.site}" style="color:${b.accentDeep};text-decoration:none;">alix.alphaandomegacollege.org</a>
-              &nbsp;·&nbsp; Sent to ${escHtml2(opts.to || "you")}
-            </p>
-          </td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>
-</body>
-</html>`;
-}
-__name(emailShell, "emailShell");
-__name2(emailShell, "emailShell");
-function emailEyebrow(text, tone) {
-  const color = tone === "warn" ? "#b4530a" : EMAIL_BRAND.accentDeep;
-  return `<p style="margin:0 0 14px;font-size:11px;line-height:14px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:${color};">${escHtml2(text)}</p>`;
-}
-__name(emailEyebrow, "emailEyebrow");
-__name2(emailEyebrow, "emailEyebrow");
-function emailHeading(text) {
-  return `<h1 class="h1" style="margin:0 0 14px;font-size:28px;line-height:35px;font-weight:800;letter-spacing:-0.6px;color:${EMAIL_BRAND.ink};">${escHtml2(text)}</h1>`;
-}
-__name(emailHeading, "emailHeading");
-__name2(emailHeading, "emailHeading");
-function emailText(html, opts) {
-  const style = opts && opts.last ? "margin:0;" : opts && opts.tight ? "margin:0 0 10px;" : "margin:0 0 16px;";
-  const color = opts && opts.muted ? EMAIL_BRAND.muted : EMAIL_BRAND.body;
-  const size = opts && opts.small ? "13px" : "15px";
-  return `<p style="${style}font-size:${size};line-height:24px;color:${color};">${html}</p>`;
-}
-__name(emailText, "emailText");
-__name2(emailText, "emailText");
-function emailButton(label, url) {
-  const b = EMAIL_BRAND;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:24px 0 4px;">
-    <tr>
-      <td align="left">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="btn">
-          <tr>
-            <td align="center" bgcolor="${b.accent}" style="border-radius:14px;background-color:${b.accent};">
-              <a href="${escHtml2(url)}" target="_blank" style="display:inline-block;padding:15px 30px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;letter-spacing:-0.1px;color:${b.accentInk};text-decoration:none;border-radius:14px;">${escHtml2(label)}</a>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>`;
-}
-__name(emailButton, "emailButton");
-__name2(emailButton, "emailButton");
-function emailFeatures(items) {
-  const b = EMAIL_BRAND;
-  const rows = items.map((item) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 9px;">
-      <tr>
-        <td width="26" valign="top" style="width:26px;padding-top:7px;">
-          <div style="width:8px;height:8px;border-radius:3px;background-color:${b.accent};font-size:0;line-height:0;">&nbsp;</div>
-        </td>
-        <td style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:23px;color:${b.body};">
-          <strong style="color:${b.ink};font-weight:600;">${escHtml2(item.title)}</strong> ${escHtml2(item.text)}
-        </td>
-      </tr>
-    </table>`).join("");
-  return `<div style="height:6px;line-height:6px;font-size:0;">&nbsp;</div>${rows}<div style="height:2px;line-height:2px;font-size:0;">&nbsp;</div>`;
-}
-__name(emailFeatures, "emailFeatures");
-__name2(emailFeatures, "emailFeatures");
-function emailUrlBox(url) {
-  const b = EMAIL_BRAND;
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:8px 0 20px;">
-    <tr>
-      <td style="background-color:${b.soft};border:1px solid ${b.border};border-radius:12px;padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:19px;color:${b.body};word-break:break-all;">
-        <a href="${escHtml2(url)}" target="_blank" style="color:${b.accentDeep};text-decoration:none;">${escHtml2(url)}</a>
-      </td>
-    </tr>
-  </table>`;
-}
-__name(emailUrlBox, "emailUrlBox");
-__name2(emailUrlBox, "emailUrlBox");
-function emailNote(html, tone) {
-  const b = EMAIL_BRAND;
-  const warn = tone === "warn";
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:24px 0 0;">
-    <tr>
-      <td style="background-color:${warn ? "#fff8f1" : b.soft};border:1px solid ${warn ? "#f6e0c8" : b.border};border-radius:14px;padding:14px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:21px;color:${warn ? "#8a5518" : b.body};">
-        ${html}
-      </td>
-    </tr>
-  </table>`;
-}
-__name(emailNote, "emailNote");
-__name2(emailNote, "emailNote");
-function renderEmailHtml(job) {
-  const b = EMAIL_BRAND;
-  const data = job.data || {};
-  const appOrigin = (job.appOrigin || b.site).replace(/\/$/, "");
-  const site = /^https?:\/\//.test(appOrigin) ? appOrigin : b.site;
-  const to = job.to || "";
-  let rows;
-  if (job.template === "welcome") {
-    const firstName = emailFirstName(data.name);
-    rows = [
-      emailEyebrow("Welcome to ALIX"),
-      emailHeading(`You're in, ${firstName}.`),
-      emailText(`Your account is ready${data.username ? `, <strong style="color:${b.ink};">@${escHtml2(data.username)}</strong>` : ""}. ${escHtml2(b.tagline)}`),
-      emailFeatures([
-        { title: "Share moments.", text: "Post photos and reels for the people you choose." },
-        { title: "Talk in private.", text: "Messages, voice calls and video calls in one place." },
-        { title: "Stay in control.", text: "Set who can find you, message you and see your posts." }
-      ]),
-      emailButton("Open ALIX", site),
-      emailNote(`Tip: add ALIX to your home screen, or install the Android app from <a href="${site}/download/" target="_blank" style="color:${b.accentDeep};text-decoration:none;font-weight:600;">${escHtml2(site.replace(/^https?:\/\//, ""))}/download</a>.`, null)
-    ].join("");
-  } else if (job.template === "password_reset") {
-    const url = data.url || "";
-    rows = [
-      emailEyebrow("Account security"),
-      emailHeading("Reset your password"),
-      emailText(`We got a request to reset the password for ${escHtml2(to || "your ALIX account")}. Choose a new one with the button below.`),
-      emailButton("Choose a new password", url),
-      `<div style="height:18px;line-height:18px;font-size:0;">&nbsp;</div>`,
-      emailText(`If the button does not work, copy this link into your browser:`, { small: true, muted: true, tight: true }),
-      emailUrlBox(url),
-      emailNote(`<strong style="color:#8a5518;">The link works once and expires in one hour.</strong><br>If you did not ask for this, you can ignore this email. Your password will not change.`, "warn")
-    ].join("");
-  } else {
-    const paragraphs = String(job.body || "").split(/\n{2,}/).map((para) => {
-      const trimmed = para.trim();
-      if (!trimmed) return "";
-      const linked = escHtml2(trimmed).replace(/(https?:\/\/[^\s<]+)/g, `<a href="$1" target="_blank" style="color:${b.accentDeep};text-decoration:none;font-weight:600;">$1</a>`);
-      return emailText(linked.replace(/\n/g, "<br>"));
-    }).join("");
-    rows = [
-      emailEyebrow("ALIX"),
-      emailHeading(job.subject || "A message from ALIX"),
-      paragraphs,
-      emailButton("Open ALIX", site)
-    ].join("");
-  }
-  return emailShell({ subject: job.subject, preheader: job.preheader || job.subject, to, rows });
-}
-__name(renderEmailHtml, "renderEmailHtml");
-__name2(renderEmailHtml, "renderEmailHtml");
 
+// src/services/email.ts
 async function queueEmail(c, job) {
   const id2 = nextId();
   try {
-    const html = job.html || renderEmailHtml({
-      template: job.template ?? "generic",
-      subject: job.subject,
-      body: job.body,
-      to: job.to,
-      data: job.data,
-      preheader: job.preheader,
-      appOrigin: EMAIL_BRAND.site
-    });
     await db(c).insert(emailOutbox).values({
       id: id2,
       to: job.to,
       subject: job.subject,
       body: job.body,
-      html,
       template: job.template ?? "generic",
       createdAt: Date.now()
     });
@@ -16822,30 +15187,6 @@ async function queueEmail(c, job) {
   }
 }
 __name(queueEmail, "queueEmail");
-__name2(queueEmail, "queueEmail");
-async function callEmailWorker(c, path, payload) {
-  const base = c.env.EMAIL_WORKER_URL || "https://alix-email.geraldmariba.workers.dev";
-  const init = {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload)
-  };
-  try {
-    const res = c.env.EMAIL
-      ? await c.env.EMAIL.fetch("https://alix-email.internal" + path, init)
-      : await fetch(base + path, init);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) {
-      console.error("email_worker_error", path, res.status, data && data.error);
-    }
-    return { ok: res.ok && data.ok !== false, data };
-  } catch (err) {
-    console.error("email_worker_failed", path, err);
-    return { ok: false, data: {} };
-  }
-}
-__name(callEmailWorker, "callEmailWorker");
-__name2(callEmailWorker, "callEmailWorker");
 async function trySend(c, id2) {
   const apiKey = c.env.RESEND_API_KEY;
   if (!apiKey) return;
@@ -16856,19 +15197,7 @@ async function trySend(c, id2) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: c.env.EMAIL_FROM,
-        to: row.to,
-        subject: row.subject,
-        text: row.body,
-        html: row.html || renderEmailHtml({
-          template: row.template,
-          subject: row.subject,
-          body: row.body,
-          to: row.to,
-          appOrigin: EMAIL_BRAND.site
-        })
-      })
+      body: JSON.stringify({ from: c.env.EMAIL_FROM, to: row.to, subject: row.subject, text: row.body })
     });
     const nowMs = Date.now();
     if (!res.ok) {
@@ -16881,22 +15210,22 @@ async function trySend(c, id2) {
   }
 }
 __name(trySend, "trySend");
-__name2(trySend, "trySend");
+
+// src/services/urls.ts
 function mediaUrl(mediaId) {
   return mediaId ? `/media/${mediaId}` : null;
 }
 __name(mediaUrl, "mediaUrl");
-__name2(mediaUrl, "mediaUrl");
 function thumbUrl(mediaId) {
   return mediaId ? `/media/${mediaId}?variant=thumb` : null;
 }
 __name(thumbUrl, "thumbUrl");
-__name2(thumbUrl, "thumbUrl");
 function avatarUrl(mediaId) {
   return mediaId ? `/media/${mediaId}?variant=avatar` : null;
 }
 __name(avatarUrl, "avatarUrl");
-__name2(avatarUrl, "avatarUrl");
+
+// src/services/auth.ts
 function serializeUser(row) {
   return {
     id: row.id,
@@ -16918,19 +15247,16 @@ function serializeUser(row) {
   };
 }
 __name(serializeUser, "serializeUser");
-__name2(serializeUser, "serializeUser");
 async function isUsernameTaken(c, username) {
   const rows = await db(c).select({ id: users.id }).from(users).where(eq(users.username, username)).limit(1);
   return rows.length > 0;
 }
 __name(isUsernameTaken, "isUsernameTaken");
-__name2(isUsernameTaken, "isUsernameTaken");
 async function isEmailTaken(c, email) {
   const rows = await db(c).select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
   return rows.length > 0;
 }
 __name(isEmailTaken, "isEmailTaken");
-__name2(isEmailTaken, "isEmailTaken");
 async function createSession(c, userId, remember) {
   const { token, hashPromise } = newOpaqueToken();
   const tokenHash = await hashPromise;
@@ -16949,11 +15275,18 @@ async function createSession(c, userId, remember) {
   return { token, maxAge };
 }
 __name(createSession, "createSession");
-__name2(createSession, "createSession");
 async function registerUser(c, input) {
   const conn = db(c);
   const nowMs = Date.now();
   const userId = nextId();
+  // The name ALIX is reserved for the official account. No new account may
+  // use it in the username or the display name; existing accounts keep working.
+  if (/alix/i.test(input.username) || /alix/i.test(input.fullName)) {
+    const fields = {};
+    if (/alix/i.test(input.username)) fields.username = "Accounts cannot use \"ALIX\" in the username";
+    if (/alix/i.test(input.fullName)) fields.fullName = "Accounts cannot use \"ALIX\" in the name";
+    throw badRequest("Accounts cannot use \"ALIX\" in the name", fields);
+  }
   if (await isUsernameTaken(c, input.username)) {
     throw conflict("That username is already taken", { username: "That username is already taken" });
   }
@@ -16981,7 +15314,16 @@ async function registerUser(c, input) {
   await conn.batch(statements);
   const { token, maxAge } = await createSession(c, userId, true);
   await audit(c, { action: "user.register", entityType: "user", entityId: userId, actorId: userId });
-  await callEmailWorker(c, "/send-verify", { email: input.email });
+  await queueEmail(c, {
+    to: input.email,
+    subject: "Welcome to ALIX",
+    template: "welcome",
+    body: `Hi ${input.fullName},
+
+Your ALIX account (@${input.username}) is ready.
+
+\u2014 ALIX`
+  });
   return {
     user: serializeUser({
       id: userId,
@@ -16997,7 +15339,6 @@ async function registerUser(c, input) {
   };
 }
 __name(registerUser, "registerUser");
-__name2(registerUser, "registerUser");
 async function loginUser(c, input) {
   const conn = db(c);
   const identifier = input.identifier.toLowerCase();
@@ -17031,17 +15372,14 @@ async function loginUser(c, input) {
   return { user: serializeUser(row), token, maxAge };
 }
 __name(loginUser, "loginUser");
-__name2(loginUser, "loginUser");
 async function revokeSession(c, sessionId) {
   await db(c).update(sessions).set({ revokedAt: Date.now() }).where(eq(sessions.id, sessionId));
 }
 __name(revokeSession, "revokeSession");
-__name2(revokeSession, "revokeSession");
 async function revokeAllOtherSessions(c, userId, keepSessionId) {
   await db(c).update(sessions).set({ revokedAt: Date.now() }).where(and(eq(sessions.userId, userId), sql`${sessions.id} <> ${keepSessionId}`));
 }
 __name(revokeAllOtherSessions, "revokeAllOtherSessions");
-__name2(revokeAllOtherSessions, "revokeAllOtherSessions");
 async function loadSessionUser(c, userId) {
   const rows = await db(c).select({
     id: users.id,
@@ -17063,7 +15401,8 @@ async function loadSessionUser(c, userId) {
   return row ? serializeUser(row) : null;
 }
 __name(loadSessionUser, "loadSessionUser");
-__name2(loadSessionUser, "loadSessionUser");
+
+// src/routes/auth.ts
 var auth = new Hono3();
 var loginLimit = rateLimit({ bucket: "login", limit: 8, windowMs: 5 * 60 * 1e3 });
 var registerLimit = rateLimit({ bucket: "register", limit: 5, windowMs: 60 * 60 * 1e3 });
@@ -17097,13 +15436,32 @@ auth.get("/session", async (c) => {
 });
 auth.get("/username-available", rateLimit({ bucket: "username", limit: 30, windowMs: 60 * 1e3 }), async (c) => {
   const { username } = parseOrThrow(checkUsernameSchema, { username: c.req.query("username") ?? "" });
-  const taken = await isUsernameTaken(c, username);
+  const taken = (await isUsernameTaken(c, username)) || /alix/i.test(username);
   return c.json({ username, available: !taken });
 });
 auth.post("/forgot-password", forgotLimit, async (c) => {
   const { email } = parseOrThrow(forgotPasswordSchema, await jsonBody(c));
   if (await isEmailTaken(c, email)) {
-    await callEmailWorker(c, "/send-reset", { email });
+    const { token, hashPromise } = newOpaqueToken();
+    const tokenHash = await hashPromise;
+    const nowMs = Date.now();
+    await db(c).insert(passwordResets).values({
+      id: nextId(),
+      userId: (await db(c).select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1))[0].id,
+      tokenHash,
+      createdAt: nowMs,
+      expiresAt: nowMs + 60 * 60 * 1e3
+    });
+    await queueEmail(c, {
+      to: email,
+      subject: "Reset your ALIX password",
+      template: "password_reset",
+      body: `Use this link within one hour to reset your password:
+
+${c.env.APP_ORIGIN}/reset-password?token=${token}
+
+If you did not request this, ignore this email.`
+    });
   }
   return c.json({ ok: true });
 });
@@ -17148,6 +15506,8 @@ auth.post("/logout-other-devices", requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 var auth_default = auth;
+
+// src/services/access.ts
 async function isBlocked(c, a, b) {
   if (a === b) return false;
   const rows = await db(c).select({ blockerId: blocks.blockerId }).from(blocks).where(
@@ -17159,13 +15519,11 @@ async function isBlocked(c, a, b) {
   return rows.length > 0;
 }
 __name(isBlocked, "isBlocked");
-__name2(isBlocked, "isBlocked");
 async function isFollowing(c, followerId, followingId) {
   const rows = await db(c).select({ followerId: follows.followerId }).from(follows).where(and(eq(follows.followerId, followerId), eq(follows.followingId, followingId))).limit(1);
   return rows.length > 0;
 }
 __name(isFollowing, "isFollowing");
-__name2(isFollowing, "isFollowing");
 async function followStateFor(c, viewerId, targetId) {
   if (!viewerId) return "none";
   if (viewerId === targetId) return "self";
@@ -17181,7 +15539,6 @@ async function followStateFor(c, viewerId, targetId) {
   return pending.length > 0 ? "requested" : "none";
 }
 __name(followStateFor, "followStateFor");
-__name2(followStateFor, "followStateFor");
 async function canViewOwnerContent(c, viewerId, ownerId) {
   if (viewerId === ownerId) return true;
   if (viewerId && await isBlocked(c, viewerId, ownerId)) return false;
@@ -17193,13 +15550,11 @@ async function canViewOwnerContent(c, viewerId, ownerId) {
   return isFollowing(c, viewerId, ownerId);
 }
 __name(canViewOwnerContent, "canViewOwnerContent");
-__name2(canViewOwnerContent, "canViewOwnerContent");
 async function visibleAuthorIds(c, viewerId) {
   const rows = await db(c).select({ id: follows.followingId }).from(follows).where(eq(follows.followerId, viewerId));
   return [viewerId, ...rows.map((r) => r.id)];
 }
 __name(visibleAuthorIds, "visibleAuthorIds");
-__name2(visibleAuthorIds, "visibleAuthorIds");
 async function excludeBlocked(c, viewerId, authorIds) {
   if (!viewerId || authorIds.length === 0) return /* @__PURE__ */ new Set();
   const rows = await db(c).select({ blockerId: blocks.blockerId, blockedId: blocks.blockedId }).from(blocks).where(or(eq(blocks.blockerId, viewerId), eq(blocks.blockedId, viewerId)));
@@ -17210,7 +15565,8 @@ async function excludeBlocked(c, viewerId, authorIds) {
   return blocked;
 }
 __name(excludeBlocked, "excludeBlocked");
-__name2(excludeBlocked, "excludeBlocked");
+
+// src/routes/media.ts
 var mediaRoutes = new Hono3();
 mediaRoutes.use("*", optionalAuth);
 mediaRoutes.get("/:id{[0-9A-Z]{26}}", async (c) => {
@@ -17246,6 +15602,8 @@ mediaRoutes.get("/:id{[0-9A-Z]{26}}", async (c) => {
   return new Response(object.body, { headers });
 });
 var media_default = mediaRoutes;
+
+// src/services/notifications.ts
 var PREF_FIELD = {
   like: "notifyLikes",
   comment: "notifyComments",
@@ -17276,15 +15634,11 @@ async function notify(c, input) {
       dedupeKey: input.dedupeKey ?? null,
       createdAt: Date.now()
     }).onConflictDoNothing();
-    // Tell the recipient's open app immediately instead of waiting for the
-    // next notification poll. The client reacts by refreshing its feed.
-    await alixPublish(c.env, [input.userId], { type: "notification" });
   } catch (err) {
     console.error("notify_failed", input.type, err);
   }
 }
 __name(notify, "notify");
-__name2(notify, "notify");
 async function removeNotification(c, userId, dedupeKey) {
   try {
     await db(c).delete(notifications).where(and(eq(notifications.userId, userId), eq(notifications.dedupeKey, dedupeKey)));
@@ -17292,7 +15646,8 @@ async function removeNotification(c, userId, dedupeKey) {
   }
 }
 __name(removeNotification, "removeNotification");
-__name2(removeNotification, "removeNotification");
+
+// src/services/posts.ts
 function authorFrom(row) {
   return {
     id: row.authorId,
@@ -17304,11 +15659,12 @@ function authorFrom(row) {
   };
 }
 __name(authorFrom, "authorFrom");
-__name2(authorFrom, "authorFrom");
 var postColumns = {
   id: posts.id,
   caption: posts.caption,
   location: posts.location,
+  textBg: posts.textBg,
+  textColor: posts.textColor,
   musicId: posts.musicId,
   likeCount: posts.likeCount,
   commentCount: posts.commentCount,
@@ -17351,30 +15707,41 @@ async function hydratePosts(c, rows, viewerId) {
   }
   const liked = /* @__PURE__ */ new Set();
   const saved = /* @__PURE__ */ new Set();
+  const reposted = /* @__PURE__ */ new Set();
+  const repostCounts = /* @__PURE__ */ new Map();
+  {
+    const countRows = await db(c).select({ postId: reposts.postId, n: sql`count(*)` }).from(reposts).where(inArray(reposts.postId, ids)).groupBy(reposts.postId);
+    for (const r of countRows) repostCounts.set(r.postId, Number(r.n || 0));
+  }
   if (viewerId) {
-    const [likedRows, savedRows] = await Promise.all([
+    const [likedRows, savedRows, repostRows] = await Promise.all([
       db(c).select({ postId: postLikes.postId }).from(postLikes).where(and(eq(postLikes.userId, viewerId), inArray(postLikes.postId, ids))),
-      db(c).select({ postId: savedPosts.postId }).from(savedPosts).where(and(eq(savedPosts.userId, viewerId), inArray(savedPosts.postId, ids)))
+      db(c).select({ postId: savedPosts.postId }).from(savedPosts).where(and(eq(savedPosts.userId, viewerId), inArray(savedPosts.postId, ids))),
+      db(c).select({ postId: reposts.postId }).from(reposts).where(and(eq(reposts.userId, viewerId), inArray(reposts.postId, ids)))
     ]);
     for (const r of likedRows) liked.add(r.postId);
     for (const r of savedRows) saved.add(r.postId);
+    for (const r of repostRows) reposted.add(r.postId);
   }
   return rows.map((row) => ({
     id: row.id,
     author: authorFrom(row),
     caption: row.caption,
     location: row.location,
+    textBg: row.textBg ?? null,
+    textColor: row.textColor ?? null,
     media: mediaByPost.get(row.id) ?? [],
     music: musicTrackById(row.musicId),
     likeCount: row.likeCount,
     commentCount: row.commentCount,
     likedByMe: liked.has(row.id),
     savedByMe: saved.has(row.id),
+    repostedByMe: reposted.has(row.id),
+    repostCount: repostCounts.get(row.id) || 0,
     createdAt: new Date(row.createdAt).toISOString()
   }));
 }
 __name(hydratePosts, "hydratePosts");
-__name2(hydratePosts, "hydratePosts");
 async function listPosts(c, viewerId, options) {
   const cursor = decodeCursor(options.cursor);
   const conn = db(c);
@@ -17396,7 +15763,6 @@ async function listPosts(c, viewerId, options) {
   return { items: await hydratePosts(c, page, viewerId), nextCursor };
 }
 __name(listPosts, "listPosts");
-__name2(listPosts, "listPosts");
 async function getPost(c, postId, viewerId) {
   const rows = await db(c).select(postColumns).from(posts).innerJoin(users, eq(users.id, posts.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(posts.id, postId), isNull(posts.deletedAt))).limit(1);
   const row = rows[0];
@@ -17405,7 +15771,6 @@ async function getPost(c, postId, viewerId) {
   return post ?? null;
 }
 __name(getPost, "getPost");
-__name2(getPost, "getPost");
 async function listRecommendedPosts(c, viewerId, cursor, limit) {
   const conn = db(c);
   const cur = decodeCursor(cursor);
@@ -17432,7 +15797,6 @@ async function listRecommendedPosts(c, viewerId, cursor, limit) {
   };
 }
 __name(listRecommendedPosts, "listRecommendedPosts");
-__name2(listRecommendedPosts, "listRecommendedPosts");
 async function listAllPosts(c, viewerId, cursor, limit) {
   const visible = await visibleAuthorIds(c, viewerId);
   const publicAuthors = await db(c).select({ id: users.id }).from(users).where(eq(users.isPrivate, false));
@@ -17443,7 +15807,7 @@ async function listAllPosts(c, viewerId, cursor, limit) {
   return listPosts(c, viewerId, { authorIds, cursor, limit });
 }
 __name(listAllPosts, "listAllPosts");
-__name2(listAllPosts, "listAllPosts");
+
 async function assertMediaOwnership(c, mediaIds, ownerId) {
   if (mediaIds.length === 0) return [];
   const rows = await db(c).select({ id: media.id, kind: media.kind }).from(media).where(and(inArray(media.id, mediaIds), eq(media.ownerId, ownerId)));
@@ -17453,7 +15817,8 @@ async function assertMediaOwnership(c, mediaIds, ownerId) {
   return rows;
 }
 __name(assertMediaOwnership, "assertMediaOwnership");
-__name2(assertMediaOwnership, "assertMediaOwnership");
+
+// src/routes/posts.ts
 var postsRouter = new Hono3();
 var commentsRouter = new Hono3();
 var writeLimit = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
@@ -17491,6 +15856,8 @@ postsRouter.post("/", requireAuth, writeLimit, async (c) => {
       userId: user.id,
       caption: input.caption ?? "",
       location: input.location ?? null,
+      textBg: input.textBg ?? null,
+      textColor: input.textColor ?? null,
       createdAt: nowMs,
       updatedAt: nowMs
     }),
@@ -17541,7 +15908,6 @@ async function assertPostVisible(c, postId, viewerId) {
   return row.userId;
 }
 __name(assertPostVisible, "assertPostVisible");
-__name2(assertPostVisible, "assertPostVisible");
 postsRouter.post("/:id/like", requireAuth, writeLimit, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
@@ -17577,6 +15943,32 @@ postsRouter.delete("/:id/save", requireAuth, writeLimit, async (c) => {
   const id2 = c.req.param("id");
   await db(c).delete(savedPosts).where(and(eq(savedPosts.postId, id2), eq(savedPosts.userId, user.id)));
   return c.json({ saved: false });
+});
+postsRouter.post("/:id/repost", requireAuth, writeLimit, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const authorId = await assertPostVisible(c, id2, user.id);
+  await db(c).insert(reposts).values({ postId: id2, userId: user.id, createdAt: Date.now() }).onConflictDoNothing();
+  if (authorId !== user.id) {
+    await notify(c, {
+      userId: authorId,
+      actorId: user.id,
+      type: "repost",
+      entityType: "post",
+      entityId: id2,
+      dedupeKey: `repost:${id2}:${user.id}`
+    });
+  }
+  const countRows = await db(c).select({ n: sql`count(*)` }).from(reposts).where(eq(reposts.postId, id2));
+  return c.json({ reposted: true, repostCount: Number(countRows[0]?.n || 0) });
+});
+postsRouter.delete("/:id/repost", requireAuth, writeLimit, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  await assertPostVisible(c, id2, user.id);
+  await db(c).delete(reposts).where(and(eq(reposts.postId, id2), eq(reposts.userId, user.id)));
+  const countRows = await db(c).select({ n: sql`count(*)` }).from(reposts).where(eq(reposts.postId, id2));
+  return c.json({ reposted: false, repostCount: Number(countRows[0]?.n || 0) });
 });
 postsRouter.get("/saved/me", requireAuth, async (c) => {
   const user = currentUser(c);
@@ -17717,6 +16109,8 @@ commentsRouter.delete("/:id/like", requireAuth, writeLimit, async (c) => {
   await db(c).delete(commentLikes).where(and(eq(commentLikes.commentId, id2), eq(commentLikes.userId, user.id)));
   return c.json({ liked: false });
 });
+
+// src/services/stories.ts
 var STORY_TTL_MS2 = 24 * 60 * 60 * 1e3;
 var storyColumns = {
   id: stories.id,
@@ -17752,7 +16146,6 @@ function mediaRef(row) {
   };
 }
 __name(mediaRef, "mediaRef");
-__name2(mediaRef, "mediaRef");
 function parseOverlay(raw2) {
   if (!raw2) return null;
   try {
@@ -17762,7 +16155,6 @@ function parseOverlay(raw2) {
   }
 }
 __name(parseOverlay, "parseOverlay");
-__name2(parseOverlay, "parseOverlay");
 function toStory(row, viewedByMe) {
   return {
     id: row.id,
@@ -17777,7 +16169,6 @@ function toStory(row, viewedByMe) {
   };
 }
 __name(toStory, "toStory");
-__name2(toStory, "toStory");
 async function listStoryGroups(c, viewerId, authorIds) {
   if (authorIds.length === 0) return [];
   const rows = await db(c).select(storyColumns).from(stories).innerJoin(users, eq(users.id, stories.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, stories.mediaId)).where(
@@ -17801,17 +16192,17 @@ async function listStoryGroups(c, viewerId, authorIds) {
   const seenSet = new Set(seen.map((s) => s.storyId));
   const groups = /* @__PURE__ */ new Map();
   for (const row of rows) {
-    let group32 = groups.get(row.authorId);
-    if (!group32) {
-      group32 = { author: authorFrom(row), stories: [], hasUnseen: false };
-      groups.set(row.authorId, group32);
+    let group3 = groups.get(row.authorId);
+    if (!group3) {
+      group3 = { author: authorFrom(row), stories: [], hasUnseen: false };
+      groups.set(row.authorId, group3);
     }
     const story = toStory(row, row.authorId === viewerId || seenSet.has(row.id));
-    group32.stories.push(story);
-    if (!story.viewedByMe) group32.hasUnseen = true;
+    group3.stories.push(story);
+    if (!story.viewedByMe) group3.hasUnseen = true;
   }
   const list = [...groups.values()];
-  for (const group32 of list) group32.stories.reverse();
+  for (const group3 of list) group3.stories.reverse();
   list.sort((a, b) => {
     if (a.author.id === viewerId) return -1;
     if (b.author.id === viewerId) return 1;
@@ -17821,25 +16212,21 @@ async function listStoryGroups(c, viewerId, authorIds) {
   return list;
 }
 __name(listStoryGroups, "listStoryGroups");
-__name2(listStoryGroups, "listStoryGroups");
 async function getStory(c, storyId) {
   const rows = await db(c).select(storyColumns).from(stories).innerJoin(users, eq(users.id, stories.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, stories.mediaId)).where(and(eq(stories.id, storyId), isNull(stories.deletedAt))).limit(1);
   return rows[0] ?? null;
 }
 __name(getStory, "getStory");
-__name2(getStory, "getStory");
 async function storiesForMessages(c, ids) {
   if (ids.length === 0) return /* @__PURE__ */ new Map();
   const rows = await db(c).select(storyColumns).from(stories).innerJoin(users, eq(users.id, stories.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, stories.mediaId)).where(inArray(stories.id, ids));
   return new Map(rows.map((row) => [row.id, toStory(row, false)]));
 }
 __name(storiesForMessages, "storiesForMessages");
-__name2(storiesForMessages, "storiesForMessages");
 async function recordStoryView(c, storyId, viewerId) {
   await db(c).insert(storyViews).values({ storyId, viewerId, viewedAt: Date.now() }).onConflictDoNothing();
 }
 __name(recordStoryView, "recordStoryView");
-__name2(recordStoryView, "recordStoryView");
 async function listStoryViewers(c, storyId) {
   return db(c).select({
     id: users.id,
@@ -17850,7 +16237,6 @@ async function listStoryViewers(c, storyId) {
   }).from(storyViews).innerJoin(users, eq(users.id, storyViews.viewerId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(storyViews.storyId, storyId)).orderBy(desc(storyViews.viewedAt)).limit(200);
 }
 __name(listStoryViewers, "listStoryViewers");
-__name2(listStoryViewers, "listStoryViewers");
 async function listHighlights(c, ownerId) {
   const rows = await db(c).select({
     id: storyHighlights.id,
@@ -17881,13 +16267,13 @@ async function listHighlights(c, ownerId) {
   });
 }
 __name(listHighlights, "listHighlights");
-__name2(listHighlights, "listHighlights");
 async function listHighlightStories(c, highlightId) {
   const rows = await db(c).select({ ...storyColumns, position: highlightItems.position }).from(highlightItems).innerJoin(stories, eq(stories.id, highlightItems.storyId)).innerJoin(users, eq(users.id, stories.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, stories.mediaId)).where(and(eq(highlightItems.highlightId, highlightId), isNull(stories.deletedAt))).orderBy(highlightItems.position);
   return rows.map((row) => toStory(row, true));
 }
 __name(listHighlightStories, "listHighlightStories");
-__name2(listHighlightStories, "listHighlightStories");
+
+// src/routes/stories.ts
 var storiesRouter = new Hono3();
 var highlightsRouter = new Hono3();
 var writeLimit2 = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
@@ -17915,8 +16301,10 @@ storiesRouter.post("/", writeLimit2, async (c) => {
 });
 storiesRouter.get("/", async (c) => {
   const user = currentUser(c);
-  const visible = await visibleAuthorIds(c, user.id);
-  const blocked = await excludeBlocked(c, user.id, visible);
+  const [visible, blocked] = await Promise.all([
+    visibleAuthorIds(c, user.id),
+    excludeBlocked(c, user.id, [user.id])
+  ]);
   const authorIds = [.../* @__PURE__ */ new Set([user.id, ...visible])].filter((id2) => !blocked.has(id2));
   const groups = await listStoryGroups(c, user.id, authorIds);
   return c.json({ groups });
@@ -18049,6 +16437,8 @@ highlightsRouter.delete("/:id{[0-9A-Z]{26}}", async (c) => {
   await db(c).delete(storyHighlights).where(eq(storyHighlights.id, rows[0].id));
   return c.body(null, 204);
 });
+
+// src/routes/reels.ts
 var reelsRouter = new Hono3();
 var writeLimit3 = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
 var columns = {
@@ -18105,7 +16495,6 @@ async function hydrate(c, rows, viewerId) {
   }));
 }
 __name(hydrate, "hydrate");
-__name2(hydrate, "hydrate");
 reelsRouter.use("*", optionalAuth);
 reelsRouter.get("/", async (c) => {
   const viewer = c.get("user");
@@ -18137,6 +16526,7 @@ reelsRouter.get("/", async (c) => {
 });
 reelsRouter.get("/saved/me", requireAuth, async (c) => {
   const viewer = currentUser(c);
+  const limit = Math.min(Math.max(parseInt(c.req.query("limit") || "60", 10) || 60, 1), 100);
   const rows = await db(c).select(columns).from(savedReels)
     .innerJoin(reels, eq(reels.id, savedReels.reelId))
     .innerJoin(users, eq(users.id, reels.userId))
@@ -18150,7 +16540,7 @@ reelsRouter.get("/saved/me", requireAuth, async (c) => {
       sql`NOT EXISTS (SELECT 1 FROM blocks b
         WHERE (b.blocker_id = ${viewer.id} AND b.blocked_id = ${users.id})
            OR (b.blocked_id = ${viewer.id} AND b.blocker_id = ${users.id}))`
-    )).orderBy(desc(savedReels.createdAt), desc(reels.id)).limit(50);
+    )).orderBy(desc(savedReels.createdAt), desc(reels.id)).limit(limit);
   return c.json({ items: await hydrate(c, rows, viewer.id) });
 });
 reelsRouter.get("/history", requireAuth, async (c) => {
@@ -18323,6 +16713,8 @@ reelsRouter.get("/user/:username", async (c) => {
   const rows = await db(c).select(columns).from(reels).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId)).where(and(eq(reels.userId, owner.id), isNull(reels.deletedAt))).orderBy(desc(reels.createdAt)).limit(60);
   return c.json({ items: await hydrate(c, rows, viewer?.id ?? null) });
 });
+
+// src/routes/conversations.ts
 var conversationsRouter = new Hono3();
 var writeLimit4 = rateLimit({ bucket: "message", limit: 120, windowMs: 60 * 1e3 });
 conversationsRouter.use("*", requireAuth);
@@ -18422,14 +16814,14 @@ async function assertMember(c, conversationId, userId) {
   if (!rows[0]) throw notFound("Conversation not found");
 }
 __name(assertMember, "assertMember");
-__name2(assertMember, "assertMember");
+
+/* --- ALIX presence + message receipts ----------------------------- */
 var PRESENCE_STALE_MS = 90 * 1e3;
-function presenceVisible(visibility, connected3) {
-  return visibility === "everyone" || visibility === "followers" && connected3;
+function presenceVisible(visibility, connected) {
+  return visibility === "everyone" || visibility === "followers" && connected;
 }
-__name(presenceVisible, "presenceVisible");
 async function alixPresenceMap(c, viewerId, ids) {
-  const unique = [...new Set(ids.filter((id2) => id2 && id2 !== viewerId))];
+  const unique = [...new Set(ids.filter((id) => id && id !== viewerId))];
   const out = {};
   if (unique.length === 0) return out;
   const ph = unique.map(() => "?").join(",");
@@ -18446,20 +16838,23 @@ async function alixPresenceMap(c, viewerId, ids) {
      WHERE u.id IN (` + ph + `)`
   ).bind(viewerId, viewerId, ...unique).all();
   for (const row of rows.results || []) {
-    const connected3 = Boolean(row.follows_target) || Boolean(row.target_follows);
+    const connected = Boolean(row.follows_target) || Boolean(row.target_follows);
     const fresh = row.status === "online" && row.last_seen_at && Date.now() - row.last_seen_at < PRESENCE_STALE_MS;
-    const online = presenceVisible(row.show_online, connected3) && fresh;
-    const lastSeenAt = presenceVisible(row.show_last_seen, connected3) && row.last_seen_at ? new Date(row.last_seen_at).toISOString() : null;
+    const online = presenceVisible(row.show_online, connected) && fresh;
+    const lastSeenAt = presenceVisible(row.show_last_seen, connected) && row.last_seen_at
+      ? new Date(row.last_seen_at).toISOString()
+      : null;
     out[row.id] = { online: Boolean(online), lastSeenAt };
   }
   return out;
 }
-__name(alixPresenceMap, "alixPresenceMap");
-async function alixPublish(env3, userIds, event) {
+
+
+async function alixPublish(env, userIds, event) {
   const unique = [...new Set((userIds || []).filter(Boolean))];
   await Promise.all(unique.map(async (userId) => {
     try {
-      const stub = env3.PRESENCE.get(env3.PRESENCE.idFromName(userId));
+      const stub = env.PRESENCE.get(env.PRESENCE.idFromName(userId));
       await stub.fetch("https://presence.internal/push", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -18470,14 +16865,12 @@ async function alixPublish(env3, userIds, event) {
     }
   }));
 }
-__name(alixPublish, "alixPublish");
 async function alixConversationPeers(c, conversationId, exceptUserId) {
   const rows = await c.env.DB.prepare(
     "SELECT user_id FROM conversation_participants WHERE conversation_id = ? AND user_id != ?"
   ).bind(conversationId, exceptUserId).all();
   return (rows.results || []).map((row) => row.user_id);
 }
-__name(alixConversationPeers, "alixConversationPeers");
 conversationsRouter.get("/:id{[0-9A-Z]{26}}", async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
@@ -18677,6 +17070,8 @@ conversationsRouter.post("/:id{[0-9A-Z]{26}}/read", writeLimit4, async (c) => {
   }
   return c.body(null, 204);
 });
+
+// src/routes/search.ts
 var searchRouter = new Hono3();
 searchRouter.get("/", optionalAuth, rateLimit({ bucket: "search", limit: 120, windowMs: 60 * 1e3 }), async (c) => {
   const viewer = c.get("user");
@@ -18823,6 +17218,8 @@ searchRouter.get("/suggestions", requireAuth, async (c) => {
   });
 });
 var search_default = searchRouter;
+
+// src/routes/settings.ts
 var settingsRouter = new Hono3();
 var notificationsRouter = new Hono3();
 settingsRouter.use("*", requireAuth);
@@ -18897,7 +17294,7 @@ settingsRouter.get("/privacy", async (c) => {
 settingsRouter.patch("/privacy", async (c) => {
   const user = currentUser(c);
   const body = await c.req.json().catch(() => ({}));
-  const visibility = /* @__PURE__ */ __name((value) => value === "everyone" || value === "followers" || value === "nobody" ? value : null, "visibility");
+  const visibility = (value) => value === "everyone" || value === "followers" || value === "nobody" ? value : null;
   const showOnline = visibility(body.showOnline);
   const showLastSeen = visibility(body.showLastSeen);
   const readReceipts = typeof body.readReceipts === "boolean" ? body.readReceipts ? 1 : 0 : null;
@@ -18955,7 +17352,6 @@ async function fetchNotificationRows(c, userId, includeCleared, limit) {
   ).orderBy(desc(notifications.createdAt)).limit(limit);
 }
 __name(fetchNotificationRows, "fetchNotificationRows");
-__name2(fetchNotificationRows, "fetchNotificationRows");
 function serializeNotification(r) {
   return {
     id: r.id,
@@ -18975,7 +17371,6 @@ function serializeNotification(r) {
   };
 }
 __name(serializeNotification, "serializeNotification");
-__name2(serializeNotification, "serializeNotification");
 notificationsRouter.get("/", requireAuth, async (c) => {
   const user = currentUser(c);
   const rows = await fetchNotificationRows(c, user.id, false, 50);
@@ -19003,6 +17398,8 @@ notificationsRouter.post("/read-all", requireAuth, async (c) => {
   await db(c).update(notifications).set({ readAt: Date.now() }).where(and(eq(notifications.userId, user.id), isNull(notifications.readAt)));
   return c.json({ ok: true });
 });
+
+// src/routes/uploads.ts
 var uploads = new Hono3();
 var EXT = {
   "image/jpeg": "jpg",
@@ -19024,7 +17421,6 @@ function parsePurpose(raw2) {
   }
 }
 __name(parsePurpose, "parsePurpose");
-__name2(parsePurpose, "parsePurpose");
 uploads.post("/upload", requireAuth, rateLimit({ bucket: "upload", limit: 40, windowMs: 60 * 60 * 1e3 }), async (c) => {
   const user = currentUser(c);
   const contentType = c.req.header("content-type") ?? "";
@@ -19115,6 +17511,8 @@ uploads.delete("/:id", requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 var uploads_default = uploads;
+
+// src/routes/users.ts
 var usersRouter = new Hono3();
 var profileColumns = {
   id: users.id,
@@ -19136,7 +17534,6 @@ async function findByUsernameOrId(c, key) {
   return rows[0] ?? null;
 }
 __name(findByUsernameOrId, "findByUsernameOrId");
-__name2(findByUsernameOrId, "findByUsernameOrId");
 function toProfile(row, followState) {
   return {
     id: row.id,
@@ -19158,7 +17555,6 @@ function toProfile(row, followState) {
   };
 }
 __name(toProfile, "toProfile");
-__name2(toProfile, "toProfile");
 usersRouter.get("/me", requireAuth, async (c) => {
   const user = currentUser(c);
   const row = await findByUsernameOrId(c, user.id);
@@ -19173,6 +17569,13 @@ usersRouter.patch("/me", requireAuth, async (c) => {
   if (input.username && input.username !== user.username) {
     const taken = await conn.select({ id: users.id }).from(users).where(eq(users.username, input.username)).limit(1);
     if (taken[0]) throw conflict("That username is already taken", { username: "That username is already taken" });
+  }
+  // The name ALIX is reserved: only an account that already has it keeps it.
+  if (input.username && input.username !== user.username && /alix/i.test(input.username) && !/alix/i.test(user.username || "")) {
+    throw badRequest("Accounts cannot use \"ALIX\" in the username", { username: "Accounts cannot use \"ALIX\" in the username" });
+  }
+  if (input.fullName !== void 0 && /alix/i.test(input.fullName) && !/alix/i.test(user.username || "")) {
+    throw badRequest("Accounts cannot use \"ALIX\" in the name", { fullName: "Accounts cannot use \"ALIX\" in the name" });
   }
   if (input.fullName !== void 0 || input.username !== void 0) {
     await conn.update(users).set({
@@ -19214,6 +17617,27 @@ usersRouter.get("/:username/posts", optionalAuth, async (c) => {
     limit
   });
   return c.json({ ...result, locked: false });
+});
+usersRouter.get("/:username/reposts", optionalAuth, async (c) => {
+  const viewer = c.get("user");
+  const row = await findByUsernameOrId(c, c.req.param("username"));
+  if (!row) throw notFound("Profile not found");
+  const canView = await canViewOwnerContent(c, viewer?.id ?? null, row.id);
+  if (!canView) return c.json({ items: [], nextCursor: null, locked: true });
+  const limit = limitSchema.parse(c.req.query("limit") ?? void 0);
+  const repostRows = await db(c).select({ postId: reposts.postId, createdAt: reposts.createdAt }).from(reposts).where(eq(reposts.userId, row.id)).orderBy(desc(reposts.createdAt)).limit(limit);
+  const items = [];
+  for (const rr of repostRows) {
+    const post = await getPost(c, rr.postId, viewer?.id ?? null);
+    if (!post) continue;
+    items.push({
+      ...post,
+      repostedBy: { id: row.id, username: row.username, fullName: row.fullName },
+      repostId: `${row.id}:${rr.postId}`,
+      repostedAt: new Date(rr.createdAt).toISOString()
+    });
+  }
+  return c.json({ items, nextCursor: null, locked: false });
 });
 usersRouter.post("/:id/follow", requireAuth, rateLimit({ bucket: "follow", limit: 60, windowMs: 60 * 1e3 }), async (c) => {
   const user = currentUser(c);
@@ -19371,18 +17795,20 @@ usersRouter.get("/me/blocked", requireAuth, async (c) => {
   });
 });
 var users_default = usersRouter;
+
+// src/lib/admin.ts
 function values(raw2) {
   return new Set(
     (raw2 ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean)
   );
 }
 __name(values, "values");
-__name2(values, "values");
-function isAdminUser(env22, user) {
-  return values(env22.ADMIN_USERNAMES).has(user.username.toLowerCase()) || values(env22.ADMIN_EMAILS).has(user.email.toLowerCase());
+function isAdminUser(env2, user) {
+  return values(env2.ADMIN_USERNAMES).has(user.username.toLowerCase()) || values(env2.ADMIN_EMAILS).has(user.email.toLowerCase());
 }
 __name(isAdminUser, "isAdminUser");
-__name2(isAdminUser, "isAdminUser");
+
+// src/routes/verification.ts
 var verificationRouter = new Hono3();
 function serializeRequest(row) {
   return {
@@ -19396,7 +17822,6 @@ function serializeRequest(row) {
   };
 }
 __name(serializeRequest, "serializeRequest");
-__name2(serializeRequest, "serializeRequest");
 verificationRouter.get("/status", requireAuth, async (c) => {
   const user = currentUser(c);
   const conn = db(c);
@@ -19509,12 +17934,12 @@ verificationRouter.post("/admin/requests/:id/reject", requireAuth, async (c) => 
   }).where(and(eq(verificationRequests.id, id2), eq(verificationRequests.status, "pending")));
   return c.json({ ok: true });
 });
+
+// src/durable-objects/messenger.ts
+import { DurableObject } from "cloudflare:workers";
 var MessengerRoom = class extends DurableObject {
   static {
     __name(this, "MessengerRoom");
-  }
-  static {
-    __name2(this, "MessengerRoom");
   }
   sockets = /* @__PURE__ */ new Map();
   async fetch(request) {
@@ -19590,12 +18015,12 @@ var MessengerRoom = class extends DurableObject {
     this.sockets.delete(ws);
   }
 };
+
+// src/durable-objects/presence.ts
+import { DurableObject as DurableObject2 } from "cloudflare:workers";
 var PresenceHub = class extends DurableObject2 {
   static {
     __name(this, "PresenceHub");
-  }
-  static {
-    __name2(this, "PresenceHub");
   }
   sockets = /* @__PURE__ */ new Set();
   userId = null;
@@ -19641,23 +18066,23 @@ var PresenceHub = class extends DurableObject2 {
     } catch {
     }
     if (this.sockets.size === 0 && this.userId && this.env && this.env.DB) {
-      this.markPresence(this.userId, false).catch(() => {
-      });
+      this.markPresence(this.userId, false).catch(() => {});
     }
   }
   async markPresence(userId, isOnline) {
     const nowMs = Date.now();
     await this.env.DB.prepare(
-      "INSERT INTO user_presence (user_id, status, last_seen_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET status = excluded.status, last_seen_at = excluded.last_seen_at, updated_at = excluded.updated_at"
+      "INSERT INTO user_presence (user_id, status, last_seen_at, updated_at) VALUES (?, ?, ?, ?) " +
+      "ON CONFLICT(user_id) DO UPDATE SET status = excluded.status, last_seen_at = excluded.last_seen_at, updated_at = excluded.updated_at"
     ).bind(userId, isOnline ? "online" : "offline", nowMs, nowMs).run();
   }
 };
+
+// src/durable-objects/rate-limiter.ts
+import { DurableObject as DurableObject3 } from "cloudflare:workers";
 var RateLimiter = class extends DurableObject3 {
   static {
     __name(this, "RateLimiter");
-  }
-  static {
-    __name2(this, "RateLimiter");
   }
   cache = null;
   async take(key, limit, windowMs) {
@@ -19696,6 +18121,8 @@ var RateLimiter = class extends DurableObject3 {
     this.cache = null;
   }
 };
+
+// src/index.ts
 var app = new Hono3();
 app.use("*", async (c, next) => {
   c.set("requestId", nextId());
@@ -19725,11 +18152,10 @@ function isAllowedOrigin(c, origin) {
   }
 }
 __name(isAllowedOrigin, "isAllowedOrigin");
-__name2(isAllowedOrigin, "isAllowedOrigin");
 app.use(
   "/api/*",
   cors({
-    origin: /* @__PURE__ */ __name2((origin, c) => isAllowedOrigin(c, origin) ? origin : c.env.APP_ORIGIN, "origin"),
+    origin: /* @__PURE__ */ __name((origin, c) => isAllowedOrigin(c, origin) ? origin : c.env.APP_ORIGIN, "origin"),
     credentials: true,
     allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "X-CSRF-Token"],
@@ -19787,9 +18213,9 @@ presenceRouter.post("/offline", async (c) => {
 });
 presenceRouter.get("/", async (c) => {
   const user = currentUser(c);
-  const ids = (c.req.query("user_ids") || "").split(",").map((id2) => id2.trim()).filter(Boolean).slice(0, 100);
-  const users2 = await alixPresenceMap(c, user.id, ids);
-  return c.json({ ok: true, users: users2 });
+  const ids = (c.req.query("user_ids") || "").split(",").map((id) => id.trim()).filter(Boolean).slice(0, 100);
+  const users = await alixPresenceMap(c, user.id, ids);
+  return c.json({ ok: true, users });
 });
 app.route("/api/presence", presenceRouter);
 app.get("/api/realtime", requireAuth, async (c) => {
@@ -19851,11 +18277,7 @@ adminRouter.post("/users/:id/verify", requireAuth, async (c) => {
   const adminUser = currentUser(c);
   if (!isAdminUser(c.env, adminUser)) throw forbidden("Only ALIX admins can verify users");
   let body = {};
-  try {
-    body = await c.req.json();
-  } catch (e) {
-    body = {};
-  }
+  try { body = await c.req.json(); } catch (e) { body = {}; }
   if (typeof body.verified !== "boolean") throw badRequest("verified must be true or false");
   const conn = db(c);
   const id2 = c.req.param("id");
@@ -19869,13 +18291,14 @@ adminRouter.post("/users/:id/badge-color", requireAuth, async (c) => {
   const adminUser = currentUser(c);
   if (!isAdminUser(c.env, adminUser)) throw forbidden("Only ALIX admins can set badge colours");
   let body = {};
-  try {
-    body = await c.req.json();
-  } catch (e) {
-    body = {};
+  try { body = await c.req.json(); } catch (e) { body = {}; }
+  const colors = ["blue", "gold", "green", "violet", "red", "pink", "orange", "teal", "cyan", "lime", "silver", "indigo", "purple", "rose", "amber", "emerald", "black"];
+  const rawColor = typeof body.color === "string" ? body.color.trim() : "";
+  const colorValue = rawColor.startsWith("#") ? rawColor.toLowerCase() : rawColor.toLowerCase();
+  if (!colors.includes(colorValue) && !/^#[0-9a-f]{6}$/.test(colorValue)) {
+    throw badRequest("Pick a badge colour or a 6-digit hex colour");
   }
-  const colors = ["blue", "gold", "green", "violet"];
-  if (!colors.includes(body.color)) throw badRequest("color must be one of: blue, gold, green, violet");
+  body.color = colorValue;
   const conn = db(c);
   const id2 = c.req.param("id");
   const [target] = await conn.select({ id: users.id, username: users.username }).from(users).where(eq(users.id, id2)).limit(1);
@@ -19886,15 +18309,20 @@ adminRouter.post("/users/:id/badge-color", requireAuth, async (c) => {
 });
 app.route("/api/admin", adminRouter);
 app.route("/media", media_default);
+// src/routes/calls.ts — ALIX voice/video calls on Cloudflare Realtime (SFU).
+// Restored: the browser keeps posting to these routes, but the deployed API
+// bundle lost them, so every call returned 404.
 var ALIX_SFU_APP_ID = "dda38b97842632e63e8a0435f617919a";
 var ALIX_RING_TIMEOUT_MS = 100 * 1e3;
-async function alixSfuRequest(env3, path, method, body) {
-  var secret = env3.CALLS_APP_SECRET;
+var ALIX_ACTIVE_STATUSES = ["ringing", "active"];
+
+async function alixSfuRequest(env, path, method, body) {
+  var secret = env.CALLS_APP_SECRET;
   if (!secret) throw new AppError(503, API_ERROR_CODES.INTERNAL, "Calls are not configured on the API");
   var headers = { Authorization: "Bearer " + secret };
   if (body) headers["content-type"] = "application/json";
   var res = await fetch(
-    "https://rtc.live.cloudflare.com/v1/apps/" + (env3.CALLS_APP_ID || ALIX_SFU_APP_ID) + path,
+    "https://rtc.live.cloudflare.com/v1/apps/" + (env.CALLS_APP_ID || ALIX_SFU_APP_ID) + path,
     { method: method || "GET", headers, body: body ? JSON.stringify(body) : void 0 }
   );
   var data = null;
@@ -19910,12 +18338,12 @@ async function alixSfuRequest(env3, path, method, body) {
   return data || {};
 }
 __name(alixSfuRequest, "alixSfuRequest");
-__name2(alixSfuRequest, "alixSfuRequest");
-async function alixEmitCall(env3, userIds, event) {
+
+async function alixEmitCall(env, userIds, event) {
   var unique = [...new Set((userIds || []).filter(Boolean))];
   await Promise.all(unique.map(async (userId) => {
     try {
-      var stub = env3.PRESENCE.get(env3.PRESENCE.idFromName(userId));
+      var stub = env.PRESENCE.get(env.PRESENCE.idFromName(userId));
       await stub.fetch("https://presence.internal/push", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -19926,13 +18354,13 @@ async function alixEmitCall(env3, userIds, event) {
   }));
 }
 __name(alixEmitCall, "alixEmitCall");
-__name2(alixEmitCall, "alixEmitCall");
-async function alixCallPayload(env3, callId) {
-  var call = await env3.DB.prepare(
+
+async function alixCallPayload(env, callId) {
+  var call = await env.DB.prepare(
     "SELECT id, conversation_id, caller_id, call_type, is_group, status, created_at, answered_at, ended_at, duration_seconds FROM calls WHERE id = ?1"
   ).bind(callId).first();
   if (!call) return null;
-  var parts = await env3.DB.prepare(
+  var parts = await env.DB.prepare(
     `SELECT cp.user_id, cp.status, cp.joined_at, cp.left_at,
             u.username, u.full_name, u.is_verified, u.verification_color,
             up.avatar_media_id
@@ -19941,7 +18369,7 @@ async function alixCallPayload(env3, callId) {
        LEFT JOIN user_profiles up ON up.user_id = cp.user_id
       WHERE cp.call_id = ?1`
   ).bind(callId).all();
-  var tracks = await env3.DB.prepare(
+  var tracks = await env.DB.prepare(
     "SELECT user_id, kind, track_name, session_id FROM call_tracks WHERE call_id = ?1"
   ).bind(callId).all();
   return {
@@ -19978,71 +18406,57 @@ async function alixCallPayload(env3, callId) {
   };
 }
 __name(alixCallPayload, "alixCallPayload");
-__name2(alixCallPayload, "alixCallPayload");
-async function alixCallMember(env3, callId, userId) {
-  return env3.DB.prepare(
+
+async function alixCallMember(env, callId, userId) {
+  return env.DB.prepare(
     "SELECT user_id, status FROM call_participants WHERE call_id = ?1 AND user_id = ?2"
   ).bind(callId, userId).first();
 }
 __name(alixCallMember, "alixCallMember");
-__name2(alixCallMember, "alixCallMember");
-async function alixCallParticipantIds(env3, callId) {
-  var rows = await env3.DB.prepare(
+
+async function alixCallParticipantIds(env, callId) {
+  var rows = await env.DB.prepare(
     "SELECT user_id FROM call_participants WHERE call_id = ?1"
   ).bind(callId).all();
   return (rows.results || []).map((r) => r.user_id);
 }
 __name(alixCallParticipantIds, "alixCallParticipantIds");
-__name2(alixCallParticipantIds, "alixCallParticipantIds");
-async function alixEndCall(env3, callId, actorId, reason) {
-  var call = await env3.DB.prepare(
+
+async function alixEndCall(env, callId, actorId, reason) {
+  var call = await env.DB.prepare(
     "SELECT id, status, answered_at, created_at FROM calls WHERE id = ?1"
   ).bind(callId).first();
   if (!call) return null;
   if (call.status === "ended") return call;
-  var now2 = Date.now();
+  var now = Date.now();
   var from = call.answered_at ?? call.created_at;
-  var duration = Math.max(0, Math.floor((now2 - from) / 1e3));
-  await env3.DB.prepare(
+  var duration = Math.max(0, Math.floor((now - from) / 1e3));
+  await env.DB.prepare(
     "UPDATE calls SET status = 'ended', ended_at = ?1, duration_seconds = ?2 WHERE id = ?3"
-  ).bind(now2, duration, callId).run();
-  await env3.DB.prepare(
+  ).bind(now, duration, callId).run();
+  await env.DB.prepare(
     "UPDATE call_participants SET status = CASE WHEN status = 'declined' THEN status ELSE 'left' END, left_at = COALESCE(left_at, ?1) WHERE call_id = ?2"
-  ).bind(now2, callId).run();
-  await env3.DB.prepare("DELETE FROM call_tracks WHERE call_id = ?1").bind(callId).run();
-  var ids = await alixCallParticipantIds(env3, callId);
-  await alixEmitCall(env3, ids.filter((id2) => id2 !== actorId), { type: "call", event: "ended", callId });
+  ).bind(now, callId).run();
+  await env.DB.prepare("DELETE FROM call_tracks WHERE call_id = ?1").bind(callId).run();
+  var ids = await alixCallParticipantIds(env, callId);
+  await alixEmitCall(env, ids.filter((id) => id !== actorId), { type: "call", event: "ended", callId });
   return call;
 }
 __name(alixEndCall, "alixEndCall");
-__name2(alixEndCall, "alixEndCall");
+
 var alixCallsRouter = new Hono3();
 alixCallsRouter.use("*", requireAuth);
+
+// POST /api/calls — start a call from a conversation.
 alixCallsRouter.post("/", async (c) => {
   var user = currentUser(c);
   var body = await c.req.json().catch(() => ({}));
   var conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
   var callType = body.callType === "voice" ? "voice" : "video";
-  var participantIds = Array.isArray(body.participantIds) ? [...new Set(body.participantIds.filter((id3) => typeof id3 === "string" && id3 && id3 !== user.id))] : [];
+  var participantIds = Array.isArray(body.participantIds)
+    ? [...new Set(body.participantIds.filter((id) => typeof id === "string" && id && id !== user.id))]
+    : [];
   if (!conversationId) throw badRequest("conversationId is required");
-  // Nobody should be rung while they are already on a call. Report who is busy
-  // so the caller sees "X is on another call" instead of a silent ring.
-  if (participantIds.length) {
-    var busyPh = participantIds.map((_, i) => "?" + (i + 2)).join(",");
-    var busyRow = await c.env.DB.prepare(
-      `SELECT u.username, u.full_name, c.id AS call_id
-         FROM users u
-         JOIN call_participants cp ON cp.user_id = u.id
-         JOIN calls c ON c.id = cp.call_id
-        WHERE u.id IN (` + busyPh + `)
-          AND cp.status IN ('invited','joined')
-          AND c.status IN ('ringing','active')
-        LIMIT 1`
-    ).bind(user.id, ...participantIds).first();
-    if (busyRow) {
-      throw conflict((busyRow.full_name || busyRow.username) + " is on another call");
-    }
-  }
   if (participantIds.length === 0) throw badRequest("Nobody to call");
   await assertMember(c, conversationId, user.id);
   var placeholders = participantIds.map((_, i) => "?" + (i + 2)).join(",");
@@ -20050,7 +18464,7 @@ alixCallsRouter.post("/", async (c) => {
     "SELECT user_id FROM conversation_participants WHERE conversation_id = ?1 AND user_id IN (" + placeholders + ")"
   ).bind(conversationId, ...participantIds).all();
   var members = new Set((memberRows.results || []).map((r) => r.user_id));
-  participantIds = participantIds.filter((id3) => members.has(id3));
+  participantIds = participantIds.filter((id) => members.has(id));
   if (participantIds.length === 0) throw badRequest("Nobody to call");
   var active = await c.env.DB.prepare(
     `SELECT c.id FROM calls c
@@ -20059,108 +18473,30 @@ alixCallsRouter.post("/", async (c) => {
       ORDER BY c.created_at DESC LIMIT 1`
   ).bind(user.id).first();
   if (active) throw new AppError(409, API_ERROR_CODES.CONFLICT, "You are already in a call");
-  var id2 = nextId();
-  var now2 = Date.now();
+  var id = nextId();
+  var now = Date.now();
   var statements = [
     c.env.DB.prepare(
       "INSERT INTO calls (id, conversation_id, caller_id, call_type, is_group, status, created_at) VALUES (?1, ?2, ?3, ?4, ?5, 'ringing', ?6)"
-    ).bind(id2, conversationId, user.id, callType, participantIds.length > 1 ? 1 : 0, now2),
+    ).bind(id, conversationId, user.id, callType, participantIds.length > 1 ? 1 : 0, now),
     c.env.DB.prepare(
       "INSERT INTO call_participants (call_id, user_id, status, joined_at) VALUES (?1, ?2, 'joined', ?3)"
-    ).bind(id2, user.id, now2)
+    ).bind(id, user.id, now)
   ];
-  participantIds.forEach((pid3) => {
+  participantIds.forEach((pid) => {
     statements.push(
       c.env.DB.prepare(
         "INSERT INTO call_participants (call_id, user_id, status) VALUES (?1, ?2, 'invited')"
-      ).bind(id2, pid3)
+      ).bind(id, pid)
     );
   });
   await c.env.DB.batch(statements);
-  var payload = await alixCallPayload(c.env, id2);
-  await alixEmitCall(c.env, participantIds, { type: "call", event: "incoming", callId: id2, call: payload });
+  var payload = await alixCallPayload(c.env, id);
+  await alixEmitCall(c.env, participantIds, { type: "call", event: "incoming", callId: id, call: payload });
   return c.json({ call: payload }, 201);
 });
-alixCallsRouter.get("/history", async (c) => {
-  var user = currentUser(c);
-  var limit = Math.min(60, Math.max(1, Number(c.req.query("limit")) || 30));
-  var rows = await c.env.DB.prepare(
-    `SELECT c.id, c.conversation_id, c.caller_id, c.call_type, c.is_group, c.status,
-            c.created_at, c.answered_at, c.ended_at, c.duration_seconds, cp.status AS my_status
-       FROM calls c
-       JOIN call_participants cp ON cp.call_id = c.id
-      WHERE cp.user_id = ?1 AND c.status IN ('ended','missed','declined')
-      ORDER BY c.created_at DESC
-      LIMIT ?2`
-  ).bind(user.id, limit).all();
-  var list = rows.results || [];
-  if (!list.length) return c.json({ items: [] });
-  var ph = list.map((_, i) => "?" + (i + 2)).join(",");
-  var parts = await c.env.DB.prepare(
-    `SELECT cp.call_id, cp.user_id, cp.status,
-            u.username, u.full_name, u.is_verified, u.verification_color,
-            up.avatar_media_id
-       FROM call_participants cp
-       JOIN users u ON u.id = cp.user_id
-       LEFT JOIN user_profiles up ON up.user_id = cp.user_id
-      WHERE cp.call_id IN (` + ph + `)`
-  ).bind(user.id, ...list.map((r) => r.id)).all();
-  var byCall = /* @__PURE__ */ new Map();
-  for (const p of parts.results || []) {
-    const arr = byCall.get(p.call_id) ?? [];
-    arr.push({
-      userId: p.user_id,
-      status: p.status,
-      user: {
-        id: p.user_id,
-        username: p.username,
-        fullName: p.full_name,
-        avatarUrl: p.avatar_media_id ? "/media/" + p.avatar_media_id + "?variant=avatar" : null,
-        isVerified: Boolean(p.is_verified),
-        badgeColor: p.verification_color || "blue"
-      }
-    });
-    byCall.set(p.call_id, arr);
-  }
-  return c.json({
-    items: list.map((r) => ({
-      id: r.id,
-      conversationId: r.conversation_id,
-      callerId: r.caller_id,
-      callType: r.call_type,
-      isGroup: Boolean(r.is_group),
-      status: r.status,
-      direction: r.caller_id === user.id ? "outgoing" : "incoming",
-      myStatus: r.my_status,
-      createdAt: r.created_at,
-      answeredAt: r.answered_at ?? null,
-      endedAt: r.ended_at ?? null,
-      durationSeconds: r.duration_seconds ?? 0,
-      participants: byCall.get(r.id) ?? []
-    }))
-  });
-});
-alixCallsRouter.delete("/history/:id", async (c) => {
-  var user = currentUser(c);
-  var id2 = c.req.param("id");
-  var row = await c.env.DB.prepare(
-    "SELECT c.status FROM calls c JOIN call_participants cp ON cp.call_id = c.id WHERE c.id = ?1 AND cp.user_id = ?2"
-  ).bind(id2, user.id).first();
-  if (!row) throw notFound("Call not found");
-  if (row.status === "ringing" || row.status === "active") throw badRequest("This call is still in progress");
-  // Only this user's history entry goes away; the other side keeps theirs.
-  await c.env.DB.prepare("DELETE FROM call_participants WHERE call_id = ?1 AND user_id = ?2").bind(id2, user.id).run();
-  return c.json({ ok: true });
-});
-alixCallsRouter.delete("/history", async (c) => {
-  var user = currentUser(c);
-  var res = await c.env.DB.prepare(
-    `DELETE FROM call_participants
-      WHERE user_id = ?1
-        AND call_id IN (SELECT id FROM calls WHERE status IN ('ended','missed','declined'))`
-  ).bind(user.id).run();
-  return c.json({ ok: true, deleted: res.meta && res.meta.changes || 0 });
-});
+
+// GET /api/calls/active — lets a reloaded app re-attach to its call.
 alixCallsRouter.get("/active", async (c) => {
   var user = currentUser(c);
   var row = await c.env.DB.prepare(
@@ -20177,193 +18513,183 @@ alixCallsRouter.get("/active", async (c) => {
   }
   return c.json({ call: payload });
 });
-// TURN credentials for calls. STUN alone cannot connect two mobile networks
-// behind symmetric NAT, which is why media needs a relay on cellular.
-var alixIceCache = { at: 0, servers: null };
-async function alixTurnIceServers(env3) {
-  var keyId = env3.CALLS_TURN_KEY_ID;
-  var keySecret = env3.CALLS_TURN_KEY_SECRET;
-  if (!keyId || !keySecret) return null;
-  if (alixIceCache.servers && Date.now() - alixIceCache.at < 45 * 60 * 1e3) return alixIceCache.servers;
-  var res = await fetch(
-    "https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(keyId) + "/credentials/generate-ice-servers",
-    {
-      method: "POST",
-      headers: { Authorization: "Bearer " + keySecret, "content-type": "application/json" },
-      body: JSON.stringify({ ttl: 3600 })
-    }
-  );
-  if (!res.ok) throw new AppError(502, API_ERROR_CODES.INTERNAL, "Could not prepare the call relay");
-  var data = await res.json();
-  if (!data || !Array.isArray(data.iceServers) || !data.iceServers.length) return null;
-  alixIceCache = { at: Date.now(), servers: data.iceServers };
-  return alixIceCache.servers;
-}
-__name(alixTurnIceServers, "alixTurnIceServers");
-__name2(alixTurnIceServers, "alixTurnIceServers");
-alixCallsRouter.get("/ice", async (c) => {
-  var servers = await alixTurnIceServers(c.env).catch(function () { return null; });
-  return c.json({ iceServers: servers || [] });
-});
+
+// GET /api/calls/:id — call state, participants and published tracks.
 alixCallsRouter.get("/:id", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  if (!await alixCallMember(c.env, id2, user.id)) throw notFound("Call not found");
-  var payload = await alixCallPayload(c.env, id2);
+  var id = c.req.param("id");
+  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
+  var payload = await alixCallPayload(c.env, id);
   if (!payload) throw notFound("Call not found");
   if (payload.status === "ringing" && Date.now() - payload.createdAt > ALIX_RING_TIMEOUT_MS) {
-    await alixEndCall(c.env, id2, user.id, "timeout");
-    var ended = await alixCallPayload(c.env, id2);
+    await alixEndCall(c.env, id, user.id, "timeout");
+    var ended = await alixCallPayload(c.env, id);
     return c.json({ call: ended });
   }
   return c.json({ call: payload });
 });
+
+// POST /api/calls/:id/answer
 alixCallsRouter.post("/:id/answer", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  var me = await alixCallMember(c.env, id2, user.id);
+  var id = c.req.param("id");
+  var me = await alixCallMember(c.env, id, user.id);
   if (!me) throw notFound("Call not found");
-  var call = await c.env.DB.prepare("SELECT status, caller_id FROM calls WHERE id = ?1").bind(id2).first();
+  var call = await c.env.DB.prepare("SELECT status, caller_id FROM calls WHERE id = ?1").bind(id).first();
   if (!call) throw notFound("Call not found");
   if (call.status === "ended") throw badRequest("This call has ended");
-  var now2 = Date.now();
+  var now = Date.now();
   await c.env.DB.batch([
     c.env.DB.prepare(
       "UPDATE call_participants SET status = 'joined', joined_at = COALESCE(joined_at, ?1), left_at = NULL WHERE call_id = ?2 AND user_id = ?3"
-    ).bind(now2, id2, user.id),
+    ).bind(now, id, user.id),
     c.env.DB.prepare(
       "UPDATE calls SET status = 'active', answered_at = COALESCE(answered_at, ?1) WHERE id = ?2 AND status = 'ringing'"
-    ).bind(now2, id2)
+    ).bind(now, id)
   ]);
-  var payload = await alixCallPayload(c.env, id2);
-  var others = await alixCallParticipantIds(c.env, id2);
-  await alixEmitCall(c.env, others.filter((pid3) => pid3 !== user.id), {
+  var payload = await alixCallPayload(c.env, id);
+  var others = await alixCallParticipantIds(c.env, id);
+  await alixEmitCall(c.env, others.filter((pid) => pid !== user.id), {
     type: "call",
     event: "accepted",
-    callId: id2,
+    callId: id,
     call: payload
   });
   return c.json({ call: payload });
 });
+
+// POST /api/calls/:id/decline
 alixCallsRouter.post("/:id/decline", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  var me = await alixCallMember(c.env, id2, user.id);
+  var id = c.req.param("id");
+  var me = await alixCallMember(c.env, id, user.id);
   if (!me) throw notFound("Call not found");
-  var now2 = Date.now();
+  var now = Date.now();
   await c.env.DB.prepare(
     "UPDATE call_participants SET status = 'declined', left_at = ?1 WHERE call_id = ?2 AND user_id = ?3 AND status = 'invited'"
-  ).bind(now2, id2, user.id).run();
+  ).bind(now, id, user.id).run();
   var remaining = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM call_participants WHERE call_id = ?1 AND status = 'invited'"
-  ).bind(id2).first();
-  var ids = await alixCallParticipantIds(c.env, id2);
-  await alixEmitCall(c.env, ids.filter((pid3) => pid3 !== user.id), {
+  ).bind(id).first();
+  var ids = await alixCallParticipantIds(c.env, id);
+  await alixEmitCall(c.env, ids.filter((pid) => pid !== user.id), {
     type: "call",
     event: "declined",
-    callId: id2,
+    callId: id,
     userId: user.id
   });
   if (!remaining || remaining.n === 0) {
     var still = await c.env.DB.prepare(
       "SELECT COUNT(*) AS n FROM call_participants WHERE call_id = ?1 AND status = 'joined'"
-    ).bind(id2).first();
-    if (!still || still.n <= 1) await alixEndCall(c.env, id2, user.id, "declined");
+    ).bind(id).first();
+    if (!still || still.n <= 1) await alixEndCall(c.env, id, user.id, "declined");
   }
   return c.json({ ok: true });
 });
+
+// POST /api/calls/:id/end — caller hangs up.
 alixCallsRouter.post("/:id/end", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  if (!await alixCallMember(c.env, id2, user.id)) throw notFound("Call not found");
-  await alixEndCall(c.env, id2, user.id, "ended");
+  var id = c.req.param("id");
+  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
+  await alixEndCall(c.env, id, user.id, "ended");
   return c.json({ ok: true });
 });
+
+// POST /api/calls/:id/leave — a callee hangs up.
 alixCallsRouter.post("/:id/leave", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  if (!await alixCallMember(c.env, id2, user.id)) throw notFound("Call not found");
-  var now2 = Date.now();
+  var id = c.req.param("id");
+  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
+  var now = Date.now();
   await c.env.DB.prepare(
     "UPDATE call_participants SET status = 'left', left_at = ?1 WHERE call_id = ?2 AND user_id = ?3"
-  ).bind(now2, id2, user.id).run();
-  await c.env.DB.prepare("DELETE FROM call_tracks WHERE call_id = ?1 AND user_id = ?2").bind(id2, user.id).run();
-  var ids = await alixCallParticipantIds(c.env, id2);
-  await alixEmitCall(c.env, ids.filter((pid3) => pid3 !== user.id), { type: "call", event: "left", callId: id2 });
+  ).bind(now, id, user.id).run();
+  await c.env.DB.prepare("DELETE FROM call_tracks WHERE call_id = ?1 AND user_id = ?2").bind(id, user.id).run();
+  var ids = await alixCallParticipantIds(c.env, id);
+  await alixEmitCall(c.env, ids.filter((pid) => pid !== user.id), { type: "call", event: "left", callId: id });
   var joined = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM call_participants WHERE call_id = ?1 AND status = 'joined'"
-  ).bind(id2).first();
-  // One person left on the line means there is nobody left to talk to: end the
-  // call for them too instead of leaving a silent "Connected" screen open.
-  if (!joined || joined.n <= 1) await alixEndCall(c.env, id2, user.id, "left");
+  ).bind(id).first();
+  if (!joined || joined.n === 0) await alixEndCall(c.env, id, user.id, "left");
   return c.json({ ok: true });
 });
+
+// POST /api/calls/:id/invite — add more people to a live call.
 alixCallsRouter.post("/:id/invite", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  var me = await alixCallMember(c.env, id2, user.id);
+  var id = c.req.param("id");
+  var me = await alixCallMember(c.env, id, user.id);
   if (!me) throw notFound("Call not found");
   var call = await c.env.DB.prepare(
     "SELECT conversation_id, status FROM calls WHERE id = ?1"
-  ).bind(id2).first();
+  ).bind(id).first();
   if (!call) throw notFound("Call not found");
   if (call.status === "ended") throw badRequest("This call has ended");
   var body = await c.req.json().catch(() => ({}));
-  var wanted = Array.isArray(body.participantIds) ? [...new Set(body.participantIds.filter((pid3) => typeof pid3 === "string" && pid3))] : [];
+  var wanted = Array.isArray(body.participantIds)
+    ? [...new Set(body.participantIds.filter((pid) => typeof pid === "string" && pid))]
+    : [];
   if (!wanted.length) throw badRequest("participantIds is required");
   if (!call.conversation_id) throw badRequest("This call has no conversation to invite from");
   var already = await c.env.DB.prepare(
     "SELECT user_id FROM call_participants WHERE call_id = ?1"
-  ).bind(id2).all();
+  ).bind(id).all();
   var known = new Set((already.results || []).map((r) => r.user_id));
-  wanted = wanted.filter((pid3) => !known.has(pid3));
-  if (!wanted.length) return c.json({ call: await alixCallPayload(c.env, id2), invited: 0 });
+  wanted = wanted.filter((pid) => !known.has(pid));
+  if (!wanted.length) return c.json({ call: await alixCallPayload(c.env, id), invited: 0 });
+  // A call member can add anyone on ALIX, not only people already in the
+  // originating conversation — a 1:1 call can grow into a group call.
   var placeholders = wanted.map((_, i) => "?" + (i + 1)).join(",");
   var userRows = await c.env.DB.prepare(
     "SELECT id FROM users WHERE id IN (" + placeholders + ")"
   ).bind(...wanted).all();
   var knownUsers = new Set((userRows.results || []).map((r) => r.id));
-  var invitees = wanted.filter((pid3) => knownUsers.has(pid3));
+  var invitees = wanted.filter((pid) => knownUsers.has(pid));
   if (!invitees.length) throw badRequest("Those people are not on ALIX");
-  var statements = invitees.map((pid3) => c.env.DB.prepare(
+  var statements = invitees.map((pid) => c.env.DB.prepare(
     "INSERT INTO call_participants (call_id, user_id, status) VALUES (?1, ?2, 'invited')"
-  ).bind(id2, pid3));
+  ).bind(id, pid));
   statements.push(c.env.DB.prepare(
     "UPDATE calls SET is_group = 1 WHERE id = ?1"
-  ).bind(id2));
+  ).bind(id));
   await c.env.DB.batch(statements);
-  var payload = await alixCallPayload(c.env, id2);
-  var existingIds = await alixCallParticipantIds(c.env, id2);
+  var payload = await alixCallPayload(c.env, id);
+  var existingIds = await alixCallParticipantIds(c.env, id);
   await alixEmitCall(c.env, invitees, {
     type: "call",
     event: "incoming",
     invite: true,
-    callId: id2,
+    callId: id,
     call: payload
   });
-  await alixEmitCall(c.env, existingIds.filter((pid3) => invitees.indexOf(pid3) === -1), {
+  await alixEmitCall(c.env, existingIds.filter((pid) => invitees.indexOf(pid) === -1), {
     type: "call",
     event: "participants",
-    callId: id2,
+    callId: id,
     call: payload
   });
   return c.json({ call: payload, invited: invitees.length });
 });
+
+// POST /api/calls/:id/session — mint one SFU session (publish or subscribe).
 alixCallsRouter.post("/:id/session", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  if (!await alixCallMember(c.env, id2, user.id)) throw notFound("Call not found");
+  var id = c.req.param("id");
+  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
   var created = await alixSfuRequest(c.env, "/sessions/new", "POST", null);
   if (!created.sessionId) throw new AppError(502, API_ERROR_CODES.INTERNAL, "Call service did not return a session");
   await c.env.DB.prepare(
     "UPDATE call_participants SET sfu_session_id = ?1 WHERE call_id = ?2 AND user_id = ?3"
-  ).bind(created.sessionId, id2, user.id).run();
+  ).bind(created.sessionId, id, user.id).run();
   return c.json({ sessionId: created.sessionId });
 });
+
+// POST /api/calls/:id/publish — send local mic/camera tracks to the SFU.
 alixCallsRouter.post("/:id/publish", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  if (!await alixCallMember(c.env, id2, user.id)) throw notFound("Call not found");
+  var id = c.req.param("id");
+  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
   var body = await c.req.json().catch(() => ({}));
   var sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   var description = body.sessionDescription;
@@ -20373,11 +18699,11 @@ alixCallsRouter.post("/:id/publish", async (c) => {
   }
   var sentByMid = {};
   var sfuTracks = [];
-  wanted.forEach((track, index2) => {
+  wanted.forEach((track, index) => {
     var mid = track && track.mid != null ? String(track.mid) : "";
     if (!mid) return;
     var kind = track.kind === "audio" ? "audio" : "video";
-    var trackName = "alix-" + user.id.slice(-6) + "-" + kind + "-" + (index2 + 1);
+    var trackName = "alix-" + user.id.slice(-6) + "-" + kind + "-" + (index + 1);
     sentByMid[mid] = { kind, trackName };
     sfuTracks.push({ location: "local", mid, trackName });
   });
@@ -20386,7 +18712,7 @@ alixCallsRouter.post("/:id/publish", async (c) => {
     sessionDescription: description,
     tracks: sfuTracks
   });
-  var now2 = Date.now();
+  var now = Date.now();
   var statements = [];
   (result.tracks || []).forEach((track) => {
     if (!track) return;
@@ -20400,25 +18726,27 @@ alixCallsRouter.post("/:id/publish", async (c) => {
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)
          ON CONFLICT(call_id, user_id, kind) DO UPDATE SET
            track_name = excluded.track_name, session_id = excluded.session_id, created_at = excluded.created_at`
-      ).bind(id2, user.id, kind, trackName, sessionId, now2)
+      ).bind(id, user.id, kind, trackName, sessionId, now)
     );
   });
   if (statements.length) await c.env.DB.batch(statements);
-  var ids = await alixCallParticipantIds(c.env, id2);
-  await alixEmitCall(c.env, ids.filter((pid3) => pid3 !== user.id), { type: "call", event: "tracks", callId: id2 });
+  var ids = await alixCallParticipantIds(c.env, id);
+  await alixEmitCall(c.env, ids.filter((pid) => pid !== user.id), { type: "call", event: "tracks", callId: id });
   return c.json(result);
 });
+
+// POST /api/calls/:id/subscribe — pull the peer's tracks from the SFU.
 alixCallsRouter.post("/:id/subscribe", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  if (!await alixCallMember(c.env, id2, user.id)) throw notFound("Call not found");
+  var id = c.req.param("id");
+  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
   var body = await c.req.json().catch(() => ({}));
   var sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   var wanted = Array.isArray(body.tracks) ? body.tracks : [];
   if (!sessionId || !wanted.length) throw badRequest("sessionId and tracks are required");
   var known = await c.env.DB.prepare(
     "SELECT user_id, track_name, session_id FROM call_tracks WHERE call_id = ?1"
-  ).bind(id2).all();
+  ).bind(id).all();
   var byKey = new Map((known.results || []).map((t) => [t.track_name + "|" + t.session_id, t]));
   var sfuTracks = [];
   wanted.forEach((track) => {
@@ -20433,10 +18761,12 @@ alixCallsRouter.post("/:id/subscribe", async (c) => {
   });
   return c.json(result);
 });
+
+// PUT /api/calls/:id/renegotiate — complete the subscriber handshake.
 alixCallsRouter.put("/:id/renegotiate", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  if (!await alixCallMember(c.env, id2, user.id)) throw notFound("Call not found");
+  var id = c.req.param("id");
+  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
   var body = await c.req.json().catch(() => ({}));
   var sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   if (!sessionId || !body.sessionDescription) throw badRequest("sessionId and sessionDescription are required");
@@ -20448,10 +18778,12 @@ alixCallsRouter.put("/:id/renegotiate", async (c) => {
   );
   return c.json(result);
 });
+
+// PUT /api/calls/:id/close — drop local tracks on hangup.
 alixCallsRouter.put("/:id/close", async (c) => {
   var user = currentUser(c);
-  var id2 = c.req.param("id");
-  if (!await alixCallMember(c.env, id2, user.id)) throw notFound("Call not found");
+  var id = c.req.param("id");
+  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
   var body = await c.req.json().catch(() => ({}));
   var sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   var tracks = Array.isArray(body.tracks) ? body.tracks.filter((t) => t && t.mid != null) : [];
@@ -20467,29 +18799,37 @@ alixCallsRouter.put("/:id/close", async (c) => {
   }
   await c.env.DB.prepare(
     "DELETE FROM call_tracks WHERE call_id = ?1 AND user_id = ?2 AND session_id = ?3"
-  ).bind(id2, user.id, sessionId).run();
-  var ids = await alixCallParticipantIds(c.env, id2);
-  await alixEmitCall(c.env, ids.filter((pid3) => pid3 !== user.id), { type: "call", event: "tracks", callId: id2 });
+  ).bind(id, user.id, sessionId).run();
+  var ids = await alixCallParticipantIds(c.env, id);
+  await alixEmitCall(c.env, ids.filter((pid) => pid !== user.id), { type: "call", event: "tracks", callId: id });
   return c.json(result);
 });
+
 app.route("/api/calls", alixCallsRouter);
+
+// >>> alix referrals router >>>
+// Referral programme router. Spliced into the deployed bundle before app.onError.
 var alixReferralsGoal = 16;
 var alixReferralsRouter = new Hono3();
 alixReferralsRouter.use("*", requireAuth);
+
 function alixRefBase(fullName, username) {
-  var base = String(fullName || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "");
+  var base = String(fullName || "").toLowerCase()
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.+|\.+$/g, "");
   if (!base) base = String(username || "user").toLowerCase().replace(/[^a-z0-9]+/g, ".");
   base = base.slice(0, 24).replace(/\.+$/g, "");
   return base || "user";
 }
-__name(alixRefBase, "alixRefBase");
+
 function alixRefSuffix(len) {
   var chars = "abcdefghijkmnpqrstuvwxyz23456789";
   var out = "";
   for (var i = 0; i < len; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
   return out;
 }
-__name(alixRefSuffix, "alixRefSuffix");
+
 async function alixEnsureReferralCode(c, userId) {
   var row = await c.env.DB.prepare("SELECT referral_code FROM users WHERE id = ?").bind(userId).first();
   if (row && row.referral_code) return row.referral_code;
@@ -20503,64 +18843,66 @@ async function alixEnsureReferralCode(c, userId) {
         "UPDATE users SET referral_code = ? WHERE id = ? AND (referral_code IS NULL OR referral_code = '')"
       ).bind(code, userId).run();
     } catch (err) {
-      continue;
+      continue; // unique collision, try another suffix
     }
     var check = await c.env.DB.prepare("SELECT referral_code FROM users WHERE id = ?").bind(userId).first();
     if (check && check.referral_code) return check.referral_code;
   }
   return null;
 }
-__name(alixEnsureReferralCode, "alixEnsureReferralCode");
+
 async function alixReferralCount(c, userId) {
   var row = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM referrals WHERE referrer_id = ?").bind(userId).first();
   return row ? Number(row.n) || 0 : 0;
 }
-__name(alixReferralCount, "alixReferralCount");
+
 async function alixMaybeVerify(c, userId) {
-  var count4 = await alixReferralCount(c, userId);
-  if (count4 < alixReferralsGoal) return count4;
+  var count = await alixReferralCount(c, userId);
+  if (count < alixReferralsGoal) return count;
   await c.env.DB.prepare(
     "UPDATE users SET is_verified = 1, verification_color = 'green', updated_at = ? WHERE id = ? AND is_verified = 0"
   ).bind(Date.now(), userId).run();
-  return count4;
+  return count;
 }
-__name(alixMaybeVerify, "alixMaybeVerify");
+
 alixReferralsRouter.get("/", async (c) => {
   var user = currentUser(c);
   var code = await alixEnsureReferralCode(c, user.id);
-  var count4 = await alixReferralCount(c, user.id);
+  var count = await alixReferralCount(c, user.id);
   var claimed = await c.env.DB.prepare("SELECT referrer_id FROM referrals WHERE referred_id = ?").bind(user.id).first();
   var account = await c.env.DB.prepare("SELECT is_verified, verification_color, created_at FROM users WHERE id = ?").bind(user.id).first();
   return c.json({
     ok: true,
     code: code || "",
-    count: count4,
+    count: count,
     goal: alixReferralsGoal,
     verified: Boolean(account && account.is_verified),
-    badgeColor: account && account.verification_color || "blue",
+    badgeColor: (account && account.verification_color) || "blue",
     claimed: Boolean(claimed),
     joinedAt: account ? account.created_at : null
   });
 });
+
 alixReferralsRouter.post("/claim", async (c) => {
   var user = currentUser(c);
-  var body = await c.req.json().catch(function() {
-    return {};
-  });
+  var body = await c.req.json().catch(function () { return {}; });
   var code = String(body.code || "").trim().toLowerCase();
   if (!code) return c.json({ ok: false, error: "Enter a referral code." }, 400);
+
   var me = await c.env.DB.prepare("SELECT referral_code, created_at FROM users WHERE id = ?").bind(user.id).first();
   if (me && me.referral_code && String(me.referral_code).toLowerCase() === code) {
     return c.json({ ok: false, error: "That is your own referral code." }, 400);
   }
   var existing = await c.env.DB.prepare("SELECT id FROM referrals WHERE referred_id = ?").bind(user.id).first();
   if (existing) return c.json({ ok: false, error: "You have already used a referral code." }, 409);
-  if (me && me.created_at && Date.now() - Number(me.created_at) > 30 * 24 * 60 * 60 * 1e3) {
+  if (me && me.created_at && Date.now() - Number(me.created_at) > 30 * 24 * 60 * 60 * 1000) {
     return c.json({ ok: false, error: "Referral codes can only be claimed within 30 days of joining." }, 400);
   }
+
   var referrer = await c.env.DB.prepare("SELECT id FROM users WHERE lower(referral_code) = ?").bind(code).first();
   if (!referrer) return c.json({ ok: false, error: "That referral code does not exist." }, 404);
   if (referrer.id === user.id) return c.json({ ok: false, error: "That is your own referral code." }, 400);
+
   try {
     await c.env.DB.prepare(
       "INSERT INTO referrals (id, referrer_id, referred_id, code, created_at) VALUES (?, ?, ?, ?, ?)"
@@ -20568,43 +18910,53 @@ alixReferralsRouter.post("/claim", async (c) => {
   } catch (err) {
     return c.json({ ok: false, error: "You have already used a referral code." }, 409);
   }
-  var count4 = await alixMaybeVerify(c, referrer.id);
-  return c.json({ ok: true, count: count4, goal: alixReferralsGoal });
+
+  var count = await alixMaybeVerify(c, referrer.id);
+  return c.json({ ok: true, count: count, goal: alixReferralsGoal });
 });
+
 app.route("/api/referrals", alixReferralsRouter);
+
+// <<< alix referrals router <<<
+
+// >>> alix accounts router >>>
+// Multi-account support: remembers up to five signed-in sessions on this device
+// and can switch the active one. Tokens live in an httpOnly cookie, so page
+// scripts can never read them.
 var alixAccountsCookie = "alix_accounts";
 var alixAccountsMax = 5;
 var alixAccountsRouter = new Hono3();
 alixAccountsRouter.use("*", requireAuth);
+
 function alixAccountsOptions(c) {
   var secure = new URL(c.env.APP_ORIGIN).protocol === "https:";
   return {
     httpOnly: true,
-    secure,
+    secure: secure,
     sameSite: secure ? "none" : "Lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 90
   };
 }
-__name(alixAccountsOptions, "alixAccountsOptions");
+
 function alixReadAccounts(c) {
-  var raw2 = getCookie(c, alixAccountsCookie);
-  if (!raw2) return [];
+  var raw = getCookie(c, alixAccountsCookie);
+  if (!raw) return [];
   try {
-    var parsed = JSON.parse(raw2);
+    var parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(function(entry) {
+    return parsed.filter(function (entry) {
       return entry && typeof entry.t === "string" && typeof entry.u === "string";
     }).slice(0, alixAccountsMax);
   } catch (err) {
     return [];
   }
 }
-__name(alixReadAccounts, "alixReadAccounts");
+
 function alixWriteAccounts(c, list) {
   setCookie(c, alixAccountsCookie, JSON.stringify(list.slice(0, alixAccountsMax)), alixAccountsOptions(c));
 }
-__name(alixWriteAccounts, "alixWriteAccounts");
+
 async function alixSessionAccount(c, token) {
   if (!token) return null;
   var hash = await sha256Hex(token);
@@ -20621,7 +18973,7 @@ async function alixSessionAccount(c, token) {
   ).bind(hash, Date.now()).first();
   if (!row) return null;
   return {
-    token,
+    token: token,
     userId: row.user_id,
     username: row.username,
     fullName: row.full_name,
@@ -20631,18 +18983,19 @@ async function alixSessionAccount(c, token) {
     expiresAt: row.expires_at
   };
 }
-__name(alixSessionAccount, "alixSessionAccount");
+
 alixAccountsRouter.post("/remember", async (c) => {
   var user = currentUser(c);
   var token = readSessionCookie(c);
   if (!token) return c.json({ ok: false }, 400);
-  var list = alixReadAccounts(c).filter(function(entry) {
+  var list = alixReadAccounts(c).filter(function (entry) {
     return entry.u !== user.id && entry.t !== token;
   });
   list.unshift({ u: user.id, t: token });
   alixWriteAccounts(c, list);
   return c.json({ ok: true });
 });
+
 alixAccountsRouter.get("/", async (c) => {
   var current = readSessionCookie(c);
   var stored = alixReadAccounts(c);
@@ -20663,12 +19016,11 @@ alixAccountsRouter.get("/", async (c) => {
     });
   }
   if (kept.length !== stored.length) alixWriteAccounts(c, kept);
-  return c.json({ ok: true, items, max: alixAccountsMax });
+  return c.json({ ok: true, items: items, max: alixAccountsMax });
 });
+
 alixAccountsRouter.post("/switch", async (c) => {
-  var body = await c.req.json().catch(function() {
-    return {};
-  });
+  var body = await c.req.json().catch(function () { return {}; });
   var userId = String(body.userId || "");
   if (!userId) return c.json({ ok: false, error: "Choose an account." }, 400);
   var stored = alixReadAccounts(c);
@@ -20676,47 +19028,320 @@ alixAccountsRouter.post("/switch", async (c) => {
     if (stored[i].u !== userId) continue;
     var account = await alixSessionAccount(c, stored[i].t);
     if (!account) continue;
-    var maxAge = Math.max(60, Math.floor((account.expiresAt - Date.now()) / 1e3));
+    var maxAge = Math.max(60, Math.floor((account.expiresAt - Date.now()) / 1000));
     writeSessionCookie(c, account.token, maxAge);
     alixWriteAccounts(c, stored);
     return c.json({ ok: true, user: { id: account.userId, username: account.username, fullName: account.fullName } });
   }
   return c.json({ ok: false, error: "That account is no longer signed in." }, 404);
 });
+
 alixAccountsRouter.post("/remove", async (c) => {
-  var body = await c.req.json().catch(function() {
-    return {};
-  });
+  var body = await c.req.json().catch(function () { return {}; });
   var userId = String(body.userId || "");
   if (!userId) return c.json({ ok: false, error: "Choose an account." }, 400);
   var current = readSessionCookie(c);
   var stored = alixReadAccounts(c);
-  var removed = stored.filter(function(entry) {
-    return entry.u === userId;
-  });
-  var kept = stored.filter(function(entry) {
-    return entry.u !== userId;
-  });
+  var removed = stored.filter(function (entry) { return entry.u === userId; });
+  var kept = stored.filter(function (entry) { return entry.u !== userId; });
   for (var i = 0; i < removed.length; i++) {
     var hash = await sha256Hex(removed[i].t);
     await c.env.DB.prepare("UPDATE sessions SET revoked_at = ? WHERE token_hash = ?").bind(Date.now(), hash).run();
   }
   alixWriteAccounts(c, kept);
-  var wasActive = removed.some(function(entry) {
-    return entry.t === current;
-  });
+  var wasActive = removed.some(function (entry) { return entry.t === current; });
   if (!wasActive) return c.json({ ok: true, active: true });
+  // Removing the open account: fall back to the next signed-in one, if any.
   for (var j = 0; j < kept.length; j++) {
     var next = await alixSessionAccount(c, kept[j].t);
     if (!next) continue;
-    var maxAge = Math.max(60, Math.floor((next.expiresAt - Date.now()) / 1e3));
+    var maxAge = Math.max(60, Math.floor((next.expiresAt - Date.now()) / 1000));
     writeSessionCookie(c, next.token, maxAge);
     return c.json({ ok: true, active: false, next: { id: next.userId, username: next.username } });
   }
   clearSessionCookie(c);
   return c.json({ ok: true, active: false, next: null });
 });
+
+// ---- ALIX Circles router (2026-12-20) ---------------------------------------
+// The Circles UI (alix-features layer) calls these routes; D1 already has the
+// circle_groups, circle_members and circle_invitations tables and posts.circle_id.
+var circlesRouter = new Hono3();
+
+async function circleMeta(c, circleId, lastReadAt) {
+  var m = await c.env.DB.prepare("SELECT count(*) AS n FROM circle_members WHERE circle_id = ?").bind(circleId).first();
+  var a = await c.env.DB.prepare("SELECT max(created_at) AS t FROM posts WHERE circle_id = ? AND deleted_at IS NULL").bind(circleId).first();
+  var unread = 0;
+  if (lastReadAt !== undefined && lastReadAt !== null) {
+    var q = await c.env.DB.prepare("SELECT count(*) AS n FROM posts WHERE circle_id = ? AND deleted_at IS NULL AND created_at > ?").bind(circleId, Number(lastReadAt) || 0).first();
+    unread = Number(q ? q.n : 0);
+  }
+  return {
+    memberCount: Number(m ? m.n : 0),
+    unreadCount: unread,
+    lastActivityAt: a && a.t ? new Date(Number(a.t)).toISOString() : null
+  };
+}
+
+async function circleMemberRow(c, circleId, userId) {
+  return await c.env.DB.prepare("SELECT role, last_read_at FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(circleId, userId).first();
+}
+
+async function circlePublic(c, row) {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description || "",
+    avatarUrl: row.avatar_media_id ? mediaUrl(row.avatar_media_id) : null
+  };
+}
+
+async function circlePostMedia(c, postIds) {
+  var map = {};
+  if (!postIds.length) return map;
+  var marks = postIds.map(function () { return "?"; }).join(",");
+  var rows = await c.env.DB.prepare(
+    "SELECT pm.post_id AS post_id, m.id AS id, m.kind AS kind, m.width AS width, m.height AS height, m.duration_ms AS duration_ms FROM post_media pm JOIN media m ON m.id = pm.media_id WHERE pm.post_id IN (" + marks + ") ORDER BY pm.position ASC"
+  ).bind(...postIds).all();
+  (rows.results || []).forEach(function (r) {
+    (map[r.post_id] = map[r.post_id] || []).push({
+      id: r.id, kind: r.kind, url: mediaUrl(r.id), thumbUrl: thumbUrl(r.id),
+      width: r.width || null, height: r.height || null, durationMs: r.duration_ms || 0
+    });
+  });
+  return map;
+}
+
+circlesRouter.get("/", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var rows = await c.env.DB.prepare(
+    "SELECT g.id, g.name, g.description, g.avatar_media_id, g.updated_at, m.role AS role, m.last_read_at AS last_read_at FROM circle_groups g JOIN circle_members m ON m.circle_id = g.id AND m.user_id = ? WHERE g.deleted_at IS NULL ORDER BY g.updated_at DESC"
+  ).bind(user.id).all();
+  var items = [];
+  for (var i = 0; i < (rows.results || []).length; i++) {
+    var r = rows.results[i];
+    var meta = await circleMeta(c, r.id, r.last_read_at);
+    items.push({
+      id: r.id, name: r.name, description: r.description || "",
+      avatarUrl: r.avatar_media_id ? mediaUrl(r.avatar_media_id) : null,
+      memberCount: meta.memberCount, unreadCount: meta.unreadCount, lastActivityAt: meta.lastActivityAt
+    });
+  }
+  var invRows = await c.env.DB.prepare(
+    "SELECT i.id AS invite_id, g.id AS circle_id, g.name AS name, g.description AS description, g.avatar_media_id AS avatar_media_id, u.username AS invited_by_username FROM circle_invitations i JOIN circle_groups g ON g.id = i.circle_id AND g.deleted_at IS NULL JOIN users u ON u.id = i.inviter_id WHERE i.invitee_id = ? AND i.status = 'pending' ORDER BY i.created_at DESC"
+  ).bind(user.id).all();
+  var invitations = [];
+  for (var j = 0; j < (invRows.results || []).length; j++) {
+    var inv = invRows.results[j];
+    var im = await circleMeta(c, inv.circle_id, null);
+    invitations.push({
+      id: inv.invite_id,
+      circle: { id: inv.circle_id, name: inv.name, description: inv.description || "", avatarUrl: inv.avatar_media_id ? mediaUrl(inv.avatar_media_id) : null, memberCount: im.memberCount },
+      invitedBy: { username: inv.invited_by_username }
+    });
+  }
+  return c.json({ items: items, invitations: invitations });
+});
+
+circlesRouter.post("/", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var body = {};
+  try { body = await jsonBody(c); } catch (e) { body = {}; }
+  var name = String(body.name || "").trim().slice(0, 60);
+  var description = String(body.description || "").trim().slice(0, 300);
+  var avatarMediaId = body.avatarMediaId ? String(body.avatarMediaId) : null;
+  if (!name) throw badRequest("Give the circle a name");
+  var nowMs = Date.now();
+  var id2 = nextId();
+  await c.env.DB.batch([
+    c.env.DB.prepare("INSERT INTO circle_groups (id, owner_id, name, description, avatar_media_id, member_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)").bind(id2, user.id, name, description, avatarMediaId, nowMs, nowMs),
+    c.env.DB.prepare("INSERT INTO circle_members (circle_id, user_id, role, joined_at, last_read_at) VALUES (?, ?, 'owner', ?, ?)").bind(id2, user.id, nowMs, nowMs)
+  ]);
+  return c.json({ circle: { id: id2, name: name, description: description, avatarUrl: avatarMediaId ? mediaUrl(avatarMediaId) : null, memberCount: 1, role: "owner", isAdmin: true } }, 201);
+});
+
+circlesRouter.post("/invitations/:id/:action", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var inviteId = c.req.param("id");
+  var action = c.req.param("action");
+  if (action !== "accept" && action !== "decline") throw badRequest("Unknown action");
+  var inv = await c.env.DB.prepare("SELECT id, circle_id, status FROM circle_invitations WHERE id = ? AND invitee_id = ?").bind(inviteId, user.id).first();
+  if (!inv) throw notFound("Invitation not found");
+  if (inv.status !== "pending") throw badRequest("This invitation was already answered");
+  var nowMs = Date.now();
+  if (action === "accept") {
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE circle_invitations SET status = 'accepted', responded_at = ? WHERE id = ?").bind(nowMs, inviteId),
+      c.env.DB.prepare("INSERT OR IGNORE INTO circle_members (circle_id, user_id, role, joined_at, last_read_at) VALUES (?, ?, 'member', ?, ?)").bind(inv.circle_id, user.id, nowMs, nowMs),
+      c.env.DB.prepare("UPDATE circle_groups SET updated_at = ? WHERE id = ?").bind(nowMs, inv.circle_id)
+    ]);
+    return c.json({ ok: true, joined: true });
+  }
+  await c.env.DB.prepare("UPDATE circle_invitations SET status = 'declined', responded_at = ? WHERE id = ?").bind(nowMs, inviteId).run();
+  return c.json({ ok: true, joined: false });
+});
+
+circlesRouter.get("/:id", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var id2 = c.req.param("id");
+  var me = await circleMemberRow(c, id2, user.id);
+  if (!me) throw notFound("Circle unavailable");
+  var row = await c.env.DB.prepare("SELECT * FROM circle_groups WHERE id = ? AND deleted_at IS NULL").bind(id2).first();
+  if (!row) throw notFound("Circle unavailable");
+  var mrows = await c.env.DB.prepare(
+    "SELECT u.id AS id, u.username AS username, u.full_name AS full_name, p.avatar_media_id AS avatar_media_id, cm.role AS role FROM circle_members cm JOIN users u ON u.id = cm.user_id LEFT JOIN user_profiles p ON p.user_id = u.id WHERE cm.circle_id = ? ORDER BY CASE cm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, cm.joined_at ASC"
+  ).bind(id2).all();
+  var members = (mrows.results || []).map(function (m) {
+    return { id: m.id, username: m.username, fullName: m.full_name || m.username, avatarUrl: m.avatar_media_id ? mediaUrl(m.avatar_media_id) + "?variant=avatar" : null, role: m.role };
+  });
+  var isAdmin = me.role === "owner" || me.role === "admin";
+  var pendingInvites = [];
+  if (isAdmin) {
+    var prows = await c.env.DB.prepare(
+      "SELECT i.id AS id, u.username AS username, u.full_name AS full_name FROM circle_invitations i JOIN users u ON u.id = i.invitee_id WHERE i.circle_id = ? AND i.status = 'pending' ORDER BY i.created_at DESC"
+    ).bind(id2).all();
+    pendingInvites = (prows.results || []).map(function (p) { return { id: p.id, username: p.username, fullName: p.full_name || p.username }; });
+  }
+  var meta = await circleMeta(c, id2, null);
+  return c.json({
+    circle: {
+      id: row.id, name: row.name, description: row.description || "",
+      avatarUrl: row.avatar_media_id ? mediaUrl(row.avatar_media_id) : null,
+      memberCount: meta.memberCount, lastActivityAt: meta.lastActivityAt,
+      role: me.role, isAdmin: isAdmin, members: members, pendingInvites: pendingInvites
+    }
+  });
+});
+
+circlesRouter.get("/:id/posts", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var id2 = c.req.param("id");
+  if (!(await circleMemberRow(c, id2, user.id))) throw notFound("Circle unavailable");
+  var rows = await c.env.DB.prepare(
+    "SELECT p.id AS id, p.caption AS caption, p.created_at AS created_at, u.id AS author_id, u.username AS username, u.full_name AS full_name, u.is_verified AS is_verified, u.verification_color AS verification_color, pr.avatar_media_id AS avatar_media_id FROM posts p JOIN users u ON u.id = p.user_id LEFT JOIN user_profiles pr ON pr.user_id = u.id WHERE p.circle_id = ? AND p.deleted_at IS NULL ORDER BY p.created_at DESC LIMIT 60"
+  ).bind(id2).all();
+  var list = rows.results || [];
+  var mediaMap = await circlePostMedia(c, list.map(function (r) { return r.id; }));
+  var items = list.map(function (r) {
+    return {
+      id: r.id, caption: r.caption || "",
+      createdAt: new Date(Number(r.created_at)).toISOString(),
+      author: { id: r.author_id, username: r.username, fullName: r.full_name || r.username, avatarUrl: r.avatar_media_id ? mediaUrl(r.avatar_media_id) + "?variant=avatar" : null, isVerified: !!r.is_verified, badgeColor: r.verification_color || "blue" },
+      media: mediaMap[r.id] || []
+    };
+  });
+  return c.json({ items: items });
+});
+
+circlesRouter.post("/:id/posts", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var id2 = c.req.param("id");
+  if (!(await circleMemberRow(c, id2, user.id))) throw notFound("Circle unavailable");
+  var body = {};
+  try { body = await jsonBody(c); } catch (e) { body = {}; }
+  var caption = String(body.caption || "").trim().slice(0, 2200);
+  var mediaIds = Array.isArray(body.mediaIds) ? body.mediaIds.filter(Boolean).slice(0, 6) : [];
+  if (!caption && !mediaIds.length) throw badRequest("Write something or add a photo");
+  var nowMs = Date.now();
+  var postId = nextId();
+  var stmts = [c.env.DB.prepare("INSERT INTO posts (id, user_id, caption, circle_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)").bind(postId, user.id, caption, id2, nowMs, nowMs)];
+  mediaIds.forEach(function (mid, idx) {
+    stmts.push(c.env.DB.prepare("INSERT INTO post_media (id, post_id, media_id, position) VALUES (?, ?, ?, ?)").bind(nextId() + String(idx).slice(-1), postId, mid, idx));
+  });
+  stmts.push(c.env.DB.prepare("UPDATE circle_groups SET updated_at = ? WHERE id = ?").bind(nowMs, id2));
+  await c.env.DB.batch(stmts);
+  return c.json({ post: { id: postId, caption: caption, createdAt: new Date(nowMs).toISOString(), author: { id: user.id, username: user.username, fullName: user.fullName || user.username, avatarUrl: user.avatarUrl || null }, media: [] } }, 201);
+});
+
+circlesRouter.post("/:id/read", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var id2 = c.req.param("id");
+  await c.env.DB.prepare("UPDATE circle_members SET last_read_at = ? WHERE circle_id = ? AND user_id = ?").bind(Date.now(), id2, user.id).run();
+  return c.json({ ok: true });
+});
+
+circlesRouter.post("/:id/invite", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var id2 = c.req.param("id");
+  var me = await circleMemberRow(c, id2, user.id);
+  if (!me) throw notFound("Circle unavailable");
+  if (me.role !== "owner" && me.role !== "admin") throw forbidden("Only circle admins can invite people");
+  var body = {};
+  try { body = await jsonBody(c); } catch (e) { body = {}; }
+  var username = String(body.username || "").trim().replace(/^@/, "").toLowerCase();
+  if (!username) throw badRequest("Enter a username");
+  var target = await c.env.DB.prepare("SELECT id, username, full_name FROM users WHERE lower(username) = ?").bind(username).first();
+  if (!target) throw notFound("No ALIX user with that username");
+  if (target.id === user.id) throw badRequest("You are already in this circle");
+  var existing = await c.env.DB.prepare("SELECT 1 AS x FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(id2, target.id).first();
+  if (existing) throw badRequest("They are already a member");
+  var pending = await c.env.DB.prepare("SELECT id FROM circle_invitations WHERE circle_id = ? AND invitee_id = ? AND status = 'pending'").bind(id2, target.id).first();
+  if (pending) return c.json({ ok: true, invitation: { id: pending.id, username: target.username, fullName: target.full_name || target.username } });
+  var invId = nextId();
+  await c.env.DB.prepare("INSERT INTO circle_invitations (id, circle_id, inviter_id, invitee_id, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)").bind(invId, id2, user.id, target.id, Date.now()).run();
+  return c.json({ ok: true, invitation: { id: invId, username: target.username, fullName: target.full_name || target.username } });
+});
+
+circlesRouter.delete("/:id/members/:memberId", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var id2 = c.req.param("id");
+  var memberId = c.req.param("memberId");
+  var me = await circleMemberRow(c, id2, user.id);
+  if (!me) throw notFound("Circle unavailable");
+  if (me.role !== "owner" && me.role !== "admin") throw forbidden("Only circle admins can remove members");
+  var targetRole = await circleMemberRow(c, id2, memberId);
+  if (!targetRole) throw notFound("Member not found");
+  if (targetRole.role === "owner") throw badRequest("The circle owner cannot be removed");
+  await c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(id2, memberId).run();
+  await c.env.DB.prepare("UPDATE circle_groups SET updated_at = ? WHERE id = ?").bind(Date.now(), id2).run();
+  return c.json({ ok: true });
+});
+
+circlesRouter.post("/:id/leave", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var id2 = c.req.param("id");
+  var me = await circleMemberRow(c, id2, user.id);
+  if (!me) throw notFound("Circle unavailable");
+  if (me.role === "owner") {
+    var another = await c.env.DB.prepare("SELECT user_id FROM circle_members WHERE circle_id = ? AND user_id <> ? ORDER BY joined_at ASC LIMIT 1").bind(id2, user.id).first();
+    if (!another) {
+      await c.env.DB.prepare("UPDATE circle_groups SET deleted_at = ? WHERE id = ?").bind(Date.now(), id2).run();
+      await c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ?").bind(id2).run();
+      return c.json({ ok: true, deleted: true });
+    }
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE circle_members SET role = 'owner' WHERE circle_id = ? AND user_id = ?").bind(id2, another.user_id),
+      c.env.DB.prepare("UPDATE circle_groups SET owner_id = ?, updated_at = ? WHERE id = ?").bind(another.user_id, Date.now(), id2),
+      c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(id2, user.id)
+    ]);
+    return c.json({ ok: true });
+  }
+  await c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(id2, user.id).run();
+  await c.env.DB.prepare("UPDATE circle_groups SET updated_at = ? WHERE id = ?").bind(Date.now(), id2).run();
+  return c.json({ ok: true });
+});
+
+circlesRouter.delete("/:id", requireAuth, async (c) => {
+  var user = currentUser(c);
+  var id2 = c.req.param("id");
+  var me = await circleMemberRow(c, id2, user.id);
+  if (!me) throw notFound("Circle unavailable");
+  if (me.role !== "owner") throw forbidden("Only the circle owner can delete it");
+  var nowMs = Date.now();
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE circle_groups SET deleted_at = ?, updated_at = ? WHERE id = ?").bind(nowMs, nowMs, id2),
+    c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ?").bind(id2),
+    c.env.DB.prepare("DELETE FROM circle_invitations WHERE circle_id = ?").bind(id2)
+  ]);
+  return c.json({ ok: true });
+});
+
+app.route("/api/circles", circlesRouter);
+
 app.route("/api/auth/accounts", alixAccountsRouter);
+
+// <<< alix accounts router <<<
+
 app.onError(onApiError);
 app.notFound(notFoundHandler2);
 var index_default = app;
@@ -20726,4 +19351,4 @@ export {
   RateLimiter,
   index_default as default
 };
-//# sourceMappingURL=worker.js.map
+//# sourceMappingURL=index.js.map

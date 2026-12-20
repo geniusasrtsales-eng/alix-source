@@ -36,7 +36,7 @@ test("registration, messaging, publishing and saved content survive retries and 
         durableObjects: {
           RATE_LIMITER: "RateLimiter",
           PRESENCE: "PresenceHub",
-          CHAT: "MessengerRoom",
+          MESSENGER: "MessengerRoom",
         },
       },
     ],
