@@ -20,12 +20,14 @@
     groups: [],
     byUsername: {},
     byId: {},
+    byGroupId: {},
     meUsername: '',
     loaded: false,
     set: function (groups) {
       state.groups = Array.isArray(groups) ? groups : [];
       var byUsername = {};
       var byId = {};
+      var byGroupId = {};
       var now = Date.now();
       state.groups.forEach(function (group) {
         if (!group || !group.author) return;
@@ -39,6 +41,10 @@
         });
         if (!stories.length) return;
         var username = String(group.author.username || '');
+        if (group.communityGroup && group.communityGroup.id) {
+          byGroupId[group.communityGroup.id] = { group: group.communityGroup, stories: stories };
+          return;
+        }
         if (!username) return;
         var hasUnseen = group.hasUnseen;
         if (typeof hasUnseen !== 'boolean') {
@@ -58,6 +64,7 @@
       });
       state.byUsername = byUsername;
       state.byId = byId;
+      state.byGroupId = byGroupId;
       state.loaded = true;
       updateAllDecorated();
       try { window.dispatchEvent(new CustomEvent('alix-stories-updated')); } catch (e) {}
@@ -70,12 +77,21 @@
       if (userId && state.byId[userId]) return state.byId[userId];
       return null;
     },
+    statusForGroup: function (groupId) {
+      var entry = state.byGroupId[groupId];
+      if (!entry) return null;
+      var active = entry.stories.filter(function (story) { return !story.expiresAt || Date.parse(story.expiresAt) > Date.now(); });
+      if (!active.length) return null;
+      return active.some(function (story) { return !story.viewedByMe; }) ? 'unseen' : 'seen';
+    },
     statusFor: function (username, userId) {
       var entry = state.find(username, userId);
       if (!entry) return null;
+      var active = entry.stories.filter(function (story) { return !story.expiresAt || Date.parse(story.expiresAt) > Date.now(); });
+      if (!active.length) return null;
       var own = state.meUsername && String(entry.username).toLowerCase() === state.meUsername;
       if (own) return 'unseen';
-      return entry.hasUnseen ? 'unseen' : 'seen';
+      return active.some(function(story) { return !story.viewedByMe; }) ? 'unseen' : 'seen';
     }
   };
   window.AlixStoryState = state;
@@ -91,20 +107,22 @@
 
   function applyStatus(el, username) {
     if (!el || !username) return;
-    var status = state.statusFor(username);
+    applyRing(el, state.statusFor(username), 'data-story-user', username);
+  }
+  function applyRing(el, status, attribute, value) {
     var prev = el.getAttribute('data-alix-story-status') || '';
     if (status) {
-      el.setAttribute('data-story-user', username);
+      if (el.getAttribute(attribute) !== value) el.setAttribute(attribute, value);
       if (!el.hasAttribute('data-alix-story-avatar')) el.setAttribute('data-alix-story-avatar', '1');
       if (!el.classList.contains('alix-story-avatar')) el.classList.add('alix-story-avatar');
       if (status === 'unseen') {
-        el.classList.add('is-unseen');
-        el.classList.remove('is-seen');
+        if (!el.classList.contains('is-unseen')) el.classList.add('is-unseen');
+        if (el.classList.contains('is-seen')) el.classList.remove('is-seen');
       } else {
-        el.classList.add('is-seen');
-        el.classList.remove('is-unseen');
+        if (!el.classList.contains('is-seen')) el.classList.add('is-seen');
+        if (el.classList.contains('is-unseen')) el.classList.remove('is-unseen');
       }
-      el.setAttribute('data-alix-story-status', status);
+      if (prev !== status) el.setAttribute('data-alix-story-status', status);
     } else {
       // Keep the binding marker, but remove every ring style so the avatar behaves normally.
       if (el.classList.contains('alix-story-avatar')) el.classList.remove('alix-story-avatar');
@@ -148,6 +166,24 @@
         node.classList.remove('alix-story-avatar', 'is-unseen', 'is-seen');
       }
     });
+    root.querySelectorAll('[data-story-group]').forEach(function (node) {
+      var groupId = node.getAttribute('data-story-group');
+      if (groupId) applyRing(node, state.statusForGroup(groupId), 'data-story-group', groupId);
+    });
+    root.querySelectorAll('[data-alix-message-group-story]').forEach(function (button) {
+      var groupId = button.dataset.alixMessageGroupStory;
+      var entry = state.byGroupId[groupId];
+      var status = state.statusForGroup(groupId);
+      var name = (entry && entry.group.title) || button.dataset.alixGroupName || 'group';
+      var label = status ? 'View ' + (status === 'unseen' ? 'new ' : '') + name + ' story' : 'Preview group ' + name;
+      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+    });
+    root.querySelectorAll('[data-alix-message-story]').forEach(function (button) {
+      var username = button.dataset.alixMessageStory;
+      var status = state.statusFor(username);
+      var label = status ? 'View ' + (status === 'unseen' ? 'new ' : '') + 'story by ' + username : 'Preview profile of ' + username;
+      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+    });
     // Profile links: the avatar inside an anchor to /u/<username>.
     var anchors = root.querySelectorAll('a[href^="/u/"]');
     Array.prototype.forEach.call(anchors, function (anchor) {
@@ -178,16 +214,26 @@
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     var target = event.target;
     if (!target || !target.closest) return;
+    var groupButton = target.closest('[data-alix-message-group-story]');
+    var groupAvatar = target.closest('[data-story-group]');
+    var groupId = groupButton ? groupButton.dataset.alixMessageGroupStory : groupAvatar && groupAvatar.dataset.storyGroup;
+    if (groupId && state.statusForGroup(groupId)) {
+      event.preventDefault(); event.stopPropagation();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+      window.AlixStories.open({ groupId: groupId });
+      return;
+    }
+    var button = target.closest('[data-alix-message-story]');
     var avatar = target.closest('.alix-story-avatar');
-    if (!avatar) return;
-    var username = avatar.getAttribute('data-story-user') || '';
+    if (!button && !avatar) return;
+    var username = button ? button.dataset.alixMessageStory : avatar.getAttribute('data-story-user') || '';
     if (!username) {
       var link = avatar.closest('a[href^="/u/"]');
       if (link) username = usernameFromHref(link.getAttribute('href'));
     }
     if (!username) return;
     var entry = state.find(username);
-    if (!entry) return; // no active story: normal avatar behaviour
+    if (!entry || !state.statusFor(username)) return; // normal avatar behaviour
     event.preventDefault();
     event.stopPropagation();
     if (event.stopImmediatePropagation) event.stopImmediatePropagation();
@@ -219,7 +265,7 @@
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['href', 'class', 'style', 'data-story-user']
+        attributeFilter: ['href', 'class', 'style', 'data-story-user', 'data-story-group']
       });
     }
     // Also rescan when navigation happens or story state changes.

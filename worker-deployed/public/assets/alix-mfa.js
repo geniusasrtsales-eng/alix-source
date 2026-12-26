@@ -82,7 +82,7 @@
 
   /* --------------------------------------------------------- login challenge */
 
-  function showChallenge(data) {
+  function showChallenge(data, finish, cancel) {
     var methods = data.methods || [];
     var code = codeInput();
     var error = note('', 'is-error');
@@ -116,6 +116,7 @@
     }
 
     var view = modal('Two-step verification', body, emailBtn ? [emailBtn, verifyBtn] : [verifyBtn]);
+    if (cancel) view.host.querySelector(".alix-mfa-close").addEventListener("click", cancel);
     code.focus();
 
     function submit() {
@@ -131,7 +132,8 @@
             return;
           }
           view.close();
-          location.replace('/');
+          if (finish) finish();
+          else location.replace('/');
         })
         .catch(function () {
           error.textContent = 'Network error. Try again.';
@@ -151,6 +153,15 @@
       if (!res.ok) return res;
       return res.clone().json().then(function (data) {
         if (!data || !data.mfaRequired) return res;
+        if (new Headers(init?.headers).get('X-Alix-Add-Account') === '1') {
+          return new Promise(function (resolve) {
+            showChallenge(data, function () {
+              resolve(new Response(JSON.stringify({ user: true }), { status: 200 }));
+            }, function () {
+              resolve(new Response(JSON.stringify({ error: { message: 'Verification cancelled' } }), { status: 400 }));
+            });
+          });
+        }
         showChallenge(data);
         // Keep the app's login button pending behind the challenge sheet.
         return new Promise(function () {});

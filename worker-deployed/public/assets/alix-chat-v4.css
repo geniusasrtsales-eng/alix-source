@@ -154,10 +154,13 @@ html body #alix-chat-v2 .cv2-menu button:hover { background: var(--c4-top-hover)
 
 /* ---------- message transcript ------------------------------------------ */
 html body #alix-chat-v2 .cv2-log {
-  padding: 14px 14px 10px;
-  gap: 4px;
+  padding: 10px clamp(8px, 3vw, 14px) 8px;
+  gap: 3px;
 }
-html body #alix-chat-v2 .cv2-row { animation: c4-msg-in 0.16s ease-out both; }
+html body #alix-chat-v2 .cv2-row { flex: 0 0 auto; animation: c4-msg-in 0.16s ease-out both; }
+html body #alix-chat-v2 .cv2-row.me + .cv2-row.them,
+html body #alix-chat-v2 .cv2-row.them + .cv2-row.me,
+html body #alix-chat-v2 .cv2-row[data-sender] + .cv2-row[data-sender]:not(.ag-continued) { margin-top: 4px; }
 @keyframes c4-msg-in { from { opacity: 0.4; } to { opacity: 1; } }
 html body #alix-chat-v2 .cv2-row.me + .cv2-row.me .cv2-bubble { border-bottom-right-radius: 7px; }
 html body #alix-chat-v2 .cv2-row.them + .cv2-row.them .cv2-bubble { border-bottom-left-radius: 7px; }
@@ -169,7 +172,7 @@ html body #alix-chat-v2 .cv2-day {
   align-self: stretch !important;
   gap: 12px;
   width: 100%;
-  margin: 14px 0 8px !important;
+  margin: 8px 0 5px !important;
   padding: 0 !important;
   border-radius: 0 !important;
   background: none !important;
@@ -396,7 +399,7 @@ html body #alix-chat-v2 .cv2-bar {
   z-index: 6;
   align-items: flex-end;
   gap: 7px;
-  margin: 0 10px calc(env(safe-area-inset-bottom, 0px) + 9px);
+  margin: 0 10px calc(env(safe-area-inset-bottom, 0px) + 5px);
   padding: 6px;
   border: 1px solid var(--c4-bar-border) !important;
   border-radius: 28px;
@@ -508,7 +511,7 @@ html body #alix-chat-v2 .cv2-emoji-pop {
   box-shadow: 0 18px 44px -12px rgba(2, 8, 22, 0.55);
 }
 html body #alix-chat-v2 .cv2-emoji-pop.is-open { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
-html body #alix-chat-v2 .cv2-emoji-pop button {
+html body #alix-chat-v2 .cv2-emoji-pop > button {
   display: grid;
   place-items: center;
   width: 100%;
@@ -521,7 +524,7 @@ html body #alix-chat-v2 .cv2-emoji-pop button {
   line-height: 1;
   cursor: pointer;
 }
-html body #alix-chat-v2 .cv2-emoji-pop button:active { background: var(--c4-top-hover); }
+html body #alix-chat-v2 .cv2-emoji-pop > button:active { background: var(--c4-top-hover); }
 
 /* attachment menu options get richer rows */
 html body #alix-chat-v2 .cv2-menu button svg { width: 17px; height: 17px; }
@@ -579,10 +582,39 @@ html body #alix-chat-v2 .cv2-recbar .cv2-rectime {
   color: var(--c4-input);
 }
 html body #alix-chat-v2 .cv2-livewave {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   height: 32px;
+}
+html body #alix-chat-v2 .cv2-livewave canvas {
   display: block;
+  width: 100%;
+  height: 100%;
+}
+html body #alix-chat-v2 .cv2-wave-fallback {
+  display: none;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+html body #alix-chat-v2 .cv2-livewave.is-fallback canvas { display: none; }
+html body #alix-chat-v2 .cv2-livewave.is-fallback .cv2-wave-fallback { display: flex; }
+html body #alix-chat-v2 .cv2-wave-fallback i {
+  width: 3px;
+  height: 18px;
+  border-radius: 3px;
+  background: #8bf0ff;
+  opacity: .8;
+  transform: scaleY(.35);
+  animation: c4-wave-idle 1s ease-in-out infinite alternate;
+}
+html body #alix-chat-v2 .cv2-wave-fallback i:nth-child(2n) { animation-delay: -.45s; }
+html body #alix-chat-v2 .cv2-wave-fallback i:nth-child(3n) { animation-delay: -.2s; }
+@keyframes c4-wave-idle {
+  from { transform: scaleY(.22); opacity: .5; }
+  to { transform: scaleY(1); opacity: 1; }
 }
 html body #alix-chat-v2 .cv2-slidehint {
   position: absolute;
@@ -662,13 +694,14 @@ html body #alix-chat-v2 .cv2-recbar .cv2-recstatus {
 @media (max-width: 359px) {
   html body #alix-chat-v2 .cv2-bar { margin-left: 7px; margin-right: 7px; }
   html body #alix-chat-v2 .cv2-recbar { margin-left: 7px; margin-right: 7px; }
-  html body #alix-chat-v2 .cv2-emoji { display: none; }
+  html body #alix-chat-v2 .cv2-emoji { width: 36px; height: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html body #alix-chat-v2 .cv2-row,
   html body #alix-chat-v2 .cv2-recbar,
   html body #alix-chat-v2 .cv2-recbar .cv2-recdot,
+  html body #alix-chat-v2 .cv2-wave-fallback i,
   html body #alix-chat-v2 .cv2-bubble,
   html body #alix-chat-v2 .cv2-voice-play,
   html body #alix-chat-v2 .cv2-send,
@@ -685,3 +718,99 @@ body:has(> #alix-chat-v2) #root .alix-chat { display: none !important; }
   font-size: 14px;
   cursor: pointer;
 }
+
+/* Live messaging motion and delivery states. */
+#alix-chat-v2 {
+  --alix-message-ease: cubic-bezier(.22, 1, .36, 1);
+  --alix-message-duration: 180ms;
+}
+#alix-chat-v2 .cv2-log { position: relative; overflow-anchor: none; }
+#alix-chat-v2 .cv2-pending {
+  color: inherit;
+  opacity: .72;
+  font-size: 10px;
+  margin-inline-start: 4px;
+}
+#alix-chat-v2 .cv2-row-enter .cv2-bubble,
+#alix-chat-v2 .cv2-replybar:not([hidden]),
+#alix-chat-v2 .cv2-emoji-pop,
+#alix-chat-v2 .cv2-sheet:not([hidden]) .cv2-sheet-card {
+  animation: alix-message-rise var(--alix-message-duration) var(--alix-message-ease) both;
+}
+#alix-chat-v2 .cv2-send-busy:not(:focus-visible) {
+  position: relative;
+}
+#alix-chat-v2 .cv2-send-busy svg { opacity: .6; }
+#alix-chat-v2 .cv2-send-busy::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px solid transparent;
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+  animation: alix-send-progress .75s linear infinite;
+  pointer-events: none;
+}
+#alix-chat-v2 .cv2-reaction-enter {
+  animation: alix-reaction-in 200ms var(--alix-message-ease) both;
+}
+#alix-chat-v2 .cv2-typing-label {
+  color: inherit;
+  font-size: .75rem;
+  font-weight: 600;
+  margin-inline-end: 3px;
+}
+#alix-chat-v2 .cv2-rec-lock {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: .72rem;
+  color: inherit;
+  border: 1px solid currentColor;
+  background: transparent;
+}
+#alix-chat-v2 .cv2-rec-lock[aria-pressed="true"] {
+  border-color: #148363;
+  color: var(--accent-strong, #148363);
+}
+#alix-chat-v2 .is-fallback .cv2-wave-fallback i { animation: none !important; transform: scaleY(.28) !important; }
+@keyframes alix-message-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes alix-reaction-in { from { opacity: .6; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes alix-send-progress { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #alix-chat-v2 :is(.cv2-row-enter .cv2-bubble, .cv2-replybar, .cv2-emoji-pop, .cv2-sheet-card, .cv2-reaction-enter, .cv2-typing span, .cv2-tick-pop),
+  #alix-chat-v2 .cv2-send-busy::after { animation: none !important; }
+}
+html body #alix-chat-v2 .cv2-bar:not(.has-text) .cv2-send.cv2-send-busy { display: grid; opacity: .85; }
+html body #alix-chat-v2 .cv2-bar:has(.cv2-send-busy):not(.has-text) .cv2-mic { display: none; }
+#alix-chat-v2 .cv2-context-card {
+  position: absolute;
+  width: min(290px, calc(100vw - 16px));
+  max-height: calc(100dvh - 24px);
+  padding: 8px;
+  border-radius: 18px;
+}
+
+/* Timestamps follow each bubble's text color in both app themes. */
+html body #alix-chat-v2 .cv2-row .cv2-time {
+  color: inherit !important;
+  opacity: .8;
+}
+
+/* Center conversation content on wide screens while keeping wallpapers full size. */
+@media (min-width: 1024px) {
+  html body #alix-chat-v2 .cv2-top { padding-inline: max(20px, calc((100% - 960px) / 2)); }
+  html body #alix-chat-v2 .cv2-log { padding-inline: max(20px, calc((100% - 960px) / 2)); }
+  html body #alix-chat-v2 .cv2-bar {
+    width: min(960px, calc(100% - 40px));
+    margin-inline: auto;
+  }
+  html body #alix-chat-v2 .cv2-replybar,
+  html body #alix-chat-v2 .cv2-recbar {
+    width: min(960px, calc(100% - 40px));
+    margin-inline: auto;
+  }
+}
+
+html body #alix-chat-v2 .cv2-bar[hidden] { display: none !important; }

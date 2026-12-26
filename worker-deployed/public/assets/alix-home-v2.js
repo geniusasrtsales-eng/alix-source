@@ -2,19 +2,13 @@
  *
  * Kept as a progressive enhancement over the bundled app so every existing
  * route, modal and API call keeps working. Only the home header, story labels,
- * entrance motion and the profile route marker are touched.
+ * tap feedback and the profile route marker are touched.
  */
 (function () {
   'use strict';
   if (window.AlixHomeV2) return;
 
-  var VERSION = '1';
-  var CAMERA_SVG =
-    '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" ' +
-    'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M4.5 7.5h2.2l1.5-2.2h7.6l1.5 2.2h2.2a1 1 0 0 1 1 1v9.2a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z"/>' +
-    '<circle cx="12" cy="12.6" r="3.4"/></svg>';
-
+  var VERSION = '2';
   function isHome() {
     return location.pathname === '/' || location.pathname === '';
   }
@@ -40,29 +34,6 @@
         break;
       }
     }
-  }
-
-  /* Entrance motion: cards rise in as they reach the viewport. */
-  var revealObserver = null;
-  function ensureReveal() {
-    if (!('IntersectionObserver' in window)) return;
-    if (!revealObserver) {
-      revealObserver = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          var el = entry.target;
-          if (el.classList.contains('alix-motion-in')) return;
-          el.classList.add('alix-motion-in');
-          revealObserver.unobserve(el);
-        });
-      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
-    }
-    var cards = document.querySelectorAll('.alix-home-posts .alix-feed-card:not(.alix-motion-watch)');
-    Array.prototype.forEach.call(cards, function (card, index) {
-      card.classList.add('alix-motion-watch');
-      card.style.animationDelay = Math.min(index, 3) * 55 + 'ms';
-      revealObserver.observe(card);
-    });
   }
 
   /* Small tactile feedback on the feed action row. */
@@ -130,8 +101,6 @@
   function markRoute() {
     var html = document.documentElement;
     var path = location.pathname;
-    // The camera shortcut is deliberately gone (home and notifications).
-    document.querySelectorAll('.alix-figma-cam').forEach(function (node) { node.remove(); });
     html.classList.toggle('alix-on-profile', /^\/(u|profile)\//.test(path));
 
     if (isHome()) {
@@ -139,7 +108,6 @@
       if (lastScrollY <= 40) setHeaderHidden(false);
       enhanceHeader();
       enhanceStories();
-      ensureReveal();
     } else {
       setHeaderHidden(false);
     }
@@ -172,7 +140,7 @@
     scheduleRefresh();
   }
 
-  // Feed posts are rendered asynchronously by React; watch for them.
+  // The header and story labels can render asynchronously.
   if ('MutationObserver' in window) {
     var pending = false;
     var observer = new MutationObserver(function () {
@@ -182,7 +150,6 @@
         pending = false;
         enhanceHeader();
         enhanceStories();
-        ensureReveal();
       });
     });
     document.addEventListener('DOMContentLoaded', function () {

@@ -19,9 +19,7 @@
   var seenAt = Number(stored) || 0;
   var firstRun = !stored;
   var shownIds = {};
-  var groupCache = {};
   var meId = null;
-  var lastTypingCheck = 0;
 
   var TITLES = {
     message: 'New message',
@@ -88,14 +86,16 @@
   }
 
   function timeLabel(value) {
-    var t = Date.parse(value);
-    if (!t) return '';
-    var d = new Date(t);
+    if (value == null || value === '') return '';
+    var d = new Date(value);
+    if (isNaN(d)) return '';
     var now = new Date();
-    var sameDay = d.toDateString() === now.toDateString();
-    if (sameDay) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    var days = Math.round((now - d) / 86400000);
-    if (days < 7) return days <= 1 ? 'Yesterday' : days + 'd';
+    // Compare local calendar dates, independent of hour or daylight saving.
+    var days = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) -
+      Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000;
+    if (days <= 0) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return days + 'd';
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
 
@@ -103,6 +103,12 @@
     var actor = n.actor || {};
     var id = n.entityId || n.entity_id;
     var kind = n.entityType || n.entity_type;
+    if (n.type === 'moderation') return '/moderation?' + (kind === 'moderation_staff' ? 'staff=1&' : '') + 'item=' + encodeURIComponent(id);
+    if (n.type === 'support') return '/support/?' + (kind === 'support_staff' ? 'view=staff&' : '') + 'ticket=' + encodeURIComponent(id || '');
+    if (n.type === 'missed_call') return '/calls?filter=missed';
+    if (n.type === 'group_invitation') return '/messages';
+    if (n.type === 'circle') return id ? '/circles/'+encodeURIComponent(id) : '/circles';
+    if (n.type === 'group' || n.type === 'group_mention') return '/messages/'+encodeURIComponent(id);
     if (n.type === 'message') return id ? '/messages/' + encodeURIComponent(id) : '/messages';
     if (n.type === 'follow' || n.type === 'follow_accepted') {
       return actor.username ? '/u/' + encodeURIComponent(actor.username) : '/notifications';
@@ -110,9 +116,10 @@
     if (n.type === 'like' || n.type === 'comment' || n.type === 'comment_like' || n.type === 'mention') {
       if (kind === 'reel' && id) return '/reels/' + encodeURIComponent(id);
       if (kind === 'story' && id) return '/stories/' + encodeURIComponent(id);
-      if (id) return '/p/' + encodeURIComponent(id);
+      if (id) return '/p/' + encodeURIComponent(id) + (n.type === 'comment' && kind === 'post' ? '?comments=1' : '');
       return '/notifications';
     }
+    if (n.type === 'story_reaction' && kind === 'conversation') return id ? '/messages/' + encodeURIComponent(id) : '/messages';
     if (n.type === 'story' || n.type === 'story_reaction') {
       return id ? '/stories/' + encodeURIComponent(id) : '/notifications';
     }
@@ -121,30 +128,6 @@
       return n.actionUrl || n.targetUrl || '/notifications';
     }
     return n.targetUrl || '/notifications';
-  }
-
-  /* Group identity: cached, only fetched for conversation notifications. */
-  function loadGroup(conversationId) {
-    if (!conversationId) return Promise.resolve(null);
-    if (groupCache[conversationId] !== undefined) return Promise.resolve(groupCache[conversationId]);
-    return fetch('/api/chat/groups/' + encodeURIComponent(conversationId), {
-      credentials: 'include',
-      headers: { accept: 'application/json' },
-    })
-      .then(function (res) {
-        if (!res.ok) return null;
-        return res.json().then(function (data) {
-          return data && data.id ? data : null;
-        });
-      })
-      .then(function (group) {
-        groupCache[conversationId] = group;
-        return group;
-      })
-      .catch(function () {
-        groupCache[conversationId] = null;
-        return null;
-      });
   }
 
   var stack;
@@ -171,10 +154,32 @@
     }, 220);
   }
 
+  function activeConversation() {
+    return document.visibilityState === 'visible'
+      ? (/^\/messages\/([0-9A-Z]{26})\/?$/.exec(location.pathname) || [])[1] : null;
+  }
+
+  function didOpenChat() {
+    var id = activeConversation() || '';
+    try {
+      if (window.AlixPush && window.AlixPush.setActiveConversation) {
+        window.AlixPush.setActiveConversation(id, !!meId);
+      }
+    } catch (e) {}
+    if (id === didOpenChat.last) return;
+    didOpenChat.last = id;
+    if (!id) return;
+    closeConversationTray(id);
+    if (stack) Array.from(stack.children).forEach(function (card) {
+      if (card.dataset.conversationId === id) dismiss(card);
+    });
+  }
+
   /**
    * opts: { identity, avatar, preview, time, href, conversationId, senderName }
    */
   function showCard(opts) {
+    if (opts.conversationId && (activeConversation() === opts.conversationId || document.visibilityState !== 'visible')) return;
     if (isTyping()) {
       // Never steal a card over an active composer; retry shortly.
       setTimeout(function () { showCard(opts); }, 5000);
@@ -185,6 +190,7 @@
 
     var card = document.createElement('div');
     card.className = 'alix-note';
+    if (opts.conversationId) card.dataset.conversationId = opts.conversationId;
     card.setAttribute('role', 'status');
     var av = opts.avatar
       ? '<img src="' + esc(opts.avatar) + '" alt="">'
@@ -194,7 +200,7 @@
         '<input class="alix-note-input" type="text" placeholder="Reply…" aria-label="Quick reply" maxlength="2000" enterkeyhint="send" autocomplete="off">' +
         '<button class="alix-note-send" type="submit" aria-label="Send reply" disabled>' +
         '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10l18-7Z"/></svg>' +
-        '</button></form><div class="alix-note-status"></div>'
+        '</button></form><div class="alix-note-status" role="status"></div>'
       : '';
     card.innerHTML =
       '<div class="alix-note-top">' +
@@ -214,7 +220,7 @@
       dismiss(card);
     });
     card.querySelector('.alix-note-top').addEventListener('click', function () {
-      if (window.AlixNav) window.AlixNav(opts.href);
+      if (window.AlixNav && opts.href !== "/calls?filter=missed" && !opts.href.startsWith("/support/")) window.AlixNav(opts.href);
       else location.assign(opts.href);
     });
 
@@ -223,6 +229,8 @@
     var sendBtn = card.querySelector('.alix-note-send');
     var status = card.querySelector('.alix-note-status');
     var sending = false;
+    var replyId;
+    var replyBody;
 
     function send() {
       if (!input || sending) return;
@@ -233,16 +241,23 @@
         status.className = 'alix-note-status is-error';
         return;
       }
+      if (body !== replyBody) {
+        replyId = crypto.randomUUID();
+        replyBody = body;
+      }
       sending = true;
       input.disabled = true;
       sendBtn.disabled = true;
       status.textContent = 'Sending…';
       status.className = 'alix-note-status';
+      var controller = new AbortController();
+      var deadline = setTimeout(function () { controller.abort(); }, 15000);
       fetch('/api/conversations/' + encodeURIComponent(opts.conversationId) + '/messages', {
         method: 'POST',
         credentials: 'include',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ body: body }),
+        signal: controller.signal,
+        body: JSON.stringify({ body: body, clientId: replyId }),
       })
         .then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (data) {
@@ -251,6 +266,7 @@
           });
         })
         .then(function () {
+          if (window.AlixSound) window.AlixSound.play('messageOut');
           status.textContent = 'Sent ✓';
           status.className = 'alix-note-status is-ok';
           input.value = '';
@@ -260,9 +276,10 @@
           sending = false;
           input.disabled = false;
           sendBtn.disabled = false;
-          status.textContent = err.message || 'Could not send';
+          if (window.AlixSound) window.AlixSound.play('error');
+          status.textContent = err.name === 'AbortError' ? 'Could not confirm delivery. Retry to check.' : (err.message || 'Could not send');
           status.className = 'alix-note-status is-error';
-        });
+        }).finally(function () { clearTimeout(deadline); });
     }
 
     if (input) {
@@ -273,30 +290,20 @@
           status.className = 'alix-note-status';
         }
       });
-      // Mobile keyboards often deliver the send action as a form submit or an
-      // "Unidentified" keydown instead of a clean Enter key, so handle both.
-      if (form) {
-        form.addEventListener('submit', function (e) {
-          e.preventDefault();
-          send();
-        });
-      }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        send();
+      });
       input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          send();
-        }
+        if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault();
       });
-      input.addEventListener('keyup', function (e) {
-        if ((e.key === 'Enter' || e.keyCode === 13) && !e.shiftKey) send();
-      });
-      sendBtn.addEventListener('click', send);
       input.addEventListener('focus', function () {
         setTimeout(function () { input.scrollIntoView({ block: 'nearest' }); }, 250);
       });
     }
 
     root.appendChild(card);
+    if (window.AlixSound) window.AlixSound.play(opts.conversationId ? 'messageIn' : 'notification');
     requestAnimationFrame(function () { card.classList.add('is-in'); });
 
     // Keep the card above the on-screen keyboard instead of hiding behind it.
@@ -322,128 +329,117 @@
   }
 
   function show(n) {
-    var actor = n.actor || {};
-    var isMessage = n.type === 'message';
-    var convoId = isMessage ? (n.entityId || n.entity_id) : null;
-
-    if (window.AlixSound) window.AlixSound.play(isMessage ? 'messageIn' : 'notification');
-    if (isMessage && location.pathname.indexOf('/messages/' + convoId) === 0) return;
-
-    if (isMessage && convoId) {
-      loadGroup(convoId).then(function (group) {
-        if (group) {
-          var sender = actor.fullName || actor.username || 'Someone';
-          showCard({
-            identity: group.title || 'Group chat',
-            avatar: group.avatarUrl || group.avatar_url || null,
-            preview: sender + ': ' + (n.preview || 'Sent a message'),
-            time: timeLabel(n.createdAt),
-            href: '/messages/' + convoId,
-            conversationId: convoId,
-            round: false,
-          });
-        } else {
-          showCard({
-            identity: actor.fullName || actor.username || 'New message',
-            avatar: actor.avatarUrl || null,
-            preview: n.preview || 'Sent you a message',
-            time: timeLabel(n.createdAt),
-            href: '/messages/' + convoId,
-            conversationId: convoId,
-          });
-        }
-      });
-      return;
+    if (n.type === 'missed_call' && document.visibilityState === 'hidden' && !window.AlixPwa?.pushActive()) {
+      trayNote({ title: 'Missed call', body: 'Open your call history in ALIX.',
+        tag: 'alix-missed-' + n.entityId, url: '/calls?filter=missed' });
     }
-
+    if (n.type === 'message' || n.type==='group_mention' || (n.type==='group' && / · (New message|New announcement)$/.test(n.preview))) { pollConversations(); return; }
+    var actor = n.actor || {};
     showCard({
       identity: actor.fullName || actor.username || 'ALIX',
       avatar: actor.avatarUrl || null,
-      preview: n.preview || (TITLES[n.type] || 'New notification'),
+      preview: n.type === 'story_reaction' ? ('Reacted to your story' + (n.preview ? ' ' + n.preview : ''))
+        : n.type === 'like' && n.entityType === 'story' ? '♥ Liked your story'
+        : n.preview || (TITLES[n.type] || 'New notification'),
       time: timeLabel(n.createdAt),
       href: hrefFor(n),
     });
   }
 
-  /* Conversation polling remains a fallback for fast delivery when the
-     notifications feed has not indexed a message yet. */
+  // A single message cursor serves both foreground cards and background alerts.
   var convSeen = {};
   var convSeeded = false;
-  try { convSeen = JSON.parse(localStorage.getItem('alix.notify.conv.v2') || '{}') || {}; } catch (e) { convSeen = {}; }
-
-  function saveConvSeen() {
-    try { localStorage.setItem('alix.notify.conv.v2', JSON.stringify(convSeen)); } catch (e) {}
-  }
-
   var convBusy = false;
-  function pollConversations() {
-    if (convBusy || document.visibilityState !== 'visible') return;
-    convBusy = true;
-    fetch('/api/conversations', { credentials: 'include', headers: { accept: 'application/json' } })
+  var convQueued = false;
+  var lastSessionCheck = -Infinity;
+  function refreshMessageSession() {
+    if (Date.now() - lastSessionCheck < 6000) return;
+    lastSessionCheck = Date.now();
+    fetch('/api/auth/session', { credentials: 'include', cache: 'no-store' })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
-        convBusy = false;
+        var userId = (data && data.user && data.user.id) || null;
+        if (meId === userId) return;
+        meId = userId;
+        didOpenChat();
+        convSeen = {};
+        convSeeded = false;
+        if (!meId) return;
+        try {
+          var storedConversations = localStorage.getItem(convKey());
+          convSeen = JSON.parse(storedConversations || '{}') || {};
+          convSeeded = !!storedConversations;
+        } catch (e) {}
+        pollConversations();
+      }).catch(function () {});
+  }
+  function convKey() { return 'alix.notify.conv.v3.' + meId; }
+  function pollConversations(allowHidden) {
+    if (!allowHidden && document.visibilityState !== 'visible') return;
+    if (!meId) { refreshMessageSession(); return; }
+    if (convBusy) { convQueued = convQueued || !!allowHidden; return; }
+    convBusy = true;
+    var openAtRequest = activeConversation();
+    fetch('/api/conversations', { credentials: 'include', headers: { accept: 'application/json' } })
+      .then(function (res) {
+        if (res.status === 401) refreshMessageSession();
+        return res.ok ? res.json() : null;
+      })
+      .then(function (data) {
         if (!data || !Array.isArray(data.items)) return;
         data.items.forEach(function (convo) {
           var last = convo.lastMessage;
-          if (!last || !last.createdAt) return;
+          if (!last || !last.createdAt || !/^[0-9A-Z]{26}$/.test(convo.id)) return;
           var at = Date.parse(last.createdAt) || 0;
-          var prev = Date.parse(convSeen[convo.id] || '') || 0;
-          var isNew = at > prev;
-          if (isNew && convSeeded && (!meId || last.senderId !== meId)) {
-            if (window.AlixSound) window.AlixSound.play('messageIn');
-            if (location.pathname.indexOf('/messages/' + convo.id) === 0) return;
-            var sender = (convo.participants || []).filter(function (p) { return p.id === last.senderId; })[0] || {};
-            if (convo.isGroup) {
-              var groupPreview = (sender.fullName || sender.username || 'Someone') + ': ' + (last.body || 'Sent a message');
-              loadGroup(convo.id).then(function (group) {
-                showCard({
-                  identity: (group && group.title) || convo.title || 'Group chat',
-                  avatar: (group && (group.avatarUrl || group.avatar_url)) || convo.avatarUrl || null,
-                  preview: groupPreview,
-                  time: timeLabel(last.createdAt),
-                  href: '/messages/' + convo.id,
-                  conversationId: convo.id,
-                  round: false,
-                });
-              });
-            } else {
-              var other = (convo.participants || []).filter(function (p) { return p.id !== meId; })[0] || sender;
-              showCard({
-                identity: other.fullName || other.username || 'New message',
-                avatar: other.avatarUrl || null,
-                preview: last.body || 'Sent you a message',
-                time: timeLabel(last.createdAt),
-                href: '/messages/' + convo.id,
-                conversationId: convo.id,
-              });
-            }
+          if (at <= (Date.parse(convSeen[convo.id] || '') || 0)) return;
+          convSeen[convo.id] = last.createdAt;
+          if (!convSeeded || !Number(convo.unreadCount) || convo.isMuted || last.senderId === meId ||
+              openAtRequest === convo.id || activeConversation() === convo.id) return;
+          var sender = (convo.participants || []).find(function (p) { return p.id === last.senderId; }) || {};
+          var name = sender.fullName || sender.username || (convo.isGroup ? 'Someone' : 'New message');
+          var body = last.body || 'Sent a message';
+          var href = '/messages/' + convo.id;
+          var identity = convo.isGroup ? (convo.title || 'Group chat') : name;
+          var preview = convo.isGroup ? name + ': ' + body : body;
+          if (document.visibilityState !== 'visible') {
+            if (!window.AlixPwa?.pushActive()) trayNote({ title: identity, body: preview, tag: 'alix-conv-' + convo.id,
+              url: href, conversationId: convo.id, renotify: true });
+          } else {
+            showCard({ identity: identity, avatar: convo.isGroup ? convo.avatarUrl : sender.avatarUrl,
+              preview: preview, time: timeLabel(last.createdAt), href: href,
+              conversationId: convo.id, round: !convo.isGroup });
           }
-          if (isNew) convSeen[convo.id] = last.createdAt;
         });
         convSeeded = true;
-        saveConvSeen();
+        try { localStorage.setItem(convKey(), JSON.stringify(convSeen)); } catch (e) {}
       })
-      .catch(function () { convBusy = false; });
+      .catch(function () {})
+      .finally(function () {
+        convBusy = false;
+        if (convQueued) { convQueued = false; pollConversations(true); }
+      });
   }
 
-  var pollBusy = false;
-  function poll() {
-    if (pollBusy || document.visibilityState !== 'visible') return;
+  var pollBusy = false, pollQueued = false;
+  var liveIds = new Set();
+  function poll(live) {
+    if (document.visibilityState !== 'visible') return;
+    if (pollBusy) { if (live === true) pollQueued = true; return; }
     pollBusy = true;
     fetch('/api/notifications', { credentials: 'include', headers: { accept: 'application/json' } })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
-        pollBusy = false;
         if (!data || !Array.isArray(data.items)) return;
         var max = seenAt;
         data.items.sort(function (a, b) {
           return (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0);
         }).forEach(function (n) {
           var t = Date.parse(n.createdAt) || 0;
-          if (t > seenAt) {
-            if (!firstRun && !n.readAt && !shownIds[n.id]) {
+          var pushed = liveIds.delete(n.id);
+          if (t > seenAt || pushed) {
+            if ((!firstRun || pushed) && !n.readAt && !shownIds[n.id]) {
               shownIds[n.id] = 1;
+              if (!pushed) window.dispatchEvent(new CustomEvent('alix:notification-arrived', { detail: n.id }));
               show(n);
             }
             if (t > max) max = t;
@@ -455,7 +451,11 @@
           try { localStorage.setItem(KEY, String(max)); } catch (e) {}
         }
       })
-      .catch(function () { pollBusy = false; });
+      .catch(function () {})
+      .finally(function () {
+        pollBusy = false;
+        if (pollQueued) { pollQueued = false; poll(true); }
+      });
   }
 
   /* ------------------------------------------------------------------ */
@@ -466,7 +466,7 @@
   function ensureWorker() {
     if (!('serviceWorker' in navigator)) return Promise.resolve(null);
     if (!swReady) {
-      swReady = navigator.serviceWorker.register('/sw.js', { scope: '/' })
+      swReady = navigator.serviceWorker.register('/sw.js?v=23', { scope: '/', updateViaCache: 'none' })
         .then(function () { return navigator.serviceWorker.ready; })
         .catch(function () { return null; });
     }
@@ -476,22 +476,40 @@
 
   function trayNote(opts) {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    var prefs = window.AlixPwa?.notificationPrefs?.();
+    // System alerts respect the browser settings even when push is unavailable.
+    if (window.AlixPwa?.notificationPrefs && (!prefs || prefs.messages === false)) return;
     var title = opts.title || 'ALIX';
     var options = {
-      body: opts.body || '',
+      body: opts.conversationId && !prefs?.messagePreviews ? 'You have a new message.' : opts.body || '',
       tag: opts.tag || 'alix-note',
       icon: '/logo-192.png',
       badge: '/favicon-32.png',
-      data: { url: opts.url || '/messages' },
+      data: { url: opts.url || '/messages', callId: opts.callId, conversationId: opts.conversationId },
       requireInteraction: !!opts.requireInteraction,
       renotify: !!opts.renotify,
+      silent: prefs?.sound === false,
     };
+    if (opts.callId) options.actions = [
+      { action: 'answer', title: 'Answer' },
+      { action: 'decline', title: 'Decline' }
+    ];
+    else if (opts.conversationId) options.actions = [{ action: 'reply', title: 'Reply' }];
     ensureWorker().then(function (reg) {
+      if (opts.conversationId && document.visibilityState === 'visible') return;
       try {
-        if (reg && reg.showNotification) { reg.showNotification(title, options); return; }
+        if (reg && reg.showNotification) {
+          return reg.showNotification(title, options).catch(function () {
+            delete options.actions;
+            return reg.showNotification(title, options);
+          });
+        }
       } catch (e) { /* fall through */ }
-      try { new Notification(title, options); } catch (e) { /* ignore */ }
-    });
+      try {
+        var note = new Notification(title, Object.assign({}, options, { actions: undefined }));
+        note.onclick = function () { window.focus(); location.assign(options.data.url); };
+      } catch (e) { /* ignore */ }
+    }).catch(function () {});
   }
 
   function closeTray(tag) {
@@ -502,6 +520,29 @@
         list.forEach(function (note) { try { note.close(); } catch (e) {} });
       }).catch(function () {});
     }).catch(function () {});
+  }
+
+  function closeConversationTray(id) {
+    if (!id || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg || !reg.getNotifications) return;
+      return reg.getNotifications().then(function (list) {
+        list.forEach(function (note) {
+          var data = note.data || {};
+          if (note.tag === 'alix-conv-' + id || data.conversationId === id || data.url === '/messages/' + id) {
+            try { note.close(); } catch (e) {}
+          }
+        });
+      });
+    }).catch(function () {});
+  }
+
+  if ('serviceWorker' in navigator && navigator.serviceWorker.addEventListener) {
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      if (event.data && event.data.type === 'ALIX_CHAT_NOTIFICATION' && event.data.conversationId === activeConversation()) {
+        closeConversationTray(event.data.conversationId);
+      }
+    });
   }
 
   var badgeTotal = -1;
@@ -536,62 +577,33 @@
       .catch(function () { badgeBusy = false; });
   }
 
-  // A tray alert for the newest unread message, used when the page is hidden
-  // and the in-app card cannot be seen.
-  function trayForLatest() {
-    if (document.visibilityState === 'visible') return;
-    fetch('/api/conversations', { credentials: 'include', headers: { accept: 'application/json' } })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) {
-        if (!data || !Array.isArray(data.items)) return;
-        var fresh = null;
-        data.items.forEach(function (convo) {
-          var last = convo.lastMessage;
-          if (!last || !last.createdAt || !convo.unreadCount) return;
-          if (meId && last.senderId === meId) return;
-          if (!fresh || Date.parse(last.createdAt) > Date.parse(fresh.lastMessage.createdAt)) fresh = convo;
-        });
-        if (!fresh) return;
-        var other = (fresh.participants || []).filter(function (p) { return p.id !== meId; })[0] || {};
-        var who = fresh.isGroup ? (fresh.title || 'Group chat') : (other.fullName || other.username || 'New message');
-        var body = fresh.isGroup
-          ? ((other.fullName || other.username || 'Someone') + ': ' + (fresh.lastMessage.body || ''))
-          : (fresh.lastMessage.body || 'Sent you a message');
-        trayNote({ title: who, body: body, tag: 'alix-conv-' + fresh.id, url: '/messages/' + fresh.id, renotify: true });
-      })
-      .catch(function () {});
-  }
-
-  function requestPermissionOnGesture() {
-    if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
-    var ask = function () {
-      document.removeEventListener('pointerdown', ask, true);
-      try {
-        var result = Notification.requestPermission();
-        if (result && result.then) result.then(function () { syncBadge(); });
-      } catch (e) { /* ignore */ }
-    };
-    document.addEventListener('pointerdown', ask, true);
-  }
-
   function messageFromConversation(event) {
     if (!event || event.type !== 'message') return;
     if (meId && event.senderId === meId) return;
-    if (window.AlixSound) window.AlixSound.play('messageIn');
     syncBadge();
-    trayForLatest();
-    if (document.visibilityState === 'visible') pollConversations();
+    pollConversations(true);
   }
 
   function startRealtimeFeed() {
     if (!window.AlixRealtime) { setTimeout(startRealtimeFeed, 800); return; }
     window.AlixRealtime.subscribe(function (event) {
       if (!event || !event.type) return;
+      if (event.type === 'moderation_queue') {
+        window.dispatchEvent(new Event('alix:moderation-queue'));
+        return;
+      }
       if (event.type === 'message') { messageFromConversation(event); return; }
       if (event.type === 'notification') {
         // Pull the new notification straight away so the card and badge appear
         // with the push instead of on the next 8s poll.
-        if (document.visibilityState === 'visible') poll();
+        if (document.visibilityState === 'visible') {
+          if (event.notificationId) {
+            if (liveIds.size >= 100) liveIds.clear();
+            liveIds.add(event.notificationId);
+          }
+          poll(true);
+          window.dispatchEvent(new CustomEvent('alix:notification-arrived', { detail: event.notificationId }));
+        }
         syncBadge();
         return;
       }
@@ -606,10 +618,7 @@
 
   function start() {
     inject();
-    fetch('/api/auth/session', { credentials: 'include' })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) { meId = (data && data.user && data.user.id) || null; })
-      .catch(function () {});
+    refreshMessageSession();
     setTimeout(poll, 1200);
     setTimeout(pollConversations, 1600);
     // These are fallbacks for the realtime socket: while it is open, pushes
@@ -633,16 +642,20 @@
       lastConvoPoll = Date.now();
       pollConversations();
     }, 2000);
+    window.addEventListener('alix-route-rendered', didOpenChat);
+    window.addEventListener('popstate', didOpenChat);
     document.addEventListener('visibilitychange', function () {
+      didOpenChat();
       if (document.visibilityState === 'visible') {
+        refreshMessageSession();
         poll();
         pollConversations();
       }
     });
+    didOpenChat();
     syncBadge();
     setTimeout(syncBadge, 3000);
     setInterval(syncBadge, 30000);
-    requestPermissionOnGesture();
     startRealtimeFeed();
     // Expose a tiny API so other scripts can raise the same card.
     window.AlixNotify = {
@@ -654,18 +667,20 @@
         if (!info) return;
         try { if (navigator.setAppBadge) navigator.setAppBadge(1); } catch (e) {}
         if (document.visibilityState !== 'visible') {
-          trayNote({
+          if (!window.AlixPwa?.pushActive()) trayNote({
             title: info.video ? 'Incoming video call' : 'Incoming voice call',
             body: info.name || 'Someone is calling',
             tag: 'alix-call',
-            url: location.pathname.indexOf('/messages') === 0 ? location.pathname : '/messages',
+            callId: info.id,
+            url: '/?call=' + encodeURIComponent(info.id),
             requireInteraction: true,
             renotify: true,
           });
         }
       },
-      endCall: function () {
+      endCall: function (id) {
         closeTray('alix-call');
+        if (id) closeTray('alix-ring-' + id);
         syncBadge();
       },
     };

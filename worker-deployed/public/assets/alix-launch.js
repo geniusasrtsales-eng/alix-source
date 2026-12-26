@@ -1,8 +1,8 @@
 (function () {
   'use strict';
-  var STYLE_HREF = '/assets/alix-launch.css?v=1';
+  var STYLE_HREF = '/assets/alix-launch.css?v=3';
   var LOGO = '/logo-mark.png';
-  var DEFAULT_LAUNCH = '2026-12-21T13:00:00Z';
+  var DEFAULT_LAUNCH = '2026-12-21T07:55:00Z';
   var reducedMotion = false;
   try { reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
@@ -10,6 +10,7 @@
     launchMs: Date.parse(DEFAULT_LAUNCH),
     serverOffset: 0,
     launched: false,
+    celebrationKey: null,
     exempt: false,
     overlay: null,
     particlesRaf: 0,
@@ -35,7 +36,11 @@
     if (data && typeof data.now === 'number') state.serverOffset = data.now - Date.now();
     state.exempt = !!(data && data.exempt);
     state.launched = state.exempt || !!(data && data.launched) || (Date.now() + state.serverOffset >= state.launchMs);
-    if (state.exempt && state.overlay) destroy();
+    var since = nowServer() - state.launchMs;
+    if (data && data.launched && since >= 0 && since < 24 * 60 * 60 * 1000) {
+      state.celebrationKey = 'alix.launch.celebrated.' + state.launchMs;
+    }
+    if (state.exempt && state.overlay && !state.celebrationKey) removeOverlay();
   }
 
   function fetchLaunch() {
@@ -51,7 +56,7 @@
 
   function formatCountdown(ms) {
     if (ms < 0) ms = 0;
-    var total = Math.floor(ms / 1000);
+    var total = Math.ceil(ms / 1000);
     var days = Math.floor(total / 86400);
     var hours = Math.floor((total % 86400) / 3600);
     var minutes = Math.floor((total % 3600) / 60);
@@ -88,7 +93,8 @@
         '<div><span data-unit="minutes">00</span><small>Minutes</small></div>' +
         '<div><span data-unit="seconds">00</span><small>Seconds</small></div>' +
       '</div>' +
-      '<p class="alix-launch-date">21 DECEMBER 2026, 13:00 UTC</p>';
+      '<p class="alix-launch-date">21 DECEMBER 2026, 07:55 UTC</p>' +
+      '<a class="alix-launch-signin" href="/login">Sign in</a>';
     root.appendChild(content);
 
     var fireworksCanvas = document.createElement('canvas');
@@ -174,7 +180,6 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     resize();
-    var rockets = [];
     var sparks = [];
     var colors = ['#23c08d', '#16a34a', '#48e0b0', '#7dd3fc', '#fbbf24', '#f472b6'];
     function burst(x, y) {
@@ -196,7 +201,7 @@
     }
     var launches = 0;
     var launchTimer = setInterval(function () {
-      if (state.destroyed) { clearInterval(launchTimer); return; }
+      if (state.destroyed || !state.overlay) { clearInterval(launchTimer); return; }
       launches++;
       var x = 0.15 * window.innerWidth + Math.random() * 0.7 * window.innerWidth;
       var y = 0.18 * window.innerHeight + Math.random() * 0.35 * window.innerHeight;
@@ -231,6 +236,7 @@
       }
     }
     state.fireworksRaf = requestAnimationFrame(frame);
+    return function () { running = false; clearInterval(launchTimer); };
   }
 
   function updateCountdown(root) {
@@ -246,8 +252,12 @@
   function transition() {
     if (state.transitioned || !state.overlay) return;
     state.transitioned = true;
-    state.overlay.classList.add('is-launching');
-    runFireworks(state.overlay.fireworksCanvas);
+    if (state.celebrationKey) {
+      try { window.localStorage.setItem(state.celebrationKey, '1'); } catch (e) {}
+    }
+    state.overlay.root.classList.add('is-launching');
+    if (state.overlay.stopParticles) state.overlay.stopParticles();
+    state.overlay.stopFireworks = runFireworks(state.overlay.fireworksCanvas);
     // Remove the takeover automatically after the live message has been shown.
     setTimeout(destroy, 8000);
   }
@@ -263,18 +273,17 @@
     updateCountdown(state.overlay.root);
     var remaining = state.launchMs - nowServer();
     if (remaining <= 0) {
-      fetchLaunch().then(function () {
-        if (state.launched) transition();
-        else scheduleTick();
-      });
+      state.celebrationKey = 'alix.launch.celebrated.' + state.launchMs;
+      transition();
       return;
     }
     scheduleTick();
   }
 
-  function destroy() {
-    state.destroyed = true;
+  function removeOverlay() {
     if (state.tickTimer) clearTimeout(state.tickTimer);
+    if (state.overlay && state.overlay.stopParticles) state.overlay.stopParticles();
+    if (state.overlay && state.overlay.stopFireworks) state.overlay.stopFireworks();
     if (state.particlesRaf) cancelAnimationFrame(state.particlesRaf);
     if (state.fireworksRaf) cancelAnimationFrame(state.fireworksRaf);
     if (state.overlay && state.overlay.root && state.overlay.root.parentNode) {
@@ -285,16 +294,35 @@
     document.body.style.overflow = '';
   }
 
-  function mount() {
-    if (state.launched || state.destroyed || document.getElementById('alix-launch')) return;
+  function destroy() {
+    state.destroyed = true;
+    removeOverlay();
+  }
+
+  function celebrateOrMount() {
+    if (state.celebrationKey && !isAuthPage()) {
+      try {
+        if (window.localStorage.getItem(state.celebrationKey)) { destroy(); return; }
+      } catch (e) {}
+      if (state.overlay) transition();
+      else mount(true);
+      return;
+    }
+    if (!state.launched) mount(false);
+  }
+
+  function mount(celebrate) {
+    if ((!celebrate && state.launched) || state.destroyed || isAuthPage() || document.getElementById('alix-launch')) return;
     loadStyle();
     var built = buildOverlay();
     state.overlay = built;
     built.root.canvas = built.canvas;
     built.root.fireworksCanvas = built.fireworksCanvas;
+    if (celebrate) built.root.classList.add('is-launching');
     document.body.appendChild(built.root);
     document.documentElement.classList.add('alix-launch-active');
     document.body.style.overflow = 'hidden';
+    if (celebrate) { transition(); return; }
     var stopParticles = startParticles(built.canvas);
     updateCountdown(built.root);
     tick();
@@ -302,26 +330,37 @@
     built.stopParticles = stopParticles;
   }
 
-  function init() {
-    fetchLaunch().then(function () {
-      if (state.launched || state.exempt) {
-        // Already launched or exempt tester: do nothing, app stays usable.
-        return;
-      }
-      if (document.body) mount();
-      else document.addEventListener('DOMContentLoaded', mount, { once: true });
-    });
+  function isAuthPage() {
+    return /^\/(?:login|register)\/?$/.test(location.pathname);
   }
+
+  function init() {
+    fetchLaunch().then(celebrateOrMount);
+  }
+
+  // Authentication can change the route without reloading the page. Check the
+  // session again as soon as the user leaves the sign-in or registration page.
+  var lastSignInRoute = isAuthPage();
+  setInterval(function () {
+    if (state.destroyed) return;
+    var onSignIn = isAuthPage();
+    if (onSignIn === lastSignInRoute) return;
+    lastSignInRoute = onSignIn;
+    if (onSignIn) {
+      if (state.overlay) removeOverlay();
+      return;
+    }
+    fetchLaunch().then(celebrateOrMount);
+  }, 300);
 
   // Re-check launch state occasionally so long-open tabs transition too.
   setInterval(function () {
     if (state.destroyed) return;
     fetchLaunch().then(function () {
-      if (state.exempt && state.overlay) { destroy(); return; }
+      if (state.celebrationKey) { celebrateOrMount(); return; }
+      if (state.exempt && state.overlay) { removeOverlay(); return; }
       if (state.launched && state.overlay && !state.transitioned) transition();
-      if (state.launched && !state.overlay && !state.transitioned) {
-        // Should not show overlay after launch.
-      }
+      if (!state.launched && !state.overlay && !isAuthPage()) mount();
     });
   }, 30000);
 

@@ -4,10 +4,12 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.RemoteInput;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.net.Uri;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
@@ -15,6 +17,7 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.UUID;
 
 /**
  * Receives Firebase Cloud Messaging pushes while ALIX is closed, backgrounded,
@@ -36,6 +39,30 @@ public class AlixMessagingService extends FirebaseMessagingService {
     static final String CHANNEL_CALLS = "alix_calls";
     static final String CHANNEL_MESSAGES = "alix_messages";
     static final String CHANNEL_SOCIAL = "alix_social";
+    static final int MESSAGE_NOTIFICATION_ID = 4103;
+    static final String MESSAGE_TAG_PREFIX = "alix-conv-";
+    static volatile boolean chatForeground;
+    static volatile boolean webHandlesMessages;
+    static volatile String activeConversation = "";
+
+    static boolean validId(String id) {
+        return id != null && id.matches("[0-9A-Z]{26}");
+    }
+
+    private static String messageConversation(RemoteMessage message) {
+        String id = message.getData().get("conversationId");
+        if (validId(id)) return id;
+        String link = message.getData().get("url");
+        if (link == null) return null;
+        Uri uri = Uri.parse(link);
+        if (uri.getHost() != null && (!"https".equals(uri.getScheme()) ||
+                !Uri.parse(API_BASE).getHost().equals(uri.getHost()))) return null;
+        if (uri.getPathSegments().size() == 2 && "messages".equals(uri.getPathSegments().get(0))) {
+            id = uri.getPathSegments().get(1);
+            if (validId(id)) return id;
+        }
+        return null;
+    }
 
     @Override
     public void onNewToken(String token) {
@@ -100,15 +127,31 @@ public class AlixMessagingService extends FirebaseMessagingService {
         if ("call".equals(kind) || "missed_call".equals(kind)) channel = CHANNEL_CALLS;
         else if ("message".equals(kind)) channel = CHANNEL_MESSAGES;
 
+        String messageConversation = "message".equals(kind) ? messageConversation(message) : null;
+        if ("message".equals(kind) && "true".equalsIgnoreCase(message.getData().get("muted"))) return;
+        if (messageConversation != null && chatForeground &&
+                (webHandlesMessages || messageConversation.equals(activeConversation))) return;
+
         RemoteMessage.Notification note = message.getNotification();
         String title = note != null && note.getTitle() != null ? note.getTitle() : "ALIX";
         String body = note != null && note.getBody() != null ? note.getBody() : "";
+        if (note == null) {
+            String dataTitle = message.getData().get("title");
+            String dataBody = message.getData().get("body");
+            if (dataTitle != null) title = dataTitle;
+            if (dataBody != null) body = dataBody;
+        }
 
         createChannels(this, channel);
 
         Intent open = new Intent(this, MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         for (String key : message.getData().keySet()) open.putExtra(key, message.getData().get(key));
+        if (messageConversation != null) open.setData(Uri.parse(API_BASE + "/messages/" + messageConversation));
+        else {
+            String path = MainActivity.notificationPath(open);
+            if (path != null) open.setData(Uri.parse(API_BASE + path));
+        }
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
@@ -138,13 +181,47 @@ public class AlixMessagingService extends FirebaseMessagingService {
             String conversationId = message.getData().get("conversationId");
             boolean voice = !"video".equals(message.getData().get("callType"));
             CallService.ensure(this);
-            manager.notify(4102, CallNotification.build(this, CHANNEL_CALLS, callId, callerName,
+            Notification incoming = CallNotification.build(this, CHANNEL_CALLS, callId, callerName,
                     callerUsername == null ? "" : callerUsername,
                     callerAvatar == null ? "" : callerAvatar,
-                    conversationId == null ? "" : conversationId, voice));
+                    conversationId == null ? "" : conversationId, voice);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(
+                    () -> CallService.postIncoming(this, incoming, callId));
             return;
         }
 
+        if (messageConversation != null) {
+            String recipient = message.getData().get("recipientId");
+            if (!validId(recipient)) recipient = message.getData().get("targetUserId");
+            String generation = UUID.randomUUID().toString();
+            android.os.Bundle extras = new android.os.Bundle();
+            extras.putString(NotificationActionReceiver.EXTRA_REPLY_GENERATION, generation);
+            builder.addExtras(extras).setCategory(Notification.CATEGORY_MESSAGE);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) builder.setDefaults(Notification.DEFAULT_ALL);
+            if (validId(recipient)) {
+                Intent reply = new Intent(this, NotificationActionReceiver.class)
+                        .setAction(NotificationActionReceiver.ACTION)
+                        .setData(Uri.parse(API_BASE + "/messages/" + messageConversation + "?notification=" + generation))
+                        .putExtra(NotificationActionReceiver.EXTRA_ACTION, NotificationActionReceiver.REPLY)
+                        .putExtra(NotificationActionReceiver.EXTRA_CONVERSATION, messageConversation)
+                        .putExtra(NotificationActionReceiver.EXTRA_RECIPIENT, recipient)
+                        .putExtra(NotificationActionReceiver.EXTRA_REPLY_GENERATION, generation);
+                int replyFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) replyFlags |= PendingIntent.FLAG_MUTABLE;
+                PendingIntent pending = PendingIntent.getBroadcast(this, 0, reply, replyFlags);
+                builder.addAction(new Notification.Action.Builder(R.mipmap.ic_launcher, "Reply", pending)
+                        .addRemoteInput(new RemoteInput.Builder(NotificationActionReceiver.REPLY_TEXT)
+                                .setLabel("Type a reply").build())
+                        .build());
+            } else {
+                // Legacy pushes may omit the recipient. Open chat instead of sending under an unknown account.
+                Intent reply = new Intent(open).setData(Uri.parse(API_BASE + "/messages/" + messageConversation + "?reply=1"));
+                builder.addAction(new Notification.Action.Builder(R.mipmap.ic_launcher, "Reply",
+                        PendingIntent.getActivity(this, 0, reply, flags)).build());
+            }
+            manager.notify(MESSAGE_TAG_PREFIX + messageConversation, MESSAGE_NOTIFICATION_ID, builder.build());
+            return;
+        }
         manager.notify((int) (System.currentTimeMillis() % 100000), builder.build());
     }
 

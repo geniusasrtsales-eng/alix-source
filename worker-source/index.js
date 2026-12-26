@@ -1,3 +1,8 @@
+import { registerModeration } from "./alix-moderation.mjs";
+import { matchesUploadHeader, scanUpload, scanUploadError, uploadHeader, uploadMime } from "./alix-upload-policy.mjs";
+import { registerSupport } from "./alix-support.mjs";
+import { pushEndpoint, pushKeys, sendWebPush } from "./alix-web-push.mjs";
+
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 var __export = (target, all) => {
@@ -3193,7 +3198,13 @@ var MUSIC_TRACKS = [
     genre: "House",
     mood: "Energetic",
     license: { name: "Mixkit Stock Music Free License", url: "https://mixkit.co/license/#musicFree" }
-  }
+  },
+  {"id": "where-im-high", "title": "Where I'm High", "artist": "Loyalty Freak Music", "src": "/music/where-im-high.mp3", "durationSeconds": 171, "genre": "Lo-fi", "mood": "Dreamy", "license": {"name": "CC0 1.0 Universal", "url": "https://creativecommons.org/publicdomain/zero/1.0/"}, "sourceUrl": "https://loyaltyfreakmusic.com/music/chill-for-real/"},
+  {"id": "happy-sadie", "title": "Happy Sadie", "artist": "Loyalty Freak Music", "src": "/music/happy-sadie.mp3", "durationSeconds": 147, "genre": "Lo-fi", "mood": "Bright", "license": {"name": "CC0 1.0 Universal", "url": "https://creativecommons.org/publicdomain/zero/1.0/"}, "sourceUrl": "https://loyaltyfreakmusic.com/music/chill-for-real/"},
+  {"id": "its-spooky", "title": "It’s spooky", "artist": "Loyalty Freak Music", "src": "/music/its-spooky.mp3", "durationSeconds": 171, "genre": "Lo-fi", "mood": "Atmospheric", "license": {"name": "CC0 1.0 Universal", "url": "https://creativecommons.org/publicdomain/zero/1.0/"}, "sourceUrl": "https://loyaltyfreakmusic.com/music/chill-for-real/"},
+  {"id": "eyes-vibrating", "title": "They are looking into my soul and their eyes are vibrating, a lot", "artist": "Loyalty Freak Music", "src": "/music/eyes-vibrating.mp3", "durationSeconds": 213, "genre": "Lo-fi", "mood": "Dreamy", "license": {"name": "CC0 1.0 Universal", "url": "https://creativecommons.org/publicdomain/zero/1.0/"}, "sourceUrl": "https://loyaltyfreakmusic.com/music/chill-for-real/"},
+  {"id": "soft-as-a-dry-pillow", "title": "Soft as a dry pillow", "artist": "Loyalty Freak Music", "src": "/music/soft-as-a-dry-pillow.mp3", "durationSeconds": 182, "genre": "Lo-fi", "mood": "Calm", "license": {"name": "CC0 1.0 Universal", "url": "https://creativecommons.org/publicdomain/zero/1.0/"}, "sourceUrl": "https://loyaltyfreakmusic.com/music/chill-for-real/"},
+  {"id": "vroom-vroom-heart-heart", "title": "Vroom Vroom Heart Heart", "artist": "Loyalty Freak Music", "src": "/music/vroom-vroom-heart-heart.mp3", "durationSeconds": 203, "genre": "Lo-fi", "mood": "Upbeat", "license": {"name": "CC0 1.0 Universal", "url": "https://creativecommons.org/publicdomain/zero/1.0/"}, "sourceUrl": "https://loyaltyfreakmusic.com/music/chill-for-real/"}
 ];
 function musicTrackById(id2) {
   if (!id2) return null;
@@ -7441,7 +7452,8 @@ var updateProfileSchema = external_exports.object({
   username: usernameSchema.optional(),
   bio: bioSchema.optional(),
   website: websiteSchema.optional(),
-  avatarMediaId: idSchema.nullish()
+  avatarMediaId: idSchema.nullish(),
+  coverMediaId: idSchema.nullish()
 });
 var updateSettingsSchema = external_exports.object({
   isPrivate: external_exports.boolean().optional(),
@@ -7456,11 +7468,13 @@ var deleteAccountSchema = external_exports.object({ password: external_exports.s
 var createPostSchema = external_exports.object({
   caption: captionSchema.optional().default(""),
   location: locationSchema.optional(),
-  mediaIds: external_exports.array(idSchema).min(1, "Add at least one photo or video").max(10),
+  mediaIds: external_exports.array(idSchema).max(10),
+  mediaAlt: external_exports.array(external_exports.string().trim().max(240).nullable()).max(10).optional(),
+  visibility: external_exports.enum(["public", "followers", "private"]).optional().default("public"),
   textBg: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).nullish(),
   textColor: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).nullish(),
   musicId: external_exports.string().trim().max(64).optional()
-});
+}).refine((input) => input.mediaIds.length > 0 || input.caption.trim().length > 0, { message: "Add media or write a caption" });
 var updatePostSchema = external_exports.object({
   caption: captionSchema.optional(),
   location: locationSchema.optional()
@@ -7475,17 +7489,70 @@ var createReelSchema = external_exports.object({
   audioTitle: external_exports.string().trim().max(120).optional(),
   musicId: external_exports.string().trim().max(64).optional()
 });
+var storyLayerId = external_exports.string().regex(/^[a-zA-Z0-9_-]{1,40}$/);
+var storyHex = external_exports.string().regex(/^#[a-f0-9]{6}$/i);
+var storyPosition = external_exports.number().min(0).max(1);
+var storyLayerSchema = external_exports.object({
+  id: storyLayerId,
+  kind: external_exports.enum(["text", "emoji", "sticker", "image", "draw", "poll", "question", "quiz", "slider", "countdown", "mention", "hashtag", "link", "location"]),
+  x: storyPosition, y: storyPosition,
+  scale: external_exports.number().min(.25).max(4),
+  rotation: external_exports.number().min(-180).max(180),
+  text: external_exports.string().trim().max(200).optional(),
+  color: storyHex.optional(),
+  mediaId: idSchema.optional(),
+  animated: external_exports.boolean().optional(),
+  hidden: external_exports.boolean().optional(),
+  font: external_exports.enum(["Classic","Modern","Bold","Typewriter","Neon","Handwritten"]).optional(),
+  align: external_exports.enum(["left","center","right"]).optional(),
+  textBackground: storyHex.optional(),
+  spacing: external_exports.number().int().min(0).max(8).optional(),
+  outline: external_exports.boolean().optional(),
+  shadow: external_exports.boolean().optional(),
+  entrance: external_exports.boolean().optional(),
+  brush: external_exports.enum(["Brush","Pencil","Highlighter","Neon"]).optional(),
+  thickness: external_exports.number().int().min(1).max(18).optional(),
+  points: external_exports.array(external_exports.tuple([storyPosition, storyPosition])).min(2).max(160).optional(),
+  options: external_exports.array(external_exports.string().trim().min(1).max(80)).min(2).max(4).optional(),
+  correct: external_exports.number().int().min(0).max(3).optional(),
+  endsAt: external_exports.number().int().positive().optional(),
+  url: external_exports.string().max(600).url().refine((url) => /^https?:\/\//i.test(url)).optional()
+}).refine((layer) => {
+  if (layer.kind === "image") return !!layer.mediaId;
+  if (layer.kind === "draw") return !!layer.points;
+  if (!layer.text) return false;
+  if (layer.kind === "poll") return !!layer.options;
+  if (layer.kind === "quiz") return layer.correct != null && layer.correct < (layer.options?.length ?? 0);
+  if (layer.kind === "countdown") return !!layer.endsAt;
+  if (layer.kind === "link") return !!layer.url;
+  if (layer.kind === "mention") return /^[a-z0-9_.]{1,32}$/i.test(layer.text);
+  return true;
+}, "Invalid story element");
 var storyOverlaySchema = external_exports.object({
   text: external_exports.string().max(200).optional(),
   x: external_exports.number().min(0).max(1).optional(),
   y: external_exports.number().min(0).max(1).optional(),
   color: external_exports.string().max(24).optional(),
-  size: external_exports.number().min(0.5).max(4).optional()
+  size: external_exports.number().min(0.5).max(4).optional(),
+  scene: external_exports.object({
+    layers: external_exports.array(storyLayerSchema).max(30).refine((layers) => new Set(layers.map((layer) => layer.id)).size === layers.length),
+    background: storyHex,
+    media: external_exports.object({
+      fit: external_exports.enum(["cover", "contain"]),
+      rotation: external_exports.number().int().min(0).max(270).multipleOf(90),
+      zoom: external_exports.number().min(1).max(3),
+      filter: external_exports.enum(["Normal","Warm","Sunlit","Retro Film","Black & White","Cinematic","Vintage","Cool","Soft Glow","Portrait"]).optional(),
+      x: storyPosition, y: storyPosition
+    }).nullable()
+  }).optional()
 });
 var createStorySchema = external_exports.object({
+  circleId: idSchema.optional(),
+  groupId: idSchema.optional(),
   mediaId: idSchema,
   caption: captionSchema.optional(),
-  overlay: storyOverlaySchema.optional()
+  overlay: storyOverlaySchema.optional(),
+  audience: external_exports.enum(["default", "followers", "private"]).optional()
 });
 var highlightSchema = external_exports.object({
   title: external_exports.string().trim().min(1).max(40),
@@ -7493,10 +7560,14 @@ var highlightSchema = external_exports.object({
   storyIds: external_exports.array(idSchema).max(50).optional()
 });
 var sendMessageSchema = external_exports.object({
+  announcement: external_exports.boolean().optional(),
   body: external_exports.string().trim().max(4e3).optional(),
   mediaId: idSchema.optional(),
   /** The story this message replies to or shares. */
   storyId: idSchema.optional(),
+  storyReply: external_exports.boolean().optional(),
+  storyReaction: external_exports.boolean().optional(),
+  storyAttachmentId: idSchema.optional(),
   clientId: external_exports.string().max(64).optional()
 }).refine(
   (d) => d.body && d.body.length > 0 || d.mediaId || d.storyId,
@@ -7527,7 +7598,7 @@ var searchQuerySchema = external_exports.object({
 var feedQuerySchema = external_exports.object({
   cursor: cursorSchema,
   limit: limitSchema,
-  mode: external_exports.enum(["following", "recommended", "all"]).default("following")
+  mode: external_exports.enum(["following", "recommended", "all", "home", "home_following", "rotate", "rotate_following"]).default("following")
 });
 var verificationRequestSchema = external_exports.object({
   reason: external_exports.string().trim().min(10, "Tell us a little about your account").max(500),
@@ -13618,6 +13689,7 @@ var users = sqliteTable(
     followingCount: integer("following_count").notNull().default(0),
     postsCount: integer("posts_count").notNull().default(0),
     deletionRequestedAt: now("deletion_requested_at"),
+    onboardingState: text("onboarding_state").notNull().default("legacy"),
     createdAt: now("created_at").notNull(),
     updatedAt: now("updated_at").notNull()
   },
@@ -13636,6 +13708,7 @@ var userProfiles = sqliteTable(
     location: text("location").notNull().default(""),
     pronouns: text("pronouns").notNull().default(""),
     avatarMediaId: text("avatar_media_id"),
+    coverMediaId: text("cover_media_id").references(() => media.id, { onDelete: "set null" }),
     updatedAt: now("updated_at").notNull()
   },
   (t) => [index("user_profiles_avatar_idx").on(t.avatarMediaId)]
@@ -13781,6 +13854,7 @@ var posts = sqliteTable(
     location: text("location"),
     textBg: text("text_bg"),
     textColor: text("text_color"),
+    visibility: text("visibility", { enum: ["public", "followers", "private"] }).notNull().default("public"),
     musicId: text("music_id"),
     likeCount: integer("like_count").notNull().default(0),
     commentCount: integer("comment_count").notNull().default(0),
@@ -13801,7 +13875,8 @@ var postMedia = sqliteTable(
     id: id(),
     postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
     mediaId: text("media_id").notNull().references(() => media.id, { onDelete: "cascade" }),
-    position: integer("position").notNull().default(0)
+    position: integer("position").notNull().default(0),
+    altText: text("alt_text")
   },
   (t) => [
     uniqueIndex("post_media_uq").on(t.postId, t.mediaId),
@@ -13879,6 +13954,7 @@ var stories = sqliteTable(
     mediaId: text("media_id").notNull().references(() => media.id, { onDelete: "cascade" }),
     caption: text("caption").notNull().default(""),
     overlay: text("overlay"),
+    audience: text("audience").notNull().default("default"),
     viewCount: integer("view_count").notNull().default(0),
     createdAt: now("created_at").notNull(),
     expiresAt: now("expires_at").notNull(),
@@ -13956,6 +14032,7 @@ var reelComments = sqliteTable(
     reelId: text("reel_id").notNull().references(() => reels.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
+    parentId: text("parent_id"),
     createdAt: now("created_at").notNull(),
     deletedAt: now("deleted_at")
   },
@@ -15079,8 +15156,43 @@ function errorBody(code, message, fields) {
   return { error: fields ? { code, message, fields } : { code, message } };
 }
 __name(errorBody, "errorBody");
-function onApiError(err, c) {
+const registrationFailureFields = ["fullName", "username", "email", "password", "confirmPassword", "acceptTerms", "_"];
+const registrationFailureIssues = ["name_required", "username_short", "username_invalid", "username_reserved", "username_taken", "email_invalid", "email_taken", "password_short", "password_mismatch", "terms_required", "invalid_json"];
+function registrationIssueCodes(fields) {
+  const codes = [];
+  for (const [field, value] of Object.entries(fields || {})) {
+    const msg = String(value).toLowerCase();
+    let code;
+    if (field === "fullName" && /required/.test(msg)) code = "name_required";
+    if (field === "username") code = /taken/.test(msg) ? "username_taken" : /reserved|cannot use/.test(msg) ? "username_reserved" : /at least/.test(msg) ? "username_short" : "username_invalid";
+    if (field === "email") code = /already exists|already in use/.test(msg) ? "email_taken" : "email_invalid";
+    if (field === "password" && /at least/.test(msg)) code = "password_short";
+    if (field === "confirmPassword" && /match/.test(msg)) code = "password_mismatch";
+    if (field === "acceptTerms") code = "terms_required";
+    if (field === "_" && /valid json/.test(msg)) code = "invalid_json";
+    if (code) codes.push(code);
+  }
+  return [...new Set(codes)];
+}
+async function recordRegistrationFailure(c, meta) {
+  try {
+    await db(c).insert(auditLogs).values({
+      id: nextId(), action: "registration.failed", entityType: "registration",
+      meta: JSON.stringify(meta), createdAt: Date.now()
+    });
+  } catch {
+    console.error("registration_failure_record_unavailable");
+  }
+}
+async function onApiError(err, c) {
   const requestId = c.get("requestId");
+  if (c.req.method === "POST" && c.req.path === "/api/auth/register") {
+    const fields = err instanceof AppError && err.fields ? Object.keys(err.fields).filter((field) => registrationFailureFields.includes(field)) : [];
+    const status = err instanceof AppError || err instanceof HTTPException ? err.status : 500;
+    const reason = status === 429 ? "rate_limited" : status === 409 ? "already_exists" : status === 422 ? "validation" : status === 400 ? "rejected" : "server_error";
+    const issues = err instanceof AppError ? registrationIssueCodes(err.fields) : [];
+    await recordRegistrationFailure(c, { source: "server", reason, fields, issues, requestId });
+  }
   if (err instanceof AppError) {
     return c.json(errorBody(err.code, err.message, err.fields), err.status);
   }
@@ -15257,22 +15369,30 @@ async function isEmailTaken(c, email) {
   return rows.length > 0;
 }
 __name(isEmailTaken, "isEmailTaken");
-async function createSession(c, userId, remember) {
+async function prepareSession(c, userId, remember) {
   const { token, hashPromise } = newOpaqueToken();
   const tokenHash = await hashPromise;
   const maxAge = remember ? SESSION.ttlSeconds : SESSION.ttlShortSeconds;
   const nowMs = Date.now();
-  await db(c).insert(sessions).values({
-    id: nextId(),
-    userId,
-    tokenHash,
-    userAgent: (c.req.header("user-agent") ?? "").slice(0, 255),
-    ipHash: await sha256Hex(c.req.header("cf-connecting-ip") ?? "127.0.0.1"),
-    createdAt: nowMs,
-    lastSeenAt: nowMs,
-    expiresAt: nowMs + maxAge * 1e3
-  });
-  return { token, maxAge };
+  return {
+    token,
+    maxAge,
+    values: {
+      id: nextId(),
+      userId,
+      tokenHash,
+      userAgent: (c.req.header("user-agent") ?? "").slice(0, 255),
+      ipHash: await sha256Hex(c.req.header("cf-connecting-ip") ?? "127.0.0.1"),
+      createdAt: nowMs,
+      lastSeenAt: nowMs,
+      expiresAt: nowMs + maxAge * 1e3
+    }
+  };
+}
+async function createSession(c, userId, remember) {
+  const session = await prepareSession(c, userId, remember);
+  await db(c).insert(sessions).values(session.values);
+  return { token: session.token, maxAge: session.maxAge };
 }
 __name(createSession, "createSession");
 async function registerUser(c, input) {
@@ -15297,6 +15417,7 @@ async function registerUser(c, input) {
   }
   const iterations = Number(c.env.PBKDF2_ITERATIONS ?? 21e4);
   const passwordHash = await hashPassword(input.password, iterations);
+  const session = await prepareSession(c, userId, true);
   const statements = [
     conn.insert(users).values({
       id: userId,
@@ -15304,17 +15425,28 @@ async function registerUser(c, input) {
       email: input.email,
       passwordHash,
       fullName: input.fullName,
+      onboardingState: "pending",
       createdAt: nowMs,
       updatedAt: nowMs
     }),
     conn.insert(userProfiles).values({ userId, updatedAt: nowMs }),
     conn.insert(userSettings).values({ userId, updatedAt: nowMs }),
-    conn.insert(notificationPreferences).values({ userId })
+    conn.insert(notificationPreferences).values({ userId }),
+    conn.insert(sessions).values(session.values)
   ];
+  // Creating an account and its first session must succeed or fail together.
   await conn.batch(statements);
-  const { token, maxAge } = await createSession(c, userId, true);
+  const { token, maxAge } = session;
+  const followingCount = await c.env.DB.prepare("SELECT following_count FROM users WHERE id=?").bind(userId).first("following_count");
   await audit(c, { action: "user.register", entityType: "user", entityId: userId, actorId: userId });
-  await queueEmail(c, {
+  if (c.env.EMAIL) {
+    const verification = Promise.resolve().then(() => c.env.EMAIL.fetch("https://alix-email.geraldmariba.workers.dev/send-verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: input.email })
+    })).then((response) => { if (!response.ok) console.error("verification_email_failed", response.status); })
+      .catch(() => console.error("verification_email_unavailable"));
+    c.executionCtx.waitUntil(verification);
+  } else await queueEmail(c, {
     to: input.email,
     subject: "Welcome to ALIX",
     template: "welcome",
@@ -15332,6 +15464,7 @@ Your ALIX account (@${input.username}) is ready.
       fullName: input.fullName,
       isPrivate: false,
       isVerified: false,
+      followingCount,
       theme: "system"
     }),
     token,
@@ -15407,15 +15540,29 @@ var auth = new Hono3();
 var loginLimit = rateLimit({ bucket: "login", limit: 8, windowMs: 5 * 60 * 1e3 });
 var registerLimit = rateLimit({ bucket: "register", limit: 5, windowMs: 60 * 60 * 1e3 });
 var forgotLimit = rateLimit({ bucket: "forgot", limit: 4, windowMs: 30 * 60 * 1e3 });
+// Client validation can prevent a registration request from reaching the server.
+// Accept only fixed diagnostic codes, never submitted values or free text.
+auth.post("/register-failure", rateLimit({ bucket: "registration_diagnostic", limit: 30, windowMs: 60 * 1e3 }), async (c) => {
+  const body = await jsonBody(c);
+  const reasons = ["validation", "account_limit", "account_check", "connection"];
+  const sources = ["registration_form", "additional_account"];
+  if (!body || !reasons.includes(body.reason) || !sources.includes(body.source) || !Array.isArray(body.fields) || body.fields.length > registrationFailureFields.length || body.fields.some((field) => !registrationFailureFields.includes(field)) || !Array.isArray(body.issues) || body.issues.length > registrationFailureIssues.length || body.issues.some((issue) => !registrationFailureIssues.includes(issue))) {
+    throw badRequest("Invalid registration diagnostic");
+  }
+  await recordRegistrationFailure(c, { source: body.source, reason: body.reason, fields: [...new Set(body.fields)], issues: [...new Set(body.issues)] });
+  return c.json({ ok: true });
+});
 auth.post("/register", registerLimit, async (c) => {
   const input = parseOrThrow(registerSchema, await jsonBody(c));
   const result = await registerUser(c, input);
+  await detachBrowserPush(c);
   writeSessionCookie(c, result.token, result.maxAge);
   return c.json({ user: result.user }, 201);
 });
 auth.post("/login", loginLimit, async (c) => {
   const input = parseOrThrow(loginSchema, await jsonBody(c));
   const result = await loginUser(c, input);
+  await detachBrowserPush(c);
   writeSessionCookie(c, result.token, result.maxAge);
   return c.json({ user: result.user });
 });
@@ -15433,6 +15580,19 @@ auth.get("/session", async (c) => {
   if (!user) return c.json({ user: null });
   const full = await loadSessionUser(c, user.id);
   return c.json({ user: full });
+});
+auth.get("/onboarding", requireAuth, async (c) => {
+  const { id } = currentUser(c);
+  const row = await c.env.DB.prepare("SELECT onboarding_state FROM users WHERE id=?").bind(id).first();
+  return c.json({ pending: row?.onboarding_state === "pending", accountId: id }, 200, { "Cache-Control": "private, no-store" });
+});
+auth.post("/onboarding", requireAuth, async (c) => {
+  const { id } = currentUser(c);
+  const input = await c.req.json().catch(() => null);
+  if (input?.outcome !== "completed" && input?.outcome !== "skipped") throw badRequest("Invalid onboarding outcome");
+  if (input.accountId !== id) throw conflict("The active account has changed");
+  await c.env.DB.prepare("UPDATE users SET onboarding_state=? WHERE id=? AND onboarding_state='pending'").bind(input.outcome, id).run();
+  return c.body(null, 204, { "Cache-Control": "private, no-store" });
 });
 auth.get("/username-available", rateLimit({ bucket: "username", limit: 30, windowMs: 60 * 1e3 }), async (c) => {
   const { username } = parseOrThrow(checkUsernameSchema, { username: c.req.query("username") ?? "" });
@@ -15576,29 +15736,92 @@ mediaRoutes.get("/:id{[0-9A-Z]{26}}", async (c) => {
   const rows = await db(c).select().from(media).where(eq(media.id, id2)).limit(1);
   const row = rows[0];
   if (!row || row.status !== "ready") throw notFound("Media not found");
+  const groupPhoto = row.r2Key.startsWith("groups/");
+  if (groupPhoto && (!viewer || !await c.env.DB.prepare("SELECT 1 FROM conversations g WHERE g.is_group=1 AND g.id=?1 AND g.avatar_url=?3 AND (EXISTS(SELECT 1 FROM conversation_participants p WHERE p.conversation_id=g.id AND p.user_id=?2) OR EXISTS(SELECT 1 FROM group_requests r WHERE r.conversation_id=g.id AND r.user_id=?2 AND r.invited_by IS NOT NULL))").bind(row.r2Key.split("/")[1],viewer.id,"/media/"+id2+"?variant=avatar").first())) throw notFound("Media not found");
   const isOwner = viewer?.id === row.ownerId;
   const isAvatar = row.purpose === "avatar";
-  if (!isOwner && !isAvatar) {
+  const circlePost = c.req.query("circlePost");
+  const publicCircleAvatar = circlePost && variant === "avatar" && /^[0-9A-Z]{26}$/.test(circlePost) &&
+    (await db(c).select({ id: posts.id }).from(posts)
+      .innerJoin(users, eq(users.id, posts.userId))
+      .where(and(eq(posts.id, circlePost), eq(posts.visibility, "public"), eq(posts.isArchived, false), publishedContent(posts),
+        postAudienceCondition(viewer?.id ?? null),
+        sql`EXISTS (SELECT 1 FROM circle_groups g WHERE g.id = posts.public_circle_id AND g.avatar_media_id = ${id2} AND g.deleted_at IS NULL)`))
+      .limit(1)).length > 0;
+  if (circlePost && !publicCircleAvatar) throw notFound("Media not found");
+  const circleAllowed = publicCircleAvatar || !isAvatar && viewer && await c.env.DB.prepare(`
+    SELECT 1 WHERE EXISTS (
+      SELECT 1 FROM circle_groups g WHERE g.avatar_media_id = ?1 AND g.deleted_at IS NULL AND (
+        EXISTS (SELECT 1 FROM circle_members cm WHERE cm.circle_id = g.id AND cm.user_id = ?2)
+        OR EXISTS (SELECT 1 FROM circle_invitations ci WHERE ci.circle_id = g.id AND ci.invitee_id = ?2 AND ci.status = 'pending')
+      )
+    ) OR EXISTS (
+      SELECT 1 FROM post_media pm JOIN posts p ON p.id = pm.post_id JOIN circle_groups g ON g.id = p.circle_id
+      JOIN circle_members cm ON cm.circle_id = g.id AND cm.user_id = ?2
+      WHERE pm.media_id = ?1 AND p.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=p.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND p.is_archived = 0 AND g.deleted_at IS NULL
+    ) OR EXISTS(SELECT 1 FROM stories s JOIN circle_members cm ON cm.circle_id=s.circle_id JOIN circle_groups cg ON cg.id=s.circle_id WHERE cg.deleted_at IS NULL AND cm.user_id=?2 AND s.deleted_at IS NULL AND s.expires_at>?3 AND (s.media_id=?1 OR EXISTS(SELECT 1 FROM story_assets sa WHERE sa.media_id=?1 AND sa.story_id=s.id)) AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=?2 AND blocked_id=s.user_id) OR (blocked_id=?2 AND blocker_id=s.user_id)))
+    OR EXISTS(SELECT 1 FROM stories s JOIN conversation_participants p ON p.conversation_id=s.group_id
+      JOIN conversations g ON g.id=s.group_id AND g.is_group=1
+      WHERE p.user_id=?2 AND s.deleted_at IS NULL AND s.expires_at>?3
+      AND (s.media_id=?1 OR EXISTS(SELECT 1 FROM story_assets sa WHERE sa.media_id=?1 AND sa.story_id=s.id))
+      AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=?2 AND blocked_id=s.user_id) OR (blocked_id=?2 AND blocker_id=s.user_id)))`).bind(id2, viewer.id, Date.now()).first();
+  if (!isOwner && !isAvatar && !circleAllowed) {
     if (row.purpose === "message") throw notFound("Media not found");
     const allowed = await canViewOwnerContent(c, viewer?.id ?? null, row.ownerId);
     if (!allowed) throw notFound("Media not found");
   }
-  if (!isOwner && row.purpose === "post") {
-    const attached = await db(c).select({ postId: posts.id }).from(postMedia).innerJoin(posts, eq(posts.id, postMedia.postId)).where(and(eq(postMedia.mediaId, id2), isNull(posts.deletedAt), eq(posts.isArchived, false))).limit(1);
-    if (!attached[0]) throw notFound("Media not found");
+  if (!isOwner && !isAvatar && !circleAllowed) {
+    const attached = await db(c).select({ postId: posts.id }).from(postMedia).innerJoin(posts, eq(posts.id, postMedia.postId)).innerJoin(users, eq(users.id, posts.userId)).where(and(eq(postMedia.mediaId, id2), publishedContent(posts), eq(posts.isArchived, false), postAudienceCondition(viewer?.id ?? null))).limit(1);
+    const other = await c.env.DB.prepare(`SELECT EXISTS(SELECT 1 FROM reels WHERE media_id = ?1 AND deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='reel' AND mc.target_id=reels.id AND mc.state IN ('UNDER_REVIEW','REMOVED'))) OR EXISTS(
+      SELECT 1 FROM stories s WHERE s.deleted_at IS NULL AND s.expires_at > ?2
+      AND (s.media_id = ?1 OR s.id IN (SELECT story_id FROM story_assets WHERE media_id = ?1))
+      AND (s.audience = 'default' OR (s.audience = 'followers' AND EXISTS(
+        SELECT 1 FROM follows f WHERE f.follower_id = ?3 AND f.following_id = s.user_id)))
+    ) AS visible`).bind(id2, Date.now(), viewer?.id ?? null).first();
+    if (!attached[0] && !other?.visible) throw notFound("Media not found");
   }
   const key = variant === "thumb" && row.thumbKey ? row.thumbKey : row.r2Key;
-  const object = await c.env.MEDIA.get(key);
+  const requestedRange = c.req.header("range") || "";
+  const useRange = !c.req.header("if-range") && /^bytes=(?:\d+-\d*|-\d+)$/i.test(requestedRange);
+  let object;
+  try {
+    object = await c.env.MEDIA.get(key, useRange ? { range: c.req.raw.headers } : void 0);
+  } catch (error) {
+    if (!useRange || !String(error?.message || "").endsWith("(10039)")) throw error;
+    const metadata = await c.env.MEDIA.head(key);
+    if (!metadata) throw notFound("Media not found");
+    return new Response(null, { status: 416, headers: {
+      "Content-Range": `bytes */${metadata.size}`,
+      "Cache-Control": isAvatar && !groupPhoto && !circlePost ? "public, max-age=604800" : "private, no-store"
+    } });
+  }
   if (!object) throw notFound("Media not found");
+  const rangeParts = useRange && /^bytes=(?:(\d+)-(\d*)|-(\d+))$/i.exec(requestedRange);
+  if (rangeParts && ((rangeParts[1] && (Number(rangeParts[1]) >= object.size ||
+      (rangeParts[2] && Number(rangeParts[2]) < Number(rangeParts[1])))) ||
+      (rangeParts[3] && Number(rangeParts[3]) === 0))) {
+    if (object.body) object.body.cancel().catch(() => {});
+    return new Response(null, { status: 416, headers: {
+      "Content-Range": `bytes */${object.size}`,
+      "Cache-Control": isAvatar && !groupPhoto && !circlePost ? "public, max-age=604800" : "private, no-store"
+    } });
+  }
   const headers = new Headers();
   object.writeHttpMetadata(headers);
   headers.set("etag", object.httpEtag);
   headers.set(
     "Cache-Control",
-    isAvatar ? "public, max-age=604800" : isOwner ? "private, max-age=3600" : "private, max-age=600"
+    isAvatar && !groupPhoto && !circlePost ? "public, max-age=604800" : "private, no-store"
   );
   headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
   headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Accept-Ranges", "bytes");
+  const range = useRange && object.range;
+  if (range && Number.isInteger(range.offset) && Number.isInteger(range.length)) {
+    headers.set("Content-Range", `bytes ${range.offset}-${range.offset + range.length - 1}/${object.size}`);
+    headers.set("Content-Length", String(range.length));
+    return new Response(object.body, { status: 206, headers });
+  }
   return new Response(object.body, { headers });
 });
 var media_default = mediaRoutes;
@@ -15612,18 +15835,21 @@ var PREF_FIELD = {
   follow_request: "notifyFollows",
   follow_accepted: "notifyFollows",
   message: "notifyMessages",
-  story_reaction: "notifyStoryReactions"
+  message_reaction: "notifyMessages",
+  mention: "notifyComments",
+  story_reaction: "notifyStoryReactions",
+  missed_call: "notifyMessages"
 };
 async function notify(c, input) {
   try {
     if (input.actorId && input.actorId === input.userId) return;
-    const prefField = PREF_FIELD[input.type];
+    const prefField = ["circle","group_invitation"].includes(input.type)?"notifyMessages":PREF_FIELD[input.type];
     if (prefField) {
       const prefs = await db(c).select().from(notificationPreferences).where(eq(notificationPreferences.userId, input.userId)).limit(1);
       const row = prefs[0];
       if (row && row[prefField] === false) return;
     }
-    await db(c).insert(notifications).values({
+    const [inserted] = await db(c).insert(notifications).values({
       id: nextId(),
       userId: input.userId,
       actorId: input.actorId,
@@ -15633,7 +15859,19 @@ async function notify(c, input) {
       preview: input.preview?.slice(0, 140) ?? null,
       dedupeKey: input.dedupeKey ?? null,
       createdAt: Date.now()
-    }).onConflictDoNothing();
+    }).onConflictDoNothing().returning({ id: notifications.id });
+    if (inserted) {
+      const publish = Promise.all([
+        alixPublish(c.env, [input.userId], { type: "notification", notificationId: inserted.id }),
+        // Chat messages already get a push through the message delivery path.
+        (input.type === "system" || (["message", "story_reaction"].includes(input.type) && input.entityType === "conversation")) ? null :
+          sendWebPush(c.env, [input.userId], { kind: "notification", id: inserted.id,
+            category: input.type === "like" && input.entityType === "story" ? "story_reaction" : input.type },
+            input.type === "message_reaction" ? input.entityId : null)
+      ]);
+      if (c.executionCtx?.waitUntil) c.executionCtx.waitUntil(publish);
+      else await publish;
+    }
   } catch (err) {
     console.error("notify_failed", input.type, err);
   }
@@ -15646,6 +15884,29 @@ async function removeNotification(c, userId, dedupeKey) {
   }
 }
 __name(removeNotification, "removeNotification");
+
+function mentionNames(text) {
+  return [...new Set([...String(text || "").matchAll(/(?:^|[^a-z0-9_@.])@([a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?)(?![a-z0-9_]|\.[a-z0-9_.])/gi)]
+    .map(match => match[1].toLowerCase()))].slice(0, 12);
+}
+async function notifyMentions(c, actorId, ownerId, entityType, entityId, text, visibility = "public", commentId = null) {
+  const names = mentionNames(text).slice(0, 5);
+  if (!names.length || visibility === "private") return;
+  try {
+    const recipients = await db(c).select({ id: users.id }).from(users).where(and(
+      inArray(users.username, names), eq(users.status, "active"),
+      sql`${users.id} <> ${actorId}`,
+      sql`NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ${users.id} AND b.blocked_id IN (${actorId}, ${ownerId})) OR (b.blocked_id = ${users.id} AND b.blocker_id IN (${actorId}, ${ownerId})))`,
+      sql`(${users.id} = ${ownerId} OR ((${visibility} = 'public' AND EXISTS (SELECT 1 FROM users owner WHERE owner.id = ${ownerId} AND owner.is_private = 0)) OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${users.id} AND f.following_id = ${ownerId})))`
+    ));
+    await Promise.all(recipients.map(({ id }) => notify(c, {
+      userId: id, actorId, type: "mention", entityType, entityId, preview: text,
+      dedupeKey: `mention:${entityType}:${commentId || ""}:${entityId}:${id}`
+    })));
+  } catch {
+    console.error("mention_notification_failed");
+  }
+}
 
 // src/services/posts.ts
 function authorFrom(row) {
@@ -15665,8 +15926,12 @@ var postColumns = {
   location: posts.location,
   textBg: posts.textBg,
   textColor: posts.textColor,
+  visibility: posts.visibility,
+  publicCircle: sql`(SELECT json_object('id', id, 'name', name, 'avatarUrl', CASE WHEN avatar_media_id IS NOT NULL THEN '/media/' || avatar_media_id || '?variant=avatar&circlePost=' || posts.id END, 'isVerified', is_verified) FROM circle_groups WHERE id=posts.public_circle_id AND deleted_at IS NULL)`,
+  memberCircle: sql`(SELECT json_object('id', id, 'name', name, 'avatarUrl', CASE WHEN avatar_media_id IS NOT NULL THEN '/media/' || avatar_media_id || '?variant=avatar' END, 'isVerified', is_verified) FROM circle_groups WHERE id=posts.circle_id AND deleted_at IS NULL)`,
   musicId: posts.musicId,
   likeCount: posts.likeCount,
+  viewCount: sql`(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id = ${posts.id})`,
   commentCount: posts.commentCount,
   createdAt: posts.createdAt,
   authorId: posts.userId,
@@ -15679,9 +15944,11 @@ var postColumns = {
 async function hydratePosts(c, rows, viewerId) {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
-  const mediaRows = await db(c).select({
+  const conn = db(c);
+  const mediaQuery = conn.select({
     postId: postMedia.postId,
     position: postMedia.position,
+    altText: postMedia.altText,
     id: media.id,
     kind: media.kind,
     width: media.width,
@@ -15690,6 +15957,23 @@ async function hydratePosts(c, rows, viewerId) {
     blurhash: media.blurhash,
     thumbKey: media.thumbKey
   }).from(postMedia).innerJoin(media, eq(media.id, postMedia.mediaId)).where(inArray(postMedia.postId, ids)).orderBy(postMedia.postId, postMedia.position);
+  const collaboratorQuery = conn.select({
+    postId: postCollaborators.postId,
+    userId: users.id,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(postCollaborators).innerJoin(users, eq(users.id, postCollaborators.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(inArray(postCollaborators.postId, ids), eq(postCollaborators.status, "accepted")));
+  const countQuery = conn.select({ postId: reposts.postId, n: sql`count(*)` }).from(reposts).where(inArray(reposts.postId, ids)).groupBy(reposts.postId);
+  const queries = [mediaQuery, collaboratorQuery, countQuery];
+  if (viewerId) queries.push(
+    conn.select({ postId: postLikes.postId }).from(postLikes).where(and(eq(postLikes.userId, viewerId), inArray(postLikes.postId, ids))),
+    conn.select({ postId: savedPosts.postId }).from(savedPosts).where(and(eq(savedPosts.userId, viewerId), inArray(savedPosts.postId, ids))),
+    conn.select({ postId: reposts.postId }).from(reposts).where(and(eq(reposts.userId, viewerId), inArray(reposts.postId, ids)))
+  );
+  const [mediaRows, collaboratorRows, countRows, likedRows = [], savedRows = [], repostRows = []] = await conn.batch(queries);
   const mediaByPost = /* @__PURE__ */ new Map();
   for (const m of mediaRows) {
     const list = mediaByPost.get(m.postId) ?? [];
@@ -15698,31 +15982,25 @@ async function hydratePosts(c, rows, viewerId) {
       kind: m.kind,
       url: mediaUrl(m.id),
       thumbUrl: thumbUrl(m.id),
+      hasThumbnail: m.kind === "image" || !!m.thumbKey,
       width: m.width,
       height: m.height,
       durationMs: m.durationMs,
+      altText: m.altText,
       blurhash: m.blurhash
     });
     mediaByPost.set(m.postId, list);
   }
-  const liked = /* @__PURE__ */ new Set();
-  const saved = /* @__PURE__ */ new Set();
-  const reposted = /* @__PURE__ */ new Set();
-  const repostCounts = /* @__PURE__ */ new Map();
-  {
-    const countRows = await db(c).select({ postId: reposts.postId, n: sql`count(*)` }).from(reposts).where(inArray(reposts.postId, ids)).groupBy(reposts.postId);
-    for (const r of countRows) repostCounts.set(r.postId, Number(r.n || 0));
+  const collaboratorsByPost = /* @__PURE__ */ new Map();
+  for (const row of collaboratorRows) {
+    const list = collaboratorsByPost.get(row.postId) ?? [];
+    list.push(authorFrom({ ...row, authorId: row.userId }));
+    collaboratorsByPost.set(row.postId, list);
   }
-  if (viewerId) {
-    const [likedRows, savedRows, repostRows] = await Promise.all([
-      db(c).select({ postId: postLikes.postId }).from(postLikes).where(and(eq(postLikes.userId, viewerId), inArray(postLikes.postId, ids))),
-      db(c).select({ postId: savedPosts.postId }).from(savedPosts).where(and(eq(savedPosts.userId, viewerId), inArray(savedPosts.postId, ids))),
-      db(c).select({ postId: reposts.postId }).from(reposts).where(and(eq(reposts.userId, viewerId), inArray(reposts.postId, ids)))
-    ]);
-    for (const r of likedRows) liked.add(r.postId);
-    for (const r of savedRows) saved.add(r.postId);
-    for (const r of repostRows) reposted.add(r.postId);
-  }
+  const liked = new Set(likedRows.map(row => row.postId));
+  const saved = new Set(savedRows.map(row => row.postId));
+  const reposted = new Set(repostRows.map(row => row.postId));
+  const repostCounts = new Map(countRows.map(row => [row.postId, Number(row.n || 0)]));
   return rows.map((row) => ({
     id: row.id,
     author: authorFrom(row),
@@ -15730,22 +16008,44 @@ async function hydratePosts(c, rows, viewerId) {
     location: row.location,
     textBg: row.textBg ?? null,
     textColor: row.textColor ?? null,
+    visibility: row.visibility,
+    publicCircle: row.visibility === "public" && row.publicCircle ? JSON.parse(row.publicCircle) : null,
+    memberCircle: viewerId && row.memberCircle ? JSON.parse(row.memberCircle) : null,
     media: mediaByPost.get(row.id) ?? [],
     music: musicTrackById(row.musicId),
     likeCount: row.likeCount,
+    viewCount: Number(row.viewCount || 0),
     commentCount: row.commentCount,
     likedByMe: liked.has(row.id),
     savedByMe: saved.has(row.id),
     repostedByMe: reposted.has(row.id),
     repostCount: repostCounts.get(row.id) || 0,
+    collaborators: collaboratorsByPost.get(row.id) ?? [],
     createdAt: new Date(row.createdAt).toISOString()
   }));
 }
 __name(hydratePosts, "hydratePosts");
+function publishedContent(table) {
+  const kind = table === posts ? "post" : "reel";
+  return and(isNull(table.deletedAt), sql`NOT EXISTS (SELECT 1 FROM moderation_cases mc
+    WHERE mc.kind=${kind} AND mc.target_id=${table.id} AND mc.state IN ('UNDER_REVIEW','REMOVED'))`);
+}
+function circlePostAccess(viewerId) {
+  return sql`EXISTS (SELECT 1 FROM circle_members cm JOIN circle_groups cg ON cg.id = cm.circle_id
+    WHERE cm.circle_id = posts.circle_id AND cm.user_id = ${viewerId} AND cg.deleted_at IS NULL)`;
+}
+function postAudienceCondition(viewerId, includeCircle = false) {
+  const ordinary = sql`posts.circle_id IS NULL AND (${posts.userId} = ${viewerId} OR (
+    NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ${viewerId} AND b.blocked_id = ${posts.userId}) OR (b.blocker_id = ${posts.userId} AND b.blocked_id = ${viewerId}))
+    AND (${users.isPrivate} = 0 OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewerId} AND f.following_id = ${posts.userId}))
+    AND (${posts.visibility} = 'public' OR (${posts.visibility} = 'followers' AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewerId} AND f.following_id = ${posts.userId})))
+  ))`;
+  return includeCircle ? sql`((${ordinary}) OR ${circlePostAccess(viewerId)})` : sql`(${ordinary})`;
+}
 async function listPosts(c, viewerId, options) {
   const cursor = decodeCursor(options.cursor);
   const conn = db(c);
-  const conditions = [isNull(posts.deletedAt)];
+  const conditions = [publishedContent(posts), postAudienceCondition(viewerId)];
   if (!options.includeArchived) conditions.push(eq(posts.isArchived, false));
   if (options.authorId) conditions.push(eq(posts.userId, options.authorId));
   if (options.authorIds) {
@@ -15764,7 +16064,7 @@ async function listPosts(c, viewerId, options) {
 }
 __name(listPosts, "listPosts");
 async function getPost(c, postId, viewerId) {
-  const rows = await db(c).select(postColumns).from(posts).innerJoin(users, eq(users.id, posts.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(posts.id, postId), isNull(posts.deletedAt))).limit(1);
+  const rows = await db(c).select({ ...postColumns, visibility: sql`CASE WHEN posts.circle_id IS NOT NULL THEN 'private' ELSE ${posts.visibility} END` }).from(posts).innerJoin(users, eq(users.id, posts.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(posts.id, postId), publishedContent(posts), postAudienceCondition(viewerId, true))).limit(1);
   const row = rows[0];
   if (!row) return null;
   const [post] = await hydratePosts(c, [row], viewerId);
@@ -15775,8 +16075,9 @@ async function listRecommendedPosts(c, viewerId, cursor, limit) {
   const conn = db(c);
   const cur = decodeCursor(cursor);
   const conditions = [
-    isNull(posts.deletedAt),
+    publishedContent(posts),
     eq(posts.isArchived, false),
+    postAudienceCondition(viewerId),
     sql`${posts.userId} <> ${viewerId}`,
     sql`${posts.userId} NOT IN (SELECT following_id FROM follows WHERE follower_id = ${viewerId})`,
     sql`${posts.userId} NOT IN (SELECT blocker_id FROM blocks WHERE blocked_id = ${viewerId})`,
@@ -15808,9 +16109,269 @@ async function listAllPosts(c, viewerId, cursor, limit) {
 }
 __name(listAllPosts, "listAllPosts");
 
+// A separate mode preserves the existing chronological and recommendation APIs.
+// The cursor uses the same order as the query, including both tie breakers.
+function encodeHomeCursor(row) {
+  return btoa(JSON.stringify([row.createdAt, row.likeCount, Number(row.viewCount || 0), row.id])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeHomeCursor(raw) {
+  if (!raw) return null;
+  try {
+    const text = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const values = JSON.parse(atob(text + "=".repeat((4 - text.length % 4) % 4)));
+    if (!Array.isArray(values) || values.length !== 4 || !Number.isFinite(values[0]) ||
+        !Number.isFinite(values[1]) || !Number.isFinite(values[2]) || typeof values[3] !== "string") return null;
+    return { createdAt: values[0], likes: values[1], views: values[2], id: values[3] };
+  } catch { return null; }
+}
+async function listHomePosts(c, viewerId, cursor, limit, followingOnly = false) {
+  const viewCount = sql`(SELECT COUNT(*) FROM post_views pv WHERE pv.post_id = ${posts.id})`;
+  const conditions = [publishedContent(posts), eq(posts.isArchived, false), postAudienceCondition(viewerId)];
+  if (followingOnly) conditions.push(sql`(${posts.userId} = ${viewerId} OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewerId} AND f.following_id = ${posts.userId}))`);
+  const cur = decodeHomeCursor(cursor);
+  if (cur) conditions.push(or(
+    lt(posts.createdAt, cur.createdAt),
+    and(eq(posts.createdAt, cur.createdAt), or(
+      lt(posts.likeCount, cur.likes),
+      and(eq(posts.likeCount, cur.likes), or(
+        sql`${viewCount} < ${cur.views}`,
+        and(sql`${viewCount} = ${cur.views}`, lt(posts.id, cur.id))
+      ))
+    ))
+  ));
+  const rows = await db(c).select(postColumns).from(posts).innerJoin(users, eq(users.id, posts.userId))
+    .leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(...conditions))
+    .orderBy(desc(posts.createdAt), desc(posts.likeCount), desc(viewCount), desc(posts.id)).limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return { items: await hydratePosts(c, page, viewerId), nextCursor: rows.length > limit && last ? encodeHomeCursor(last) : null };
+}
+
+// Pick a random existing row, then walk both sides of that row with a
+// stable keyset cursor. Every eligible item can lead without a per-page shuffle.
+const DELIVERY_COOLDOWN = 12 * 3600000;
+const DELIVERY_RETENTION = 14 * 86400000;
+function freshCondition(viewerId, kind, idColumn, viewed, tier, cutoff, version) {
+  const recent = sql`EXISTS (SELECT 1 FROM feed_deliveries fd WHERE fd.user_id = ${viewerId} AND fd.kind = ${kind}
+    AND fd.content_id = ${idColumn} AND fd.delivered_at >= ${cutoff - DELIVERY_COOLDOWN} AND fd.delivered_at < ${cutoff})`;
+  if (version === 2) return tier === 0 ? sql`(NOT ${viewed} AND NOT ${recent})` : tier === 1 ? sql`(NOT ${viewed} AND ${recent})` : viewed;
+  return tier ? sql`(${viewed} OR ${recent})` : sql`(NOT ${viewed} AND NOT ${recent})`;
+}
+async function recordFeedDelivery(c, viewerId, kind, items, result, initial) {
+  if (!result.fresh || !items.length) return;
+  const raw = c.env.DB;
+  const batch = [];
+  for (let i = 0; i < items.length; i += 20) {
+    const chunk = items.slice(i, i + 20);
+    batch.push(raw.prepare("INSERT OR IGNORE INTO feed_deliveries (user_id,kind,content_id,delivered_at) VALUES " +
+      chunk.map(() => "(?,?,?,?)").join(",")).bind(...chunk.flatMap(item => [viewerId, kind, item.id, result.cutoff])));
+  }
+  if (initial) batch.push(raw.prepare("DELETE FROM feed_deliveries WHERE user_id = ? AND kind = ? AND delivered_at < ?")
+    .bind(viewerId, kind, result.cutoff - DELIVERY_RETENTION));
+  await raw.batch(batch);
+}
+function decodeRotatingCursor(raw) {
+  if (!raw) return null;
+  try {
+    const text = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const v = JSON.parse(atob(text + "=".repeat((4 - text.length % 4) % 4)));
+    if (!Array.isArray(v) || (v.length !== 7 && !(v.length === 8 && [1, 2].includes(v[7]))) ||
+      !(v[0] === null || Number.isSafeInteger(v[0])) || !(v[1] === null || typeof v[1] === "string") || (v[0] === null) !== (v[1] === null) ||
+      !(v[2] === null || Number.isSafeInteger(v[2])) || !(v[3] === null || typeof v[3] === "string") || (v[2] === null) !== (v[3] === null) ||
+      ![0, 1].includes(v[4]) || ![0, 1, ...(v[7] === 2 ? [2] : [])].includes(v[5]) || !Number.isSafeInteger(v[6]) ||
+      (v[0] === null && (v[2] !== null || v[4] !== 0 || v[5] === 0))) throw new Error();
+    return { anchor: v[0] === null ? null : { createdAt: v[0], id: v[1] }, last: v[2] === null ? null : { createdAt: v[2], id: v[3] }, phase: v[4], tier: v[5], cutoff: v[6], fresh: v[7] || false };
+  } catch { throw badRequest("Invalid feed cursor"); }
+}
+function encodeRotatingCursor(anchor, last, phase, tier, cutoff, fresh) {
+  return btoa(JSON.stringify([anchor?.createdAt ?? null, anchor?.id ?? null, last?.createdAt ?? null, last?.id ?? null, phase, tier, cutoff, ...(fresh ? [fresh === 2 ? 2 : 1] : [])])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function rotatingPage({ conditions, dateColumn, idColumn, rows, count, seenAt, cursor, previous, limit, fresh, explore, anchors }) {
+  let state = decodeRotatingCursor(cursor);
+  if (!state) state = { anchor: null, last: null, phase: 0, tier: 0, cutoff: Date.now(), fresh };
+  if (state.cutoff > Date.now()) throw badRequest("Invalid feed cursor");
+  if (state.fresh) conditions = [...conditions, lte(dateColumn, state.cutoff)];
+  const inTier = (tier) => seenAt(tier, state.cutoff, state.fresh);
+  const maxTier = state.fresh === 2 ? 2 : 1;
+  let tierConditions = [...conditions, inTier(state.tier)];
+  if (!state.anchor) {
+    const recent = typeof previous === "string" ? [...new Set(previous.split(",").filter((id) => /^[A-Za-z0-9-]{1,64}$/.test(id)))].slice(0, 40) : [];
+    async function choose() {
+      let choices = recent.length ? [...tierConditions, notInArray(idColumn, recent)] : tierConditions;
+      if (state.fresh && anchors) {
+        const select = async (where) => {
+          if (!cursor && state.tier === 0 && explore && Math.random() < .35) {
+            const discovery = await anchors([...where, explore], Math.min(limit, 12), 0);
+            if (discovery.length) return discovery[Math.floor(Math.random() * discovery.length)];
+          }
+          const [candidate] = await anchors(where, 1);
+          return candidate;
+        };
+        return await select(choices) || (recent.length ? select(tierConditions) : null);
+      }
+      let total = await count(choices);
+      if (!total && recent.length) { choices = tierConditions; total = await count(choices); }
+      if (!total) return null;
+      const [candidate] = await rows(choices, 1, Math.floor(Math.random() * total));
+      return candidate;
+    }
+    let anchor = await choose();
+    while (!anchor && state.tier < maxTier) {
+      state.tier++;
+      tierConditions = [...conditions, inTier(state.tier)];
+      anchor = await choose();
+    }
+    if (!anchor) return { rows: [], nextCursor: null, tier: state.tier, nextHasUnseen: false };
+    state.anchor = { createdAt: anchor.createdAt, id: anchor.id };
+  }
+  const older = (v) => or(lt(dateColumn, v.createdAt), and(eq(dateColumn, v.createdAt), lt(idColumn, v.id)));
+  const newer = (v) => or(gt(dateColumn, v.createdAt), and(eq(dateColumn, v.createdAt), gt(idColumn, v.id)));
+  const range = state.phase ? newer(state.anchor) : or(eq(idColumn, state.anchor.id), older(state.anchor));
+  const first = await rows([...tierConditions, range, ...(state.last ? [older(state.last)] : [])], limit + 1, 0);
+  const all = first.map((row) => ({ row, phase: state.phase }));
+  if (state.phase === 0 && all.length <= limit) {
+    const wrapped = await rows([...tierConditions, newer(state.anchor)], limit + 1 - all.length, 0);
+    all.push(...wrapped.map((row) => ({ row, phase: 1 })));
+  }
+  const page = all.slice(0, limit), last = page[page.length - 1];
+  const hasMore = all.length > limit && !!last;
+  let nextCursor = hasMore ? encodeRotatingCursor(state.anchor, last.row, last.phase, state.tier, state.cutoff, state.fresh) : null;
+  let nextTier = null;
+  if (!nextCursor) {
+    for (let tier = state.tier + 1; tier <= maxTier; tier++) {
+      if (await count([...conditions, inTier(tier)])) {
+        nextTier = tier;
+        nextCursor = encodeRotatingCursor(null, null, 0, tier, state.cutoff, state.fresh);
+        break;
+      }
+    }
+  }
+  const unseenTier = state.tier === 0 || (state.fresh === 2 && state.tier === 1);
+  return { rows: page.map((entry) => entry.row), nextCursor, tier: state.tier, fresh: state.fresh, cutoff: state.cutoff, nextHasUnseen: !!hasMore && unseenTier || state.fresh === 2 && nextTier === 1 };
+}
+// Rank only the cursor's current eligible window. Pagination continues to use
+// the existing unseen/seen cursor, independent of mutable engagement scores.
+function discoveryTags(caption) {
+  return [...new Set((String(caption || "").match(/#[\p{L}\p{N}_]{2,32}/gu) || []).slice(0, 8).map(tag => tag.toLowerCase()))];
+}
+async function rankDiscovery(c, viewerId, kind, items, previous, fresh) {
+  if (!items.length) return items;
+  const raw = c.env.DB;
+  const content = kind === "reel" ? "reels" : "posts";
+  const column = kind + "_id";
+  const signals = kind === "reel"
+    ? [["reel_likes", "created_at", 2], ["saved_reels", "created_at", 4], ["reel_comments", "created_at", 3], ["reel_views", "viewed_at", .35]]
+    : [["post_likes", "created_at", 2], ["saved_posts", "created_at", 4], ["comments", "created_at", 3], ["reposts", "created_at", 3], ["post_views", "viewed_at", .35]];
+  const samples = signals.map(([table, time]) => raw.prepare(
+    `SELECT p.user_id AS creator, p.caption FROM (SELECT ${column} FROM ${table} WHERE user_id = ? ORDER BY ${time} DESC LIMIT 32) recent JOIN ${content} p ON p.id = recent.${column} WHERE p.deleted_at IS NULL`
+  ).bind(viewerId));
+  if (kind === "reel") samples.push(raw.prepare(
+    "SELECT r.user_id AS creator, r.caption, f.watched_percent AS watched FROM (SELECT content_id, watched_percent FROM discovery_feedback WHERE user_id = ? AND kind = 'reel' AND watched_ms > 0 ORDER BY updated_at DESC LIMIT 32) f JOIN reels r ON r.id = f.content_id WHERE r.deleted_at IS NULL"
+  ).bind(viewerId));
+  const creators = [...new Set(items.map(item => item.author.id))].slice(0, 50);
+  const marks = creators.map(() => "?").join(",");
+  const ids = items.map(item => item.id);
+  const itemMarks = ids.map(() => "?").join(",");
+  const results = await raw.batch([
+    ...samples,
+    raw.prepare(`SELECT following_id AS creator FROM follows WHERE follower_id = ? AND following_id IN (${marks})`).bind(viewerId, ...creators),
+    raw.prepare(`SELECT profile_user_id AS creator, count(*) AS visits FROM profile_visits WHERE visitor_id = ? AND profile_user_id IN (${marks}) AND visited_at >= ? GROUP BY profile_user_id`).bind(viewerId, ...creators, Date.now() - 30 * 86400000),
+    ...(fresh ? [
+      raw.prepare(`SELECT content_id, count(DISTINCT user_id) AS exposed FROM feed_deliveries WHERE kind = ? AND content_id IN (${itemMarks}) AND delivered_at >= ? GROUP BY content_id`)
+        .bind(kind, ...ids, Date.now() - DELIVERY_RETENTION),
+      ...(kind === "reel" ? [raw.prepare(`SELECT content_id, count(*) AS watches, sum(CASE WHEN watched_percent >= 70 THEN 1 ELSE 0 END) AS completed FROM discovery_feedback WHERE kind = 'reel' AND content_id IN (${itemMarks}) AND updated_at >= ? AND watched_ms > 0 GROUP BY content_id`)
+        .bind(...ids, Date.now() - DELIVERY_RETENTION)] : [])
+    ] : [])
+  ]);
+  const exposure = new Map((results[samples.length + 2]?.results || []).map(row => [row.content_id, row.exposed]));
+  const watches = new Map((results[samples.length + 3]?.results || []).map(row => [row.content_id, row]));
+  const interest = new Map(), affinity = new Map(), followsSet = new Set();
+  const add = (map, key, value, cap) => map.set(key, Math.min(cap, (map.get(key) || 0) + value));
+  results.forEach(({ results: rows }, i) => {
+    for (const row of rows || []) {
+      if (i === samples.length) { followsSet.add(row.creator); continue; }
+      if (i === samples.length + 1) { add(affinity, row.creator, Math.min(3, row.visits * .5), 12); continue; }
+      if (i > samples.length + 1) continue;
+      const weight = signals[i]?.[2] ?? Math.min(2, Math.max(0, (row.watched - 15) / 40));
+      add(affinity, row.creator, weight, 12);
+      for (const tag of discoveryTags(row.caption)) add(interest, tag, weight * .55, 7);
+    }
+  });
+  const recent = new Set(String(previous || "").slice(0, 3000).split(","));
+  const now = Date.now();
+  const queue = items.map((item, i) => {
+    const author = item.author.id;
+    const tags = discoveryTags(item.caption);
+    const ageHours = Math.max(0, (now - Date.parse(item.createdAt)) / 3600000);
+    const population = Math.max(item.viewCount || 0, exposure.get(item.id) || 0);
+    const engagements = Math.max(0, (item.likeCount || 0) + 2 * (item.commentCount || 0));
+    const watch = watches.get(item.id);
+    const engagement = fresh
+      ? Math.min(3, 8 * (engagements + 1) / (population + 16)) + (watch ? 3 * (watch.completed + 2) / (watch.watches + 6) : 1)
+      : Math.min(4, Math.log1p(engagements) * .85);
+    const explore = fresh && author !== viewerId && !followsSet.has(author) && !item.repostedBy &&
+      population < 30 && (kind === "reel" || item.media?.some(m => m.kind === "video"));
+    return { item, i, author, tags, explore, score:
+      (followsSet.has(author) ? 5 : 0) + (affinity.get(author) || 0) +
+      Math.min(8, tags.reduce((sum, tag) => sum + (interest.get(tag) || 0), 0)) +
+      5 / (1 + ageHours / 36) + engagement +
+      (item.repostedBy ? -.5 : .5) - (recent.has(item.id) ? 8 : 0) };
+  });
+  const ordered = [], creatorCounts = new Map(), tagCounts = new Map();
+  while (queue.length) {
+    let best = 0, score = -Infinity;
+    const reserve = ordered.length % 5 === 2 && queue.some(entry => entry.explore && !creatorCounts.has(entry.author));
+    for (let i = 0; i < queue.length; i++) {
+      const entry = queue[i];
+      if (reserve && !(entry.explore && !creatorCounts.has(entry.author))) continue;
+      const adjusted = entry.score - 5 * (creatorCounts.get(entry.author) || 0) - (ordered.at(-1)?.author?.id === entry.author ? 4 : 0) -
+        Math.min(4, entry.tags.reduce((sum, tag) => sum + (tagCounts.get(tag) || 0), 0));
+      if (adjusted > score) { best = i; score = adjusted; }
+    }
+    const [entry] = queue.splice(best, 1);
+    add(creatorCounts, entry.author, 1, 50);
+    for (const tag of entry.tags) add(tagCounts, tag, 1, 50);
+    ordered.push({ ...entry.item, recommendation: entry.author === viewerId ? "own" : followsSet.has(entry.author) ? "following" : "suggested" });
+  }
+  return ordered;
+}
+function notReported(viewerId, kind, idColumn) {
+  return sql`NOT EXISTS (SELECT 1 FROM reports rep WHERE rep.reporter_id = ${viewerId} AND rep.target_type = ${kind} AND rep.target_id = ${idColumn} AND rep.status<>'dismissed')
+    AND NOT EXISTS (SELECT 1 FROM discovery_feedback f WHERE f.user_id = ${viewerId} AND f.kind = ${kind} AND f.content_id = ${idColumn} AND f.hidden = 1)`;
+}
+
+async function listRotatingPosts(c, viewerId, cursor, limit, previous, followingOnly) {
+  const conditions = [publishedContent(posts), eq(posts.isArchived, false), postAudienceCondition(viewerId)];
+  const personalized = !followingOnly && c.req.query("rank") === "personalized";
+  if (personalized) conditions.push(eq(users.status, "active"), notReported(viewerId, "post", posts.id));
+  if (followingOnly) conditions.push(sql`(${posts.userId} = ${viewerId} OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewerId} AND f.following_id = ${posts.userId}))`);
+  const base = (selection) => db(c).select(selection).from(posts).innerJoin(users, eq(users.id, posts.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id));
+  const result = await rotatingPage({ conditions, dateColumn: posts.createdAt, idColumn: posts.id, cursor, previous, limit,
+    fresh: personalized && c.req.query("fresh") === "1" ? 2 : false,
+    explore: sql`EXISTS (SELECT 1 FROM post_media pm JOIN media m ON m.id = pm.media_id WHERE pm.post_id = ${posts.id} AND m.kind = 'video')
+      AND (SELECT COUNT(*) FROM (SELECT 1 FROM post_views pv WHERE pv.post_id = ${posts.id} LIMIT 30)) < 30`,
+    seenAt: (tier, cutoff, fresh) => {
+      const viewed = sql`EXISTS (SELECT 1 FROM post_views pv WHERE pv.post_id = ${posts.id} AND pv.user_id = ${viewerId} AND pv.viewed_at <= ${cutoff})`;
+      return fresh ? freshCondition(viewerId, "post", posts.id, viewed, tier, cutoff, fresh) : tier ? viewed : sql`NOT ${viewed}`;
+    },
+    count: async (where) => Number((await base({ n: sql`count(*)` }).where(and(...where)))[0].n),
+    anchors: async (where, size, offset) => {
+      const total = base({ count: sql`count(*)` }).where(and(...where));
+      return base({ id: posts.id, createdAt: posts.createdAt }).where(and(...where))
+        .orderBy(desc(posts.createdAt), desc(posts.id)).limit(size)
+        .offset(offset ?? sql`abs(random() % max(1, (${total})))`);
+    },
+    rows: async (where, size, offset) => base(postColumns).where(and(...where)).orderBy(desc(posts.createdAt), desc(posts.id)).limit(size).offset(offset),
+  });
+  let items = await hydratePosts(c, result.rows, viewerId);
+  if (personalized) items = await rankDiscovery(c, viewerId, "post", items, previous, result.fresh);
+  await recordFeedDelivery(c, viewerId, "post", items, result, !cursor);
+  return { items: items.map((item) => ({ ...item, feedUnseen: result.tier === 0 || result.fresh === 2 && result.tier === 1 })), nextCursor: result.nextCursor, nextHasUnseen: result.nextHasUnseen };
+}
+
 async function assertMediaOwnership(c, mediaIds, ownerId) {
   if (mediaIds.length === 0) return [];
-  const rows = await db(c).select({ id: media.id, kind: media.kind }).from(media).where(and(inArray(media.id, mediaIds), eq(media.ownerId, ownerId)));
+  const rows = await db(c).select({ id: media.id, kind: media.kind, purpose: media.purpose }).from(media).where(and(inArray(media.id, mediaIds), eq(media.ownerId, ownerId)));
   if (rows.length !== mediaIds.length) {
     throw new Error("One or more media items do not belong to you");
   }
@@ -15830,6 +16391,8 @@ postsRouter.get("/feed", optionalAuth, async (c) => {
     mode: c.req.query("mode") ?? void 0
   });
   if (!viewer) return c.json({ items: [], nextCursor: null });
+  if (query.mode === "rotate" || query.mode === "rotate_following") return c.json(await listRotatingPosts(c, viewer.id, query.cursor, query.limit, c.req.query("previous"), query.mode === "rotate_following"));
+  if (query.mode === "home" || query.mode === "home_following") return c.json(await listHomePosts(c, viewer.id, query.cursor, query.limit, query.mode === "home_following"));
   if (query.mode === "recommended") {
     return c.json(await listRecommendedPosts(c, viewer.id, query.cursor, query.limit));
   }
@@ -15842,10 +16405,14 @@ postsRouter.get("/feed", optionalAuth, async (c) => {
 postsRouter.post("/", requireAuth, writeLimit, async (c) => {
   const user = currentUser(c);
   const input = parseOrThrow(createPostSchema, await jsonBody(c));
+  let postMediaRows;
   try {
-    await assertMediaOwnership(c, input.mediaIds, user.id);
+    postMediaRows = await assertMediaOwnership(c, input.mediaIds, user.id);
   } catch {
     throw forbidden("You can only publish media you uploaded");
+  }
+  if (input.visibility !== "public" && postMediaRows.some((item) => item.purpose === "avatar")) {
+    throw badRequest("Choose another image for a restricted post; profile photos are public.");
   }
   const nowMs = Date.now();
   const postId = nextId();
@@ -15858,14 +16425,17 @@ postsRouter.post("/", requireAuth, writeLimit, async (c) => {
       location: input.location ?? null,
       textBg: input.textBg ?? null,
       textColor: input.textColor ?? null,
+      visibility: input.visibility,
+      musicId: input.musicId ?? null,
       createdAt: nowMs,
       updatedAt: nowMs
     }),
     ...input.mediaIds.map(
-      (mediaId, index2) => conn.insert(postMedia).values({ id: nextId(), postId, mediaId, position: index2 })
+      (mediaId, index2) => conn.insert(postMedia).values({ id: nextId(), postId, mediaId, position: index2, altText: input.mediaAlt?.[index2] || null })
     )
   ]);
   const post = await getPost(c, postId, user.id);
+  await notifyMentions(c, user.id, user.id, "post", postId, input.caption, input.visibility);
   return c.json({ post }, 201);
 });
 postsRouter.get("/:id", optionalAuth, async (c) => {
@@ -15888,8 +16458,10 @@ postsRouter.patch("/:id", requireAuth, async (c) => {
     ...input.caption !== void 0 ? { caption: input.caption } : {},
     ...input.location !== void 0 ? { location: input.location || null } : {},
     updatedAt: Date.now()
-  }).where(eq(posts.id, id2));
-  return c.json({ post: await getPost(c, id2, user.id) });
+  }).where(and(eq(posts.id, id2),publishedContent(posts)));
+  const post = await getPost(c,id2,user.id);
+  if (!post) throw notFound("Post not found");
+  return c.json({post});
 });
 postsRouter.delete("/:id", requireAuth, async (c) => {
   const user = currentUser(c);
@@ -15901,13 +16473,20 @@ postsRouter.delete("/:id", requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 async function assertPostVisible(c, postId, viewerId) {
-  const rows = await db(c).select({ userId: posts.userId, deletedAt: posts.deletedAt }).from(posts).where(eq(posts.id, postId)).limit(1);
-  const row = rows[0];
-  if (!row || row.deletedAt) throw notFound("Post not found");
-  if (!await canViewOwnerContent(c, viewerId, row.userId)) throw notFound("Post not found");
+  const [row] = await db(c).select({ userId: posts.userId }).from(posts).innerJoin(users, eq(users.id, posts.userId))
+    .where(and(eq(posts.id, postId), publishedContent(posts), postAudienceCondition(viewerId, true))).limit(1);
+  if (!row) throw notFound("Post not found");
   return row.userId;
 }
 __name(assertPostVisible, "assertPostVisible");
+postsRouter.post("/:id/view", requireAuth, rateLimit({ bucket: "post_view", limit: 120, windowMs: 60 * 1e3 }), async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("id");
+  await assertPostVisible(c, postId, user.id);
+  await c.env.DB.prepare("INSERT OR IGNORE INTO post_views (post_id,user_id,viewed_at) VALUES (?,?,?)").bind(postId, user.id, Date.now()).run();
+  const count = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM post_views WHERE post_id = ?").bind(postId).first();
+  return c.json({ ok: true, viewCount: Number(count?.n || 0) });
+});
 postsRouter.post("/:id/like", requireAuth, writeLimit, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
@@ -15948,6 +16527,9 @@ postsRouter.post("/:id/repost", requireAuth, writeLimit, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
   const authorId = await assertPostVisible(c, id2, user.id);
+  if (await c.env.DB.prepare("SELECT 1 FROM posts WHERE id = ? AND circle_id IS NOT NULL").bind(id2).first()) {
+    throw forbidden("Circle posts cannot be reposted");
+  }
   await db(c).insert(reposts).values({ postId: id2, userId: user.id, createdAt: Date.now() }).onConflictDoNothing();
   if (authorId !== user.id) {
     await notify(c, {
@@ -15970,6 +16552,42 @@ postsRouter.delete("/:id/repost", requireAuth, writeLimit, async (c) => {
   const countRows = await db(c).select({ n: sql`count(*)` }).from(reposts).where(eq(reposts.postId, id2));
   return c.json({ reposted: false, repostCount: Number(countRows[0]?.n || 0) });
 });
+postsRouter.post("/:id/collaborators", requireAuth, writeLimit, async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("id");
+  const owned = await db(c).select({ userId: posts.userId, deletedAt: posts.deletedAt }).from(posts).where(and(eq(posts.id, postId), publishedContent(posts))).limit(1);
+  const post2 = owned[0];
+  if (!post2 || post2.deletedAt) throw notFound("Post not found");
+  if (post2.userId !== user.id) throw forbidden("Only the post owner can invite collaborators");
+  const body = await c.req.json().catch(() => ({}));
+  const username = typeof body.username === "string" ? body.username.trim().replace(/^@/, "").toLowerCase() : "";
+  if (!username) throw badRequest("Who do you want to collaborate with?");
+  const rows = await db(c).select({ id: users.id }).from(users).where(sql`lower(${users.username}) = ${username}`).limit(1);
+  const invitee = rows[0];
+  if (!invitee) throw notFound("No ALIX account with that username");
+  if (invitee.id === user.id) throw badRequest("You already own this post");
+  if (await isBlocked(c, user.id, invitee.id)) throw forbidden("You cannot invite this account");
+  await db(c).insert(postCollaborators).values({
+    postId,
+    userId: invitee.id,
+    status: "pending",
+    invitedBy: user.id,
+    createdAt: Date.now()
+  }).onConflictDoUpdate({
+    target: [postCollaborators.postId, postCollaborators.userId],
+    set: { status: "pending", invitedBy: user.id, createdAt: Date.now(), respondedAt: null }
+  });
+  await notify(c, {
+    userId: invitee.id,
+    actorId: user.id,
+    type: "collaboration_invite",
+    entityType: "post",
+    entityId: postId,
+    preview: "invited you to collaborate",
+    dedupeKey: `collab:${postId}:${invitee.id}`
+  });
+  return c.json({ invited: true }, 201);
+});
 postsRouter.get("/saved/me", requireAuth, async (c) => {
   const user = currentUser(c);
   const limit = limitSchema.parse(c.req.query("limit") ?? void 0);
@@ -15981,34 +16599,65 @@ postsRouter.get("/saved/me", requireAuth, async (c) => {
   }
   return c.json({ items, nextCursor: null });
 });
+function commentPaging(c, dateColumn, idColumn, likesColumn, ascendingByDefault) {
+  const sort = c.req.query("sort");
+  const relevant = sort === "relevance";
+  const ascending = !relevant && sort !== "newest" && ascendingByDefault;
+  const cursor = relevant ? decodeHomeCursor(c.req.query("cursor")) : decodeCursor(c.req.query("cursor"));
+  const comparison = ascending ? gt : lt;
+  const dateOrder = ascending ? asc : desc;
+  const byDate = cursor && or(comparison(dateColumn, cursor.createdAt), and(eq(dateColumn, cursor.createdAt), comparison(idColumn, cursor.id)));
+  return {
+    cursor,
+    boundary: relevant && cursor ? or(lt(likesColumn, cursor.likes), and(eq(likesColumn, cursor.likes), byDate)) : byDate || void 0,
+    order: [...relevant ? [desc(likesColumn)] : [], dateOrder(dateColumn), dateOrder(idColumn)],
+    next: row => relevant ? encodeHomeCursor(row) : encodeCursor(row.createdAt, row.id),
+    defaultOrder: sort !== "newest" && !relevant,
+  };
+}
 postsRouter.get("/:id/comments", optionalAuth, async (c) => {
   const viewer = c.get("user");
   const postId = c.req.param("id");
+  const size = Math.min(100, Math.max(1, Number.parseInt(c.req.query("limit"), 10) || 100));
   await assertPostVisible(c, postId, viewer?.id ?? null);
-  const after = decodeCursor(c.req.query("cursor"));
-  const rows = await db(c).select({
+  const likeCount = sql`(SELECT COUNT(*) FROM comment_likes likes WHERE likes.comment_id = ${comments.id})`;
+  const paging = commentPaging(c, comments.createdAt, comments.id, likeCount, true);
+  const selectComments = () => db(c).select({
     id: comments.id,
     postId: comments.postId,
     body: comments.body,
     parentId: comments.parentId,
-    likeCount: comments.likeCount,
+    likeCount,
     createdAt: comments.createdAt,
     authorId: comments.userId,
     username: users.username,
     fullName: users.fullName,
     avatarMediaId: userProfiles.avatarMediaId,
-    isVerified: users.isVerified
-  }).from(comments).innerJoin(users, eq(users.id, comments.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(comments).innerJoin(users, eq(users.id, comments.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id));
+  const rows = await selectComments().where(
     and(
       eq(comments.postId, postId),
       isNull(comments.deletedAt),
-      after ? lt(comments.createdAt, after.createdAt) : void 0
+      paging.boundary
     )
-  ).orderBy(asc(comments.createdAt)).limit(100);
+  ).orderBy(...paging.order).limit(size + 1);
+  const hasMore = rows.length > size;
+  if (hasMore) rows.pop();
+  const last = rows[rows.length - 1];
+  const focus = c.req.query("focus");
+  if (!paging.cursor && /^[0-9A-Z]{26}$/.test(focus || "") && !rows.some(row => row.id === focus)) {
+    const [match] = await selectComments().where(and(eq(comments.postId, postId), eq(comments.id, focus), isNull(comments.deletedAt))).limit(1);
+    if (match) rows.push(match);
+  }
   const liked = /* @__PURE__ */ new Set();
   if (viewer && rows.length > 0) {
-    const likeRows = await db(c).select({ commentId: commentLikes.commentId }).from(commentLikes).where(eq(commentLikes.userId, viewer.id));
-    for (const r of likeRows) liked.add(r.commentId);
+    const ids = rows.map(row => row.id);
+    const result = await db(c).batch(Array.from({ length: Math.ceil(ids.length / 90) }, (_, i) =>
+      db(c).select({ commentId: commentLikes.commentId }).from(commentLikes).where(and(eq(commentLikes.userId, viewer.id), inArray(commentLikes.commentId, ids.slice(i * 90, (i + 1) * 90))))
+    ));
+    for (const r of result.flat()) liked.add(r.commentId);
   }
   const items = rows.map((row) => ({
     id: row.id,
@@ -16021,13 +16670,27 @@ postsRouter.get("/:id/comments", optionalAuth, async (c) => {
     isMine: viewer?.id === row.authorId,
     createdAt: new Date(row.createdAt).toISOString()
   }));
-  return c.json({ items, nextCursor: null });
+  return c.json({ items, nextCursor: hasMore && last ? paging.next(last) : null });
 });
+// Set the stored total to the indexed live count, including on databases
+// that already maintain counters through triggers.
+async function refreshCommentCount(c, kind, id) {
+  const names = kind === "reel" ? ["reels", "reel_comments", "reel_id"] : ["posts", "comments", "post_id"];
+  return (await c.env.DB.prepare(
+    `UPDATE ${names[0]} SET comment_count = (SELECT COUNT(*) FROM ${names[1]} WHERE ${names[2]} = ? AND deleted_at IS NULL)
+      WHERE id = ? RETURNING comment_count`
+  ).bind(id, id).first())?.comment_count ?? 0;
+}
 postsRouter.post("/:id/comments", requireAuth, writeLimit, async (c) => {
   const user = currentUser(c);
   const postId = c.req.param("id");
   const input = parseOrThrow(createCommentSchema, await jsonBody(c));
-  const authorId = await assertPostVisible(c, postId, user.id);
+  const [post] = await db(c).select({ circleId:sql`posts.circle_id`, authorId: posts.userId, visibility: sql`CASE WHEN posts.circle_id IS NOT NULL THEN 'private' ELSE posts.visibility END` }).from(posts).innerJoin(users, eq(users.id, posts.userId))
+    .where(and(eq(posts.id, postId), publishedContent(posts), postAudienceCondition(user.id, true))).limit(1);
+  if (!post) throw notFound("Post not found");
+  if(post.circleId && !(await circleMemberRow(c,post.circleId,user.id))?.discussion) throw forbidden("Discussions are off for this circle");
+  const authorId = post.authorId;
+  const [commentAuthor] = await db(c).select({ isVerified: users.isVerified, verificationColor: users.verificationColor }).from(users).where(eq(users.id, user.id)).limit(1);
   if (input.parentId) {
     const parent = await db(c).select({ postId: comments.postId, userId: comments.userId }).from(comments).where(and(eq(comments.id, input.parentId), isNull(comments.deletedAt))).limit(1);
     if (!parent[0] || parent[0].postId !== postId) throw badRequest("That comment does not belong to this post");
@@ -16041,7 +16704,9 @@ postsRouter.post("/:id/comments", requireAuth, writeLimit, async (c) => {
     body: input.body,
     createdAt: Date.now()
   });
-  await notify(c, {
+  const commentCount = await refreshCommentCount(c, "post", postId);
+  if(post.circleId) emitCommunity(c,"circle",post.circleId,"Joined a discussion");
+  else await notify(c, {
     userId: authorId,
     actorId: user.id,
     type: "comment",
@@ -16050,8 +16715,10 @@ postsRouter.post("/:id/comments", requireAuth, writeLimit, async (c) => {
     preview: input.body,
     dedupeKey: `comment:${id2}`
   });
+  await notifyMentions(c, user.id, authorId, "post", postId, input.body, post.visibility, id2);
   return c.json(
     {
+      commentCount,
       comment: {
         id: id2,
         postId,
@@ -16059,9 +16726,9 @@ postsRouter.post("/:id/comments", requireAuth, writeLimit, async (c) => {
           id: user.id,
           username: user.username,
           fullName: user.fullName,
-          avatarUrl: null,
-          isVerified: false,
-          badgeColor: user.badgeColor
+          avatarUrl: user.avatarMediaId ? `/media/${user.avatarMediaId}?variant=avatar` : null,
+          isVerified: Boolean(commentAuthor?.isVerified),
+          badgeColor: commentAuthor?.verificationColor ?? "blue"
         },
         body: input.body,
         parentId: input.parentId ?? null,
@@ -16074,6 +16741,16 @@ postsRouter.post("/:id/comments", requireAuth, writeLimit, async (c) => {
     201
   );
 });
+commentsRouter.patch("/:id", requireAuth, writeLimit, async (c) => {
+  const user = currentUser(c), id = c.req.param("id");
+  const { body } = parseOrThrow(createCommentSchema, await jsonBody(c));
+  const [comment] = await db(c).select({ userId: comments.userId, postId: comments.postId }).from(comments).where(and(eq(comments.id, id), isNull(comments.deletedAt))).limit(1);
+  if (!comment) throw notFound("Comment not found");
+  if (comment.userId !== user.id) throw forbidden("You can only edit your own comments");
+  await assertPostVisible(c, comment.postId, user.id);
+  await db(c).update(comments).set({ body }).where(and(eq(comments.id, id), eq(comments.userId, user.id), isNull(comments.deletedAt)));
+  return c.json({ id, body });
+});
 commentsRouter.delete("/:id", requireAuth, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
@@ -16084,14 +16761,15 @@ commentsRouter.delete("/:id", requireAuth, async (c) => {
   const isPostOwner = postRows[0]?.userId === user.id;
   if (row.userId !== user.id && !isPostOwner) throw forbidden("You cannot delete that comment");
   await db(c).update(comments).set({ deletedAt: Date.now() }).where(eq(comments.id, id2));
-  return c.json({ ok: true });
+  return c.json({ ok: true, commentCount: await refreshCommentCount(c, "post", row.postId) });
 });
 commentsRouter.post("/:id/like", requireAuth, writeLimit, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
-  const rows = await db(c).select({ userId: comments.userId, postId: comments.postId }).from(comments).where(eq(comments.id, id2)).limit(1);
+  const rows = await db(c).select({ userId: comments.userId, postId: comments.postId }).from(comments).where(and(eq(comments.id, id2), isNull(comments.deletedAt))).limit(1);
   const row = rows[0];
   if (!row) throw notFound("Comment not found");
+  await assertPostVisible(c, row.postId, user.id);
   await db(c).insert(commentLikes).values({ commentId: id2, userId: user.id, createdAt: Date.now() }).onConflictDoNothing();
   await notify(c, {
     userId: row.userId,
@@ -16113,9 +16791,12 @@ commentsRouter.delete("/:id/like", requireAuth, writeLimit, async (c) => {
 // src/services/stories.ts
 var STORY_TTL_MS2 = 24 * 60 * 60 * 1e3;
 var storyColumns = {
+  circleId: sql`stories.circle_id`,
+  groupId: sql`stories.group_id`,
   id: stories.id,
   caption: stories.caption,
   overlay: stories.overlay,
+  audience: stories.audience,
   viewCount: stories.viewCount,
   expiresAt: stories.expiresAt,
   createdAt: stories.createdAt,
@@ -16139,6 +16820,7 @@ function mediaRef(row) {
     kind: row.kind,
     url: mediaUrl(row.mediaId),
     thumbUrl: thumbUrl(row.mediaId),
+    hasThumbnail: row.kind === "image" || !!row.thumbKey,
     width: row.width,
     height: row.height,
     durationMs: row.durationMs,
@@ -16155,13 +16837,41 @@ function parseOverlay(raw2) {
   }
 }
 __name(parseOverlay, "parseOverlay");
-function toStory(row, viewedByMe) {
+async function storyVisible(c, viewerId, row) {
+  if (row.groupId) return !!viewerId && !!await c.env.DB.prepare(`SELECT 1 FROM conversations g
+    JOIN conversation_participants p ON p.conversation_id=g.id
+    WHERE g.id=?1 AND g.is_group=1 AND p.user_id=?2 AND NOT EXISTS
+    (SELECT 1 FROM blocks WHERE (blocker_id=?2 AND blocked_id=?3) OR (blocked_id=?2 AND blocker_id=?3))`)
+    .bind(row.groupId,viewerId,row.authorId).first();
+  if (row.circleId) return !!viewerId && !!await circleMemberRow(c,row.circleId,viewerId) &&
+    !await c.env.DB.prepare("SELECT 1 FROM blocks WHERE (blocker_id=?1 AND blocked_id=?2) OR (blocked_id=?2 AND blocker_id=?1)").bind(viewerId,row.authorId).first();
+  if (row.authorId === viewerId) return true;
+  if (row.audience === "private") return false;
+  if (!await canViewOwnerContent(c, viewerId, row.authorId)) return false;
+  return row.audience !== "followers" || !!viewerId && await isFollowing(c, viewerId, row.authorId);
+}
+function toStory(row, viewedByMe, viewerId) {
+  const overlay = parseOverlay(row.overlay);
+  if (viewerId !== row.authorId) {
+    for (const layer of overlay?.scene?.layers ?? []) delete layer.correct;
+  }
+  const storyMedia = mediaRef(row);
+  if (row.groupId) {
+    const privateUrl = url => url ? url + (url.includes("?") ? "&" : "?") + "groupStory=" + encodeURIComponent(row.id) : url;
+    storyMedia.url = privateUrl(storyMedia.url);
+    storyMedia.thumbUrl = privateUrl(storyMedia.thumbUrl);
+    for (const layer of overlay?.scene?.layers ?? []) {
+      if (layer.kind === "image" && /^[0-9A-Z]{26}$/.test(layer.mediaId || "")) layer.previewUrl = privateUrl(mediaUrl(layer.mediaId));
+    }
+  }
   return {
     id: row.id,
     author: authorFrom(row),
-    media: mediaRef(row),
+    media: storyMedia,
     caption: row.caption,
-    overlay: parseOverlay(row.overlay),
+    overlay,
+    audience: row.groupId ? "group" : row.circleId ? "circle" : row.audience,
+    groupId: row.groupId || undefined,
     viewCount: row.viewCount,
     viewedByMe,
     expiresAt: new Date(row.expiresAt).toISOString(),
@@ -16173,7 +16883,13 @@ async function listStoryGroups(c, viewerId, authorIds) {
   if (authorIds.length === 0) return [];
   const rows = await db(c).select(storyColumns).from(stories).innerJoin(users, eq(users.id, stories.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, stories.mediaId)).where(
     and(
-      inArray(stories.userId, authorIds),
+      or(and(sql`stories.circle_id IS NULL AND stories.group_id IS NULL`,inArray(stories.userId, authorIds),
+        or(eq(stories.userId, viewerId), ne(stories.audience, "private"))),
+        sql`EXISTS(SELECT 1 FROM circle_members cm JOIN circle_groups cg ON cg.id=cm.circle_id WHERE cg.deleted_at IS NULL AND cm.circle_id=stories.circle_id AND cm.user_id=${viewerId})
+          AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=${viewerId} AND blocked_id=stories.user_id) OR (blocked_id=${viewerId} AND blocker_id=stories.user_id))`,
+        sql`EXISTS(SELECT 1 FROM conversation_participants p JOIN conversations g ON g.id=p.conversation_id
+          WHERE g.is_group=1 AND g.id=stories.group_id AND p.user_id=${viewerId})
+          AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=${viewerId} AND blocked_id=stories.user_id) OR (blocked_id=${viewerId} AND blocker_id=stories.user_id))`),
       isNull(stories.deletedAt),
       gt(stories.expiresAt, Date.now()),
       eq(media.status, "ready")
@@ -16190,22 +16906,30 @@ async function listStoryGroups(c, viewerId, authorIds) {
     )
   );
   const seenSet = new Set(seen.map((s) => s.storyId));
+  const groupIds = [...new Set(rows.map(row => row.groupId).filter(Boolean))];
+  const communityGroups = new Map();
+  for (let start = 0; start < groupIds.length; start += 80) {
+    const ids = groupIds.slice(start, start + 80);
+    const info = await c.env.DB.prepare(`SELECT id,title,avatar_url,is_verified FROM conversations WHERE is_group=1 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all();
+    for (const group of info.results) communityGroups.set(group.id, {id:group.id,title:group.title || "Group",avatarUrl:group.avatar_url,isVerified:!!group.is_verified});
+  }
   const groups = /* @__PURE__ */ new Map();
   for (const row of rows) {
-    let group3 = groups.get(row.authorId);
+    const groupKey = row.groupId ? "group:" + row.groupId : "user:" + row.authorId;
+    let group3 = groups.get(groupKey);
     if (!group3) {
-      group3 = { author: authorFrom(row), stories: [], hasUnseen: false };
-      groups.set(row.authorId, group3);
+      group3 = { author: authorFrom(row), communityGroup: row.groupId ? communityGroups.get(row.groupId) : undefined, stories: [], hasUnseen: false };
+      groups.set(groupKey, group3);
     }
-    const story = toStory(row, row.authorId === viewerId || seenSet.has(row.id));
+    const story = toStory(row, row.authorId === viewerId || seenSet.has(row.id), viewerId);
     group3.stories.push(story);
     if (!story.viewedByMe) group3.hasUnseen = true;
   }
   const list = [...groups.values()];
   for (const group3 of list) group3.stories.reverse();
   list.sort((a, b) => {
-    if (a.author.id === viewerId) return -1;
-    if (b.author.id === viewerId) return 1;
+    if (!a.communityGroup && a.author.id === viewerId) return -1;
+    if (!b.communityGroup && b.author.id === viewerId) return 1;
     if (a.hasUnseen !== b.hasUnseen) return a.hasUnseen ? -1 : 1;
     return 0;
   });
@@ -16217,10 +16941,14 @@ async function getStory(c, storyId) {
   return rows[0] ?? null;
 }
 __name(getStory, "getStory");
-async function storiesForMessages(c, ids) {
+async function storiesForMessages(c, ids, viewerId) {
   if (ids.length === 0) return /* @__PURE__ */ new Map();
-  const rows = await db(c).select(storyColumns).from(stories).innerJoin(users, eq(users.id, stories.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, stories.mediaId)).where(inArray(stories.id, ids));
-  return new Map(rows.map((row) => [row.id, toStory(row, false)]));
+  const rows = await db(c).select(storyColumns).from(stories).innerJoin(users, eq(users.id, stories.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, stories.mediaId)).where(and(inArray(stories.id, ids), isNull(stories.deletedAt)));
+  const result = new Map();
+  for (const row of rows) {
+    if (row.expiresAt > Date.now() && await storyVisible(c, viewerId, row)) result.set(row.id, toStory(row, false, viewerId));
+  }
+  return result;
 }
 __name(storiesForMessages, "storiesForMessages");
 async function recordStoryView(c, storyId, viewerId) {
@@ -16267,9 +16995,11 @@ async function listHighlights(c, ownerId) {
   });
 }
 __name(listHighlights, "listHighlights");
-async function listHighlightStories(c, highlightId) {
+async function listHighlightStories(c, highlightId, viewerId) {
   const rows = await db(c).select({ ...storyColumns, position: highlightItems.position }).from(highlightItems).innerJoin(stories, eq(stories.id, highlightItems.storyId)).innerJoin(users, eq(users.id, stories.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, stories.mediaId)).where(and(eq(highlightItems.highlightId, highlightId), isNull(stories.deletedAt))).orderBy(highlightItems.position);
-  return rows.map((row) => toStory(row, true));
+  const visible = [];
+  for (const row of rows) if (await storyVisible(c, viewerId, row)) visible.push(toStory(row, true, viewerId));
+  return visible;
 }
 __name(listHighlightStories, "listHighlightStories");
 
@@ -16282,21 +17012,32 @@ highlightsRouter.use("*", requireAuth);
 storiesRouter.post("/", writeLimit2, async (c) => {
   const user = currentUser(c);
   const input = await parseOrThrow(createStorySchema, await jsonBody(c));
-  await assertMediaOwnership(c, [input.mediaId], user.id);
-  const rows = await db(c).select().from(media).where(eq(media.id, input.mediaId)).limit(1);
-  const asset = rows[0];
-  if (!asset || asset.status !== "ready") throw badRequest("That media is not ready yet");
+  if (input.circleId && input.groupId) throw badRequest("Choose either a circle or a group");
+  if(input.circleId) await requireCirclePublisher(c,input.circleId,user.id);
+  if(input.groupId) {
+    const access = await groupAccess(c,input.groupId,user.id);
+    if (!access.can.send) throw forbidden("You cannot share stories with this group");
+  }
+  const stickerIds = [...new Set((input.overlay?.scene?.layers ?? []).filter((layer) => layer.kind === "image").map((layer) => layer.mediaId))];
+  const mediaIds = [...new Set([input.mediaId, ...stickerIds])];
+  await assertMediaOwnership(c, mediaIds, user.id);
+  const rows = await db(c).select().from(media).where(inArray(media.id, mediaIds));
+  const assets = new Map(rows.map((row) => [row.id, row]));
+  if (!mediaIds.every((id) => assets.get(id)?.status === "ready")) throw badRequest("That media is not ready yet");
+  if (stickerIds.some((id) => assets.get(id)?.kind !== "image" || assets.get(id)?.purpose !== "story")) throw badRequest("Story stickers must be image uploads");
+  if((input.circleId || input.groupId) && assets.get(input.mediaId)?.purpose!=="story") throw badRequest("Choose a story upload");
+  if (assets.get(input.mediaId)?.purpose === "message") throw badRequest("Chat attachments cannot be published as stories");
   const id2 = nextId();
   const now2 = Date.now();
-  await db(c).insert(stories).values({
-    id: id2,
-    userId: user.id,
-    mediaId: input.mediaId,
-    caption: input.caption ?? "",
-    overlay: input.overlay ? JSON.stringify(input.overlay) : null,
-    createdAt: now2,
-    expiresAt: now2 + STORY_TTL_MS2
-  });
+  const database = c.env.DB;
+  await database.batch([
+    database.prepare("INSERT INTO stories (id, user_id, media_id, caption, overlay, audience, circle_id, group_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(
+      id2, user.id, input.mediaId, input.caption ?? "", input.overlay ? JSON.stringify(input.overlay) : null, (input.circleId || input.groupId) ? "private" : input.audience ?? "default", input.circleId??null, input.groupId??null, now2, now2 + STORY_TTL_MS2
+    ),
+    ...stickerIds.map((id) => database.prepare("INSERT INTO story_assets (story_id, media_id) VALUES (?, ?)").bind(id2, id))
+  ]);
+  if(input.circleId) emitCommunity(c,"circle",input.circleId,"Shared a story");
+  if(input.groupId) emitCommunity(c,"conversation",input.groupId,"Shared a story");
   return c.json({ story: { id: id2, expiresAt: new Date(now2 + STORY_TTL_MS2).toISOString() } }, 201);
 });
 storiesRouter.get("/", async (c) => {
@@ -16312,24 +17053,78 @@ storiesRouter.get("/", async (c) => {
 storiesRouter.get("/:id{[0-9A-Z]{26}}", async (c) => {
   const user = currentUser(c);
   const story = await getStory(c, c.req.param("id"));
-  if (!story || story.expiresAt <= Date.now()) throw notFound("Story has expired");
-  if (story.authorId !== user.id) {
-    const allowed = await canViewOwnerContent(c, user.id, story.authorId);
-    if (!allowed) throw notFound("Story not found");
-  }
-  return c.json({ story: toStory(story, false) });
+  if (!story || story.expiresAt <= Date.now() || !await storyVisible(c, user.id, story)) throw notFound("Story not found");
+  return c.json({ story: toStory(story, false, user.id) });
 });
 storiesRouter.post("/:id{[0-9A-Z]{26}}/view", writeLimit2, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
   const story = await getStory(c, id2);
-  if (!story) throw notFound("Story not found");
-  if (story.authorId !== user.id) {
-    const allowed = await canViewOwnerContent(c, user.id, story.authorId);
-    if (!allowed) throw notFound("Story not found");
-  }
+  if (!story || story.expiresAt <= Date.now() || !await storyVisible(c, user.id, story)) throw notFound("Story not found");
   await recordStoryView(c, id2, user.id);
   return c.body(null, 204);
+});
+async function storyLikeContext(c) {
+  const user = currentUser(c);
+  const story = await getStory(c, c.req.param("id"));
+  if (!story || story.expiresAt <= Date.now() || !await storyVisible(c, user.id, story)) throw notFound("Story not found");
+  return { user, story, db: c.env.DB };
+}
+storiesRouter.get("/:id{[0-9A-Z]{26}}/like", async (c) => {
+  const { user, story, db } = await storyLikeContext(c);
+  const row = await db.prepare("SELECT 1 FROM story_likes WHERE story_id = ? AND user_id = ?").bind(story.id, user.id).first();
+  return c.json({ liked: Boolean(row) });
+});
+storiesRouter.post("/:id{[0-9A-Z]{26}}/like", writeLimit2, async (c) => {
+  const { user, story, db } = await storyLikeContext(c);
+  if (story.authorId === user.id) throw forbidden("You cannot like your own story");
+  const input = await jsonBody(c);
+  if (typeof input?.liked !== "boolean") throw badRequest("Choose a valid story like state");
+  const key = `story-like:${story.id}:${user.id}`;
+  if (input.liked) {
+    const row = await db.prepare("INSERT OR IGNORE INTO story_likes (story_id,user_id,created_at) VALUES (?,?,?) RETURNING user_id")
+      .bind(story.id, user.id, Date.now()).first();
+    if (row) await notify(c, { userId: story.authorId, actorId: user.id, type: "like", entityType: "story", entityId: story.id, dedupeKey: key });
+  } else {
+    await db.prepare("DELETE FROM story_likes WHERE story_id = ? AND user_id = ?").bind(story.id, user.id).run();
+    await removeNotification(c, story.authorId, key);
+  }
+  return c.json({ liked: input.liked });
+});
+async function storyResponseContext(c) {
+  const user = currentUser(c);
+  const story = await getStory(c, c.req.param("id"));
+  if (!story || story.expiresAt <= Date.now() || !await storyVisible(c, user.id, story)) throw notFound("Story not found");
+  const layer = parseOverlay(story.overlay)?.scene?.layers?.find((item) => item.id === c.req.param("element"));
+  if (!layer || layer.hidden || !["poll", "quiz", "question", "slider"].includes(layer.kind)) throw notFound("Sticker not found");
+  return { user, story, layer, db: c.env.DB };
+}
+async function storyResponseResults(ctx) {
+  const { user, story, layer, db } = ctx;
+  const mine = await db.prepare("SELECT answer FROM story_responses WHERE story_id = ? AND element_id = ? AND viewer_id = ?").bind(story.id, layer.id, user.id).first();
+  const author = story.authorId === user.id;
+  if (layer.kind === "question") {
+    const rows = author ? await db.prepare("SELECT answer FROM story_responses WHERE story_id = ? AND element_id = ? LIMIT 100").bind(story.id, layer.id).all() : null;
+    return { mine: mine?.answer ?? null, answers: rows?.results.map((row) => row.answer) ?? [] };
+  }
+  if (layer.kind === "slider") {
+    const result = author || mine ? await db.prepare("SELECT COUNT(*) AS count, AVG(CAST(answer AS INTEGER)) AS average FROM story_responses WHERE story_id = ? AND element_id = ?").bind(story.id, layer.id).first() : null;
+    return { mine: mine?.answer ?? null, count: result?.count ?? 0, average: result?.average ?? null };
+  }
+  const rows = author || mine ? await db.prepare("SELECT answer, COUNT(*) AS votes FROM story_responses WHERE story_id = ? AND element_id = ? GROUP BY answer").bind(story.id, layer.id).all() : null;
+  return { mine: mine?.answer ?? null, votes: layer.options.map((_, index) => rows?.results.find((row) => Number(row.answer) === index)?.votes ?? 0), correct: layer.kind === "quiz" && (author || mine) ? layer.correct : null };
+}
+storiesRouter.get("/:id{[0-9A-Z]{26}}/responses/:element", async (c) => c.json(await storyResponseResults(await storyResponseContext(c))));
+storiesRouter.post("/:id{[0-9A-Z]{26}}/responses/:element", writeLimit2, async (c) => {
+  const ctx = await storyResponseContext(c);
+  if (ctx.user.id === ctx.story.authorId) throw forbidden("You cannot respond to your own story");
+  const { answer } = await jsonBody(c);
+  if (typeof answer !== "string" || !answer.trim() || answer.length > 200) throw badRequest("Enter a valid response");
+  if (ctx.layer.kind === "slider") {
+    if (!/^(?:0|[1-9][0-9]?|100)$/.test(answer)) throw badRequest("Choose a rating between 0 and 100");
+  } else if (ctx.layer.kind !== "question" && !ctx.layer.options.some((_, index) => String(index) === answer)) throw badRequest("Choose a valid answer");
+  await ctx.db.prepare("INSERT INTO story_responses (story_id, element_id, viewer_id, answer) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(ctx.story.id, ctx.layer.id, ctx.user.id, answer.trim()).run();
+  return c.json(await storyResponseResults(ctx));
 });
 storiesRouter.get("/:id{[0-9A-Z]{26}}/viewers", async (c) => {
   const user = currentUser(c);
@@ -16379,7 +17174,7 @@ highlightsRouter.get("/:id{[0-9A-Z]{26}}", async (c) => {
   }
   return c.json({
     highlight: { id: highlight.id, title: highlight.title },
-    stories: await listHighlightStories(c, highlight.id)
+    stories: await listHighlightStories(c, highlight.id, viewer.id)
   });
 });
 highlightsRouter.post("/", writeLimit2, async (c) => {
@@ -16446,9 +17241,11 @@ var columns = {
   caption: reels.caption,
   audioTitle: reels.audioTitle,
   likeCount: reels.likeCount,
+  viewCount: reels.viewCount,
   commentCount: reels.commentCount,
   createdAt: reels.createdAt,
   authorId: reels.userId,
+  authorIsPrivate: users.isPrivate,
   username: users.username,
   fullName: users.fullName,
   avatarMediaId: userProfiles.avatarMediaId,
@@ -16474,11 +17271,13 @@ async function hydrate(c, rows, viewerId) {
   return rows.map((row) => ({
     id: row.id,
     author: authorFrom(row),
+    visibility: row.authorIsPrivate === false ? "public" : "followers",
     media: {
       id: row.mediaId,
       kind: row.kind,
       url: `/media/${row.mediaId}`,
       thumbUrl: row.thumbKey ? `/media/${row.mediaId}?variant=thumb` : null,
+      hasThumbnail: !!row.thumbKey,
       width: row.width,
       height: row.height,
       durationMs: row.durationMs,
@@ -16488,6 +17287,7 @@ async function hydrate(c, rows, viewerId) {
     audioTitle: row.audioTitle,
     music: null,
     likeCount: row.likeCount,
+    viewCount: Number(row.viewCount || 0),
     commentCount: row.commentCount,
     likedByMe: liked.has(row.id),
     savedByMe: saved.has(row.id),
@@ -16500,17 +17300,55 @@ reelsRouter.get("/", async (c) => {
   const viewer = c.get("user");
   const limit = limitSchema.parse(c.req.query("limit") ?? 10);
   const cursor = decodeCursor(c.req.query("cursor"));
+  if (viewer && ["home_rotating", "for_you", "home_latest"].includes(c.req.query("mode"))) {
+    const personalized = c.req.query("mode") === "for_you" || c.req.query("rank") === "personalized";
+    const chronological = c.req.query("mode") === "home_latest";
+    const publicDiscovery = chronological || c.req.query("scope") === "all" || c.req.query("mode") === "for_you";
+    const conditions = [publishedContent(reels), eq(media.status, "ready"), sql`(${reels.userId} = ${viewer.id} OR (
+      NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ${viewer.id} AND b.blocked_id = ${reels.userId}) OR (b.blocker_id = ${reels.userId} AND b.blocked_id = ${viewer.id}))
+      AND (EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewer.id} AND f.following_id = ${reels.userId}) OR (${publicDiscovery} AND ${users.isPrivate} = 0 AND ${users.status} = 'active'))
+    ))`];
+    if (personalized) conditions.push(eq(users.status, "active"), notReported(viewer.id, "reel", reels.id));
+    const base = (selection) => db(c).select(selection).from(reels).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId));
+    if (chronological) {
+      if (cursor) conditions.push(or(lt(reels.createdAt, cursor.createdAt), and(eq(reels.createdAt, cursor.createdAt), lt(reels.id, cursor.id))));
+      const rows = await base(columns).where(and(...conditions)).orderBy(desc(reels.createdAt), desc(reels.id)).limit(limit + 1);
+      const page = rows.slice(0, limit), last = page[page.length - 1];
+      return c.json({ items: await hydrate(c, page, viewer.id), nextCursor: rows.length > limit && last ? encodeCursor(last.createdAt, last.id) : null });
+    }
+    const result = await rotatingPage({ conditions, dateColumn: reels.createdAt, idColumn: reels.id, cursor: c.req.query("cursor"), previous: c.req.query("previous"), limit,
+      fresh: personalized && c.req.query("fresh") === "1" ? 2 : false,
+      explore: sql`(SELECT COUNT(*) FROM (SELECT 1 FROM reel_views rv WHERE rv.reel_id = ${reels.id} LIMIT 30)) < 30`,
+      seenAt: (tier, cutoff, fresh) => {
+        const viewed = sql`EXISTS (SELECT 1 FROM reel_views rv WHERE rv.reel_id = ${reels.id} AND rv.user_id = ${viewer.id} AND rv.viewed_at <= ${cutoff})`;
+        return fresh ? freshCondition(viewer.id, "reel", reels.id, viewed, tier, cutoff, fresh) : tier ? viewed : sql`NOT ${viewed}`;
+      },
+      count: async (where) => Number((await base({ n: sql`count(*)` }).where(and(...where)))[0].n),
+      anchors: async (where, size, offset) => {
+        const total = base({ count: sql`count(*)` }).where(and(...where));
+        return base({ id: reels.id, createdAt: reels.createdAt }).where(and(...where))
+          .orderBy(desc(reels.createdAt), desc(reels.id)).limit(size)
+          .offset(offset ?? sql`abs(random() % max(1, (${total})))`);
+      },
+      rows: async (where, size, offset) => base(columns).where(and(...where)).orderBy(desc(reels.createdAt), desc(reels.id)).limit(size).offset(offset),
+    });
+    let items = await hydrate(c, result.rows, viewer.id);
+    if (personalized) items = await rankDiscovery(c, viewer.id, "reel", items, c.req.query("previous"), result.fresh);
+    await recordFeedDelivery(c, viewer.id, "reel", items, result, !c.req.query("cursor"));
+    return c.json({ items: items.map((item) => ({ ...item, feedUnseen: result.tier === 0 || result.fresh === 2 && result.tier === 1 })), nextCursor: result.nextCursor, nextHasUnseen: result.nextHasUnseen });
+  }
   let authorIds;
   if (viewer) {
     const visible = await visibleAuthorIds(c, viewer.id);
-    const blocked = await excludeBlocked(c, viewer.id, visible);
-    authorIds = [.../* @__PURE__ */ new Set([viewer.id, ...visible])].filter((id2) => !blocked.has(id2));
+    const candidates = [.../* @__PURE__ */ new Set([viewer.id, ...visible])];
+    const blocked = await excludeBlocked(c, viewer.id, candidates);
+    authorIds = candidates.filter((id2) => !blocked.has(id2));
   } else {
     const publicAuthors = await db(c).select({ id: users.id }).from(users).where(eq(users.isPrivate, false));
     authorIds = publicAuthors.map((row) => row.id);
   }
   if (authorIds.length === 0) return c.json({ items: [], nextCursor: null });
-  const conditions = [isNull(reels.deletedAt), eq(media.status, "ready"), inArray(reels.userId, authorIds)];
+  const conditions = [publishedContent(reels), eq(media.status, "ready"), inArray(reels.userId, authorIds)];
   if (cursor) {
     conditions.push(
       or(lt(reels.createdAt, cursor.createdAt), and(eq(reels.createdAt, cursor.createdAt), lt(reels.id, cursor.id)))
@@ -16533,7 +17371,7 @@ reelsRouter.get("/saved/me", requireAuth, async (c) => {
     .innerJoin(userProfiles, eq(userProfiles.userId, users.id))
     .innerJoin(media, eq(media.id, reels.mediaId))
     .where(and(
-      eq(savedReels.userId, viewer.id), isNull(reels.deletedAt),
+      eq(savedReels.userId, viewer.id), publishedContent(reels),
       eq(media.status, "ready"), eq(users.status, "active"),
       or(eq(users.id, viewer.id), eq(users.isPrivate, false),
         sql`EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewer.id} AND f.following_id = ${users.id})`),
@@ -16554,7 +17392,7 @@ reelsRouter.get("/history", requireAuth, async (c) => {
   const rows = await db(c).select({ ...columns, viewedAt: reelViews.viewedAt }).from(reelViews).innerJoin(reels, eq(reels.id, reelViews.reelId)).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId)).where(
     and(
       eq(reelViews.userId, viewer.id),
-      isNull(reels.deletedAt),
+      publishedContent(reels),
       eq(media.status, "ready"),
       inArray(reels.userId, authorIds)
     )
@@ -16580,11 +17418,12 @@ reelsRouter.post("/", requireAuth, writeLimit3, async (c) => {
     musicId: null,
     createdAt: Date.now()
   });
+  await notifyMentions(c, user.id, user.id, "reel", id2, input.caption);
   return c.json({ id: id2 }, 201);
 });
 reelsRouter.get("/:id{[0-9A-Z]{26}}", async (c) => {
   const viewer = c.get("user");
-  const rows = await db(c).select(columns).from(reels).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId)).where(and(eq(reels.id, c.req.param("id")), isNull(reels.deletedAt))).limit(1);
+  const rows = await db(c).select(columns).from(reels).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId)).where(and(eq(reels.id, c.req.param("id")), publishedContent(reels))).limit(1);
   const row = rows[0];
   if (!row) throw notFound("Reel not found");
   if (viewer && viewer.id !== row.authorId) {
@@ -16605,19 +17444,22 @@ reelsRouter.delete("/:id{[0-9A-Z]{26}}", requireAuth, async (c) => {
 reelsRouter.post("/:id{[0-9A-Z]{26}}/view", requireAuth, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
-  const rows = await db(c).select({ userId: reels.userId }).from(reels).where(and(eq(reels.id, id2), isNull(reels.deletedAt))).limit(1);
+  const rows = await db(c).select({ userId: reels.userId }).from(reels).where(and(eq(reels.id, id2), publishedContent(reels))).limit(1);
   const reel = rows[0];
   if (!reel || !await canViewOwnerContent(c, user.id, reel.userId)) throw notFound("Reel not found");
-  await db(c).insert(reelViews).values({ reelId: id2, userId: user.id, viewedAt: Date.now() }).onConflictDoUpdate({
-    target: [reelViews.reelId, reelViews.userId],
-    set: { viewedAt: Date.now() }
-  });
-  return c.json({ ok: true });
+  const now2 = Date.now();
+  await c.env.DB.batch([
+    c.env.DB.prepare("INSERT OR IGNORE INTO reel_views (reel_id,user_id,viewed_at) VALUES (?,?,?)").bind(id2, user.id, now2),
+    c.env.DB.prepare("UPDATE reels SET view_count = view_count + changes() WHERE id = ?").bind(id2),
+    c.env.DB.prepare("UPDATE reel_views SET viewed_at = ? WHERE reel_id = ? AND user_id = ?").bind(now2, id2, user.id)
+  ]);
+  const count = await c.env.DB.prepare("SELECT view_count FROM reels WHERE id = ?").bind(id2).first();
+  return c.json({ ok: true, viewCount: Number(count?.view_count || 0) });
 });
 reelsRouter.post("/:id{[0-9A-Z]{26}}/like", requireAuth, writeLimit3, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
-  const rows = await db(c).select().from(reels).where(and(eq(reels.id, id2), isNull(reels.deletedAt))).limit(1);
+  const rows = await db(c).select().from(reels).where(and(eq(reels.id, id2), publishedContent(reels))).limit(1);
   if (!rows[0]) throw notFound("Reel not found");
   const existing = await db(c).select().from(reelLikes).where(and(eq(reelLikes.reelId, id2), eq(reelLikes.userId, user.id))).limit(1);
   if (existing[0]) {
@@ -16639,7 +17481,7 @@ reelsRouter.post("/:id{[0-9A-Z]{26}}/like", requireAuth, writeLimit3, async (c) 
 reelsRouter.post("/:id{[0-9A-Z]{26}}/save", requireAuth, writeLimit3, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
-  const rows = await db(c).select().from(reels).where(and(eq(reels.id, id2), isNull(reels.deletedAt))).limit(1);
+  const rows = await db(c).select().from(reels).where(and(eq(reels.id, id2), publishedContent(reels))).limit(1);
   if (!rows[0]) throw notFound("Reel not found");
   const existing = await db(c).select().from(savedReels).where(and(eq(savedReels.reelId, id2), eq(savedReels.userId, user.id))).limit(1);
   if (existing[0]) {
@@ -16652,44 +17494,68 @@ reelsRouter.post("/:id{[0-9A-Z]{26}}/save", requireAuth, writeLimit3, async (c) 
 reelsRouter.get("/:id{[0-9A-Z]{26}}/comments", async (c) => {
   const viewer = c.get("user");
   const id2 = c.req.param("id");
-  const rows = await db(c).select({
+  const [reel] = await db(c).select({ userId: reels.userId }).from(reels).where(and(eq(reels.id, id2), publishedContent(reels))).limit(1);
+  if (!reel || !await canViewOwnerContent(c, viewer?.id ?? null, reel.userId)) throw notFound("Reel not found");
+  const likeCount = sql`(SELECT COUNT(*) FROM reel_comment_likes l WHERE l.comment_id = ${reelComments.id})`;
+  const paging = commentPaging(c, reelComments.createdAt, reelComments.id, likeCount, false);
+  const selectComments = () => db(c).select({
     id: reelComments.id,
+    parentId: reelComments.parentId,
     body: reelComments.body,
     createdAt: reelComments.createdAt,
     authorId: users.id,
+    likeCount,
+    likedByMe: sql`EXISTS (SELECT 1 FROM reel_comment_likes l WHERE l.comment_id = ${reelComments.id} AND l.user_id = ${viewer?.id ?? null})`,
+
     username: users.username,
     fullName: users.fullName,
     avatarMediaId: userProfiles.avatarMediaId,
     isVerified: users.isVerified,
     verificationColor: users.verificationColor
-  }).from(reelComments).innerJoin(users, eq(users.id, reelComments.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(reelComments.reelId, id2)).orderBy(desc(reelComments.createdAt)).limit(100);
+  }).from(reelComments).innerJoin(users, eq(users.id, reelComments.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id));
+  const rows = await selectComments().where(and(eq(reelComments.reelId, id2), isNull(reelComments.deletedAt), paging.boundary)).orderBy(...paging.order).limit(101);
+  const hasMore = rows.length > 100;
+  if (hasMore) rows.pop();
+  const oldest = rows[rows.length - 1];
+  const focus = c.req.query("focus");
+  if (!paging.cursor && /^[0-9A-Z]{26}$/.test(focus || "") && !rows.some(row => row.id === focus)) {
+    const [match] = await selectComments().where(and(eq(reelComments.reelId, id2), eq(reelComments.id, focus), isNull(reelComments.deletedAt))).limit(1);
+    if (match) rows.push(match);
+  }
   const items = rows.map((row) => ({
     id: row.id,
-    postId: row.id,
-    parentId: null,
+    postId: id2,
+    parentId: row.parentId,
     body: row.body,
     createdAt: new Date(row.createdAt).toISOString(),
     author: authorFrom(row),
-    likeCount: 0,
-    likedByMe: false,
+    likeCount: Number(row.likeCount),
+    likedByMe: Boolean(row.likedByMe),
     isMine: viewer?.id === row.authorId
   }));
-  return c.json({ items: items.reverse() });
+  return c.json({ items: paging.defaultOrder ? items.reverse() : items, nextCursor: hasMore && oldest ? paging.next(oldest) : null });
 });
 reelsRouter.post("/:id{[0-9A-Z]{26}}/comments", requireAuth, writeLimit3, async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
-  const rows = await db(c).select().from(reels).where(and(eq(reels.id, id2), isNull(reels.deletedAt))).limit(1);
-  if (!rows[0]) throw notFound("Reel not found");
+  const rows = await db(c).select().from(reels).where(and(eq(reels.id, id2), publishedContent(reels))).limit(1);
+  if (!rows[0] || !await canViewOwnerContent(c, user.id, rows[0].userId)) throw notFound("Reel not found");
   const input = await parseOrThrow(createCommentSchema, await jsonBody(c));
+  if (input.parentId) {
+    const [parent] = await db(c).select({ id: reelComments.id }).from(reelComments)
+      .where(and(eq(reelComments.id, input.parentId), eq(reelComments.reelId, id2), isNull(reelComments.deletedAt))).limit(1);
+    if (!parent) throw badRequest("That comment does not belong to this reel");
+  }
   const commentId = nextId();
   await db(c).insert(reelComments).values({
     id: commentId,
     reelId: id2,
     userId: user.id,
     body: input.body,
+    parentId: input.parentId ?? null,
     createdAt: Date.now()
   });
+  const commentCount = await refreshCommentCount(c, "reel", id2);
   await notify(c, {
     userId: rows[0].userId,
     actorId: user.id,
@@ -16697,10 +17563,41 @@ reelsRouter.post("/:id{[0-9A-Z]{26}}/comments", requireAuth, writeLimit3, async 
     entityType: "reel",
     entityId: id2,
     preview: input.body.slice(0, 120),
-    dedupeKey: `comment:${id2}`
+    dedupeKey: `comment:${commentId}`
   });
-  return c.json({ id: commentId }, 201);
+  await notifyMentions(c, user.id, rows[0].userId, "reel", id2, input.body, "public", commentId);
+  const [identity] = await db(c).select({ isVerified: users.isVerified, badgeColor: users.verificationColor }).from(users).where(eq(users.id, user.id)).limit(1);
+  return c.json({ id: commentId, commentCount, comment: { id: commentId, body: input.body, parentId: input.parentId ?? null, author: { id: user.id, username: user.username, fullName: user.fullName, avatarUrl: avatarUrl(user.avatarMediaId), ...identity, isVerified: !!identity?.isVerified }, isMine: true, createdAt: new Date().toISOString() } }, 201);
 });
+for (const method of ["PATCH", "DELETE"]) {
+  reelsRouter.on(method, "/:id{[0-9A-Z]{26}}/comments/:commentId", requireAuth, writeLimit3, async (c) => {
+    const viewer = currentUser(c), reelId = c.req.param("id"), commentId = c.req.param("commentId");
+    const [row] = await db(c).select({ author: reelComments.userId, owner: reels.userId }).from(reelComments)
+      .innerJoin(reels, eq(reels.id, reelComments.reelId)).where(and(eq(reelComments.id, commentId), eq(reels.id, reelId), isNull(reelComments.deletedAt), publishedContent(reels))).limit(1);
+    if (!row || !await canViewOwnerContent(c, viewer.id, row.owner)) throw notFound("Comment not found");
+    if (row.author !== viewer.id) throw forbidden("Only the comment author can change it");
+    const change = method === "PATCH" ? { body: parseOrThrow(createCommentSchema, await jsonBody(c)).body } : { deletedAt: Date.now() };
+    await db(c).update(reelComments).set(change).where(and(eq(reelComments.id, commentId), eq(reelComments.userId, viewer.id), isNull(reelComments.deletedAt)));
+    return c.json(method === "PATCH" ? { id: commentId, body: change.body } : { ok: true, commentCount: await refreshCommentCount(c, "reel", reelId) });
+  });
+}
+for (const method of ["POST", "DELETE"]) {
+  reelsRouter.on(method, "/:id{[0-9A-Z]{26}}/comments/:commentId/like", requireAuth, writeLimit3, async (c) => {
+    const viewer = currentUser(c), reelId = c.req.param("id"), commentId = c.req.param("commentId");
+    const [row] = await db(c).select({ owner: reels.userId }).from(reelComments)
+      .innerJoin(reels, eq(reels.id, reelComments.reelId)).where(and(eq(reelComments.id, commentId), eq(reels.id, reelId), isNull(reelComments.deletedAt), publishedContent(reels))).limit(1);
+    if (!row || !await canViewOwnerContent(c, viewer.id, row.owner)) throw notFound("Comment not found");
+    const raw = c.env.DB;
+    const statements = [
+      method === "POST"
+        ? raw.prepare("INSERT INTO reel_comment_likes(comment_id,user_id,created_at) VALUES (?,?,?) ON CONFLICT(comment_id,user_id) DO NOTHING").bind(commentId, viewer.id, Date.now())
+        : raw.prepare("DELETE FROM reel_comment_likes WHERE comment_id = ? AND user_id = ?").bind(commentId, viewer.id),
+      raw.prepare("SELECT COUNT(*) AS n FROM reel_comment_likes WHERE comment_id = ?").bind(commentId)
+    ];
+    const [, result] = await raw.batch(statements);
+    return c.json({ liked: method === "POST", likeCount: Number(result.results[0].n) });
+  });
+}
 reelsRouter.get("/user/:username", async (c) => {
   const viewer = c.get("user");
   const username = c.req.param("username").toLowerCase();
@@ -16710,7 +17607,7 @@ reelsRouter.get("/user/:username", async (c) => {
     const allowed = await canViewOwnerContent(c, viewer.id, owner.id);
     if (!allowed) return c.json({ items: [] });
   }
-  const rows = await db(c).select(columns).from(reels).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId)).where(and(eq(reels.userId, owner.id), isNull(reels.deletedAt))).orderBy(desc(reels.createdAt)).limit(60);
+  const rows = await db(c).select(columns).from(reels).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId)).where(and(eq(reels.userId, owner.id), publishedContent(reels))).orderBy(desc(reels.createdAt)).limit(60);
   return c.json({ items: await hydrate(c, rows, viewer?.id ?? null) });
 });
 
@@ -16718,6 +17615,7 @@ reelsRouter.get("/user/:username", async (c) => {
 var conversationsRouter = new Hono3();
 var writeLimit4 = rateLimit({ bucket: "message", limit: 120, windowMs: 60 * 1e3 });
 conversationsRouter.use("*", requireAuth);
+conversationsRouter.use("*",async(c,next)=>{await next();c.header("Cache-Control","private, no-store");});
 var participantColumns = {
   userId: users.id,
   username: users.username,
@@ -16729,24 +17627,32 @@ var participantColumns = {
 };
 conversationsRouter.get("/", async (c) => {
   const user = currentUser(c);
-  const mine = await db(c).select({
+  const mineRequest = db(c).select({
     conversationId: conversationParticipants.conversationId,
     unreadCount: conversationParticipants.unreadCount,
+    isMuted: conversationParticipants.isMuted,
     lastReadAt: conversationParticipants.lastReadAt,
+    avatarUrl: sql`conversations.avatar_url`,
+    description: sql`conversations.description`,
+    isVerified: sql`conversations.is_verified`,
+    pinned: sql`EXISTS(SELECT 1 FROM conversation_prefs cp WHERE cp.user_id=${user.id} AND cp.conversation_id=conversations.id AND cp.pinned=1)`,
     lastMessageAt: conversations.lastMessageAt,
     isGroup: conversations.isGroup,
     title: conversations.title
   }).from(conversationParticipants).innerJoin(conversations, eq(conversations.id, conversationParticipants.conversationId)).where(eq(conversationParticipants.userId, user.id)).orderBy(desc(conversations.lastMessageAt)).limit(50);
-  if (mine.length === 0) return c.json({ items: [] });
+  const invitationsRequest = c.env.DB.prepare(`SELECT g.id,g.title,g.is_verified AS isVerified,g.avatar_url AS avatarUrl,u.username FROM group_requests r
+    JOIN conversations g ON g.id=r.conversation_id JOIN users u ON u.id=r.invited_by
+    WHERE r.user_id=? AND g.is_group=1 ORDER BY r.created_at DESC LIMIT 50`).bind(user.id).all();
+  const [mine, { results: invitations }] = await Promise.all([mineRequest, invitationsRequest]);
+  if (mine.length === 0) return c.json({ items: [],invitations });
   const ids = mine.map((row) => row.conversationId);
-  const others = await db(c).select({ conversationId: conversationParticipants.conversationId, ...participantColumns }).from(conversationParticipants).innerJoin(users, eq(users.id, conversationParticipants.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(inArray(conversationParticipants.conversationId, ids), ne(conversationParticipants.userId, user.id)));
-  const lastMessages = await db(c).select({
-    conversationId: messages.conversationId,
-    id: messages.id,
-    body: messages.body,
-    senderId: messages.senderId,
-    createdAt: messages.createdAt
-  }).from(messages).where(and(inArray(messages.conversationId, ids), isNull(messages.deletedAt))).orderBy(desc(messages.createdAt)).limit(200);
+  const othersRequest = db(c).select({ conversationId: conversationParticipants.conversationId, ...participantColumns }).from(conversationParticipants).innerJoin(users, eq(users.id, conversationParticipants.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(inArray(conversationParticipants.conversationId, ids), ne(conversationParticipants.userId, user.id), eq(users.status, "active")));
+  // One indexed lookup per conversation; a busy group cannot crowd out quieter rows.
+  const lastMessagesRequest = c.env.DB.prepare(`SELECT g.id AS conversationId,m.id,m.body,m.created_at AS createdAt,
+    m.sender_id AS senderId,u.username AS senderName FROM conversations g
+    JOIN messages m ON m.id=(SELECT id FROM messages WHERE conversation_id=g.id AND deleted_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 1)
+    LEFT JOIN users u ON u.id=m.sender_id WHERE g.id IN (${ids.map(()=>"?")})`).bind(...ids).all();
+  const [others, { results: lastMessages }] = await Promise.all([othersRequest, lastMessagesRequest]);
   const lastByConversation = /* @__PURE__ */ new Map();
   for (const row of lastMessages) {
     if (!lastByConversation.has(row.conversationId)) lastByConversation.set(row.conversationId, row);
@@ -16756,25 +17662,29 @@ conversationsRouter.get("/", async (c) => {
     return {
       id: row.conversationId,
       isGroup: row.isGroup,
-      title: row.title,
+      isVerified: !!row.isGroup && !!row.isVerified,
+      avatarUrl: row.avatarUrl, description: row.description, pinned: !!row.pinned,
+      title: row.title ?? (!row.isGroup && !others.some(p => p.conversationId === row.conversationId) ? "Deleted or inactive account" : null),
+      avatarSelf: row.isGroup && !row.avatarUrl ? {id:user.id, username:user.username, avatarUrl:avatarUrl(user.avatarMediaId)} : undefined,
       participants: others.filter((p) => p.conversationId === row.conversationId).map((p) => authorFrom({ ...p, authorId: p.userId })),
       lastMessage: last ? {
         body: last.body,
         createdAt: new Date(last.createdAt).toISOString(),
-        senderId: last.senderId
+        senderName: last.senderName, senderId: last.senderId
       } : null,
       unreadCount: row.unreadCount,
+      isMuted: row.isMuted,
       updatedAt: new Date(row.lastMessageAt ?? Date.now()).toISOString()
     };
   });
-  return c.json({ items });
+  return c.json({ items,invitations });
 });
 conversationsRouter.post("/", writeLimit4, async (c) => {
   const user = currentUser(c);
   const input = await parseOrThrow(startConversationSchema, await jsonBody(c));
   if (input.userId === user.id) throw badRequest("You cannot message yourself");
   if (await isBlocked(c, user.id, input.userId)) throw forbidden("You cannot message this account");
-  const target = await db(c).select({ id: users.id }).from(users).where(eq(users.id, input.userId)).limit(1);
+  const target = await db(c).select({ id: users.id }).from(users).where(and(eq(users.id, input.userId), eq(users.status, "active"))).limit(1);
   if (!target[0]) throw notFound("Account not found");
   const myConversations = await db(c).select({ conversationId: conversationParticipants.conversationId }).from(conversationParticipants).innerJoin(conversations, eq(conversations.id, conversationParticipants.conversationId)).where(and(eq(conversationParticipants.userId, user.id), eq(conversations.isGroup, false)));
   if (myConversations.length > 0) {
@@ -16850,6 +17760,11 @@ async function alixPresenceMap(c, viewerId, ids) {
 }
 
 
+function storyReactionPreview(body) {
+  const text = String(body || "").trim();
+  if (text.length > 32 || !/^[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}‍️0-9#*⃣]+$/u.test(text)) return null;
+  return /[\p{Extended_Pictographic}\p{Regional_Indicator}⃣]/u.test(text) ? text : null;
+}
 async function alixPublish(env, userIds, event) {
   const unique = [...new Set((userIds || []).filter(Boolean))];
   await Promise.all(unique.map(async (userId) => {
@@ -16871,19 +17786,42 @@ async function alixConversationPeers(c, conversationId, exceptUserId) {
   ).bind(conversationId, exceptUserId).all();
   return (rows.results || []).map((row) => row.user_id);
 }
+// Check at insertion time so a block committed after a request started still wins.
+const directMessageGate = `EXISTS (
+  SELECT 1 FROM conversation_participants p JOIN users u ON u.id = p.user_id AND u.status = 'active'
+  WHERE p.conversation_id = ? AND p.user_id <> ? AND NOT EXISTS (
+    SELECT 1 FROM blocks b WHERE
+      (b.blocker_id = ? AND b.blocked_id = p.user_id) OR
+      (b.blocker_id = p.user_id AND b.blocked_id = ?)
+  )
+)`;
+async function directSendError(c, conversationId, userId) {
+  const peer = await c.env.DB.prepare(
+    "SELECT p.user_id AS id FROM conversation_participants p JOIN users u ON u.id=p.user_id WHERE p.conversation_id=? AND p.user_id<>? AND u.status='active' LIMIT 1"
+  ).bind(conversationId,userId).first();
+  return !peer ? forbidden("This account is no longer available to message") :
+    forbidden("Messaging is unavailable for this contact");
+}
 conversationsRouter.get("/:id{[0-9A-Z]{26}}", async (c) => {
   const user = currentUser(c);
   const id2 = c.req.param("id");
   await assertMember(c, id2, user.id);
-  const rows = await db(c).select({ id: conversations.id, isGroup: conversations.isGroup, title: conversations.title }).from(conversations).where(eq(conversations.id, id2)).limit(1);
+  const rows = await db(c).select({ id: conversations.id, avatarUrl: sql`conversations.avatar_url`, isGroup: conversations.isGroup, isVerified: sql`conversations.is_verified`, title: conversations.title }).from(conversations).where(eq(conversations.id, id2)).limit(1);
   if (!rows[0]) throw notFound("Conversation not found");
-  const parts = await db(c).select(participantColumns).from(conversationParticipants).innerJoin(users, eq(users.id, conversationParticipants.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(conversationParticipants.conversationId, id2));
-  const presenceMap = await alixPresenceMap(c, user.id, parts.map((p) => p.userId));
+  const parts = await db(c).select(participantColumns).from(conversationParticipants).innerJoin(users, eq(users.id, conversationParticipants.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(conversationParticipants.conversationId, id2), eq(users.status, "active")));
+  const peer = !rows[0].isGroup && parts.find(p => p.userId !== user.id);
+  const blockRows = peer ? (await c.env.DB.prepare(
+    "SELECT blocker_id FROM blocks WHERE (blocker_id=?1 AND blocked_id=?2) OR (blocker_id=?2 AND blocked_id=?1)"
+  ).bind(user.id, peer.userId).all()).results : [];
+  const presenceMap = blockRows.length ? {} : await alixPresenceMap(c, user.id, parts.map((p) => p.userId));
   return c.json({
     conversation: {
       id: rows[0].id,
-      isGroup: rows[0].isGroup,
+      avatarUrl: rows[0].avatarUrl, isGroup: rows[0].isGroup,
+      isVerified: !!rows[0].isGroup && !!rows[0].isVerified,
       title: rows[0].title,
+      canSend: Boolean(rows[0].isGroup || (peer && !blockRows.length)),
+      blockedByMe: blockRows.some(row => row.blocker_id === user.id),
       participants: parts.map((p) => ({
         ...authorFrom({ ...p, authorId: p.userId }),
         // lets the client show "Seen" under its last outgoing message
@@ -16900,6 +17838,8 @@ conversationsRouter.get("/:id{[0-9A-Z]{26}}/messages", async (c) => {
   const limit = clampLimit(Number(c.req.query("limit") ?? 30));
   const cursor = decodeCursor(c.req.query("cursor"));
   const conditions = [eq(messages.conversationId, id2), isNull(messages.deletedAt)];
+  const query=c.req.query("q")?.trim().slice(0,120);
+  if(query) conditions.push(sql`instr(lower(messages.body),lower(${query}))>0 AND NOT EXISTS(SELECT 1 FROM message_deletions d WHERE d.message_id=messages.id AND d.user_id=${user.id})`);
   if (cursor) {
     conditions.push(
       or(lt(messages.createdAt, cursor.createdAt), and(eq(messages.createdAt, cursor.createdAt), lt(messages.id, cursor.id)))
@@ -16909,14 +17849,14 @@ conversationsRouter.get("/:id{[0-9A-Z]{26}}/messages", async (c) => {
     id: messages.id,
     body: messages.body,
     senderId: messages.senderId,
-    storyId: messages.storyId,
+    announcement: sql`messages.announcement`, storyId: messages.storyId,
     clientId: messages.clientId,
     createdAt: messages.createdAt
   }).from(messages).where(and(...conditions)).orderBy(desc(messages.createdAt), desc(messages.id)).limit(limit + 1);
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
   const storyIds = [...new Set(page.map((row) => row.storyId).filter((id3) => Boolean(id3)))];
-  const storyMap = await storiesForMessages(c, storyIds);
+  const storyMap = await storiesForMessages(c, storyIds, user.id);
   const ownIds = page.filter((row) => row.senderId === user.id).map((row) => row.id);
   const receipts = {};
   if (ownIds.length > 0) {
@@ -16949,7 +17889,7 @@ conversationsRouter.get("/:id{[0-9A-Z]{26}}/messages", async (c) => {
         id: row.id,
         body: row.body,
         senderId: row.senderId,
-        isMine: mine,
+        announcement: !!row.announcement, isMine: mine,
         clientId: mine ? row.clientId : undefined,
         story: row.storyId ? storyMap.get(row.storyId) ?? null : null,
         createdAt: new Date(row.createdAt).toISOString(),
@@ -16966,25 +17906,52 @@ conversationsRouter.post("/:id{[0-9A-Z]{26}}/messages", writeLimit4, async (c) =
   const id2 = c.req.param("id");
   await assertMember(c, id2, user.id);
   const input = await parseOrThrow(sendMessageSchema, await jsonBody(c));
+  const group = await c.env.DB.prepare("SELECT is_group FROM conversations WHERE id=?").bind(id2).first();
+  if(group?.is_group) {
+    const {can}=await groupAccess(c,id2,user.id);
+    if(input.announcement ? !can.announce : !can.send) throw forbidden("Sending is restricted by group settings");
+  } else if(input.announcement) throw badRequest("Announcements require a group");
+  let storyReplyOwner = null;
   if (input.storyId) {
     const story = await getStory(c, input.storyId);
-    if (!story) throw notFound("Story not found");
-    if (story.authorId !== user.id) {
-      const allowed = await canViewOwnerContent(c, user.id, story.authorId);
-      if (!allowed) throw notFound("Story not found");
+    if (!story || story.expiresAt <= Date.now() || !await storyVisible(c, user.id, story)) throw notFound("Story not found");
+    if (input.storyReply) {
+      const peers = await alixConversationPeers(c, id2, user.id);
+      if (peers.length !== 1 || peers[0] !== story.authorId) throw forbidden("Reply must go to the story author");
+      storyReplyOwner = story.authorId;
     }
+  }
+  if ((input.storyReply && !storyReplyOwner) || (input.storyReaction && !storyReplyOwner) || (input.storyAttachmentId && !storyReplyOwner)) throw badRequest("Invalid story reply");
+  const attachmentId = input.storyAttachmentId ?? null;
+  if (attachmentId) {
+    const attachment = await c.env.DB.prepare("SELECT id FROM chat_attachments WHERE id = ? AND user_id = ? AND conversation_id = ? AND ((kind = 'image' AND mime IN ('image/gif', 'image/png', 'image/webp', 'image/jpeg')) OR (kind = 'audio' AND mime IN ('audio/webm', 'audio/mp4')))").bind(attachmentId, user.id, id2).first();
+    if (!attachment) throw badRequest("Invalid story reply attachment");
   }
   const now2 = Date.now();
   const messageId = nextId();
   // A retried clientId must not move the conversation or notify peers twice.
   // Keep the insert and its counters in one D1 transaction.
   const database = c.env.DB;
+  const direct = !group?.is_group;
+  const guards = [];
+  const params = [messageId, id2, user.id, input.body ?? "", input.storyId ?? null, input.clientId ?? null, now2];
+  if (attachmentId) {
+    guards.push("EXISTS (SELECT 1 FROM chat_attachments WHERE id = ? AND message_id IS NULL)");
+    params.push(attachmentId);
+  }
+  if (direct) {
+    guards.push(directMessageGate);
+    params.push(id2, user.id, user.id, user.id);
+  }
+  const insertMessage = database.prepare(
+    `INSERT INTO messages (id, conversation_id, sender_id, body, story_id, client_id, created_at)
+     SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${guards.join(" AND ") || "1"}
+     ON CONFLICT(conversation_id, client_id) DO NOTHING`
+  ).bind(...params);
   const [insert] = await database.batch([
-    database.prepare(
-      `INSERT INTO messages (id, conversation_id, sender_id, body, story_id, client_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(conversation_id, client_id) DO NOTHING`
-    ).bind(messageId, id2, user.id, input.body ?? "", input.storyId ?? null, input.clientId ?? null, now2),
+    insertMessage,
+    ...(input.announcement?[database.prepare("UPDATE messages SET announcement=1 WHERE id=?").bind(messageId)]:[]),
+    ...(attachmentId ? [database.prepare("UPDATE chat_attachments SET message_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM messages WHERE id = ?)").bind(messageId, attachmentId, messageId)] : []),
     database.prepare(
       `UPDATE conversations SET last_message_at = MAX(COALESCE(last_message_at, 0), ?)
        WHERE id = ? AND EXISTS (SELECT 1 FROM messages WHERE id = ?)`
@@ -16995,25 +17962,69 @@ conversationsRouter.post("/:id{[0-9A-Z]{26}}/messages", writeLimit4, async (c) =
     ).bind(id2, user.id, messageId)
   ]);
   if (!insert.meta.changes) {
+    if (direct && !(await database.prepare("SELECT 1 WHERE " + directMessageGate).bind(id2, user.id, user.id, user.id).first())) {
+      throw await directSendError(c, id2, user.id);
+    }
+    if (!input.clientId) throw conflict("Attachment already sent");
     const prior = await database.prepare(
-      `SELECT id, created_at, body, story_id FROM messages
+      `SELECT id, created_at, body, story_id, (SELECT id FROM chat_attachments WHERE message_id = messages.id LIMIT 1) AS attachment_id FROM messages
        WHERE conversation_id = ? AND sender_id = ? AND client_id = ? AND deleted_at IS NULL`
     ).bind(id2, user.id, input.clientId).first();
-    if (!prior || prior.body !== (input.body ?? "") || prior.story_id !== (input.storyId ?? null)) {
+    if (!prior || prior.body !== (input.body ?? "") || prior.story_id !== (input.storyId ?? null) || (attachmentId && prior.attachment_id !== attachmentId)) {
       throw conflict("Message identifier already used");
     }
     return c.json({ id: prior.id, createdAt: new Date(prior.created_at).toISOString() });
   }
   const peers = await alixConversationPeers(c, id2, user.id);
-  await alixPublish(c.env, peers, {
+  c.executionCtx.waitUntil(alixPublish(c.env, peers, {
     type: "message",
     conversationId: id2,
     messageId,
     senderId: user.id,
     body: input.body ?? "",
+    plainText: Boolean(input.body && !input.storyId && !input.announcement && !attachmentId),
     createdAt: new Date(now2).toISOString()
+  }));
+  const mentionSet = group?.is_group ? new Set(mentionNames(input.body)) : new Set();
+  if (mentionSet.size && peers.length) {
+    const recipientRows = await c.env.DB.prepare(
+      `SELECT id, username FROM users WHERE id IN (${peers.map(() => "?").join(",")})`
+    ).bind(...peers).all();
+    c.executionCtx.waitUntil(Promise.all((recipientRows.results || []).map(recipient =>
+      sendWebPush(c.env, [recipient.id], { kind: "message", id: id2,
+        category: mentionSet.has(recipient.username.toLowerCase()) ? "group_mention" : "message" }, id2))));
+  } else {
+    c.executionCtx.waitUntil(sendWebPush(c.env, peers, { kind: "message", id: id2, category: storyReplyOwner ? "story_reply" : "message" }, id2));
+  }
+  if(group?.is_group) emitCommunity(c,"conversation",id2,input.announcement?"New announcement":"New message",{message:true,mentions:mentionNames(input.body)});
+  if (storyReplyOwner && input.storyReaction) await notify(c, {
+    userId: storyReplyOwner, actorId: user.id, type: "story_reaction",
+    entityType: "conversation", entityId: id2, dedupeKey: "story-reaction:" + messageId,
+    preview: storyReactionPreview(input.body)
   });
   return c.json({ id: messageId, createdAt: new Date(now2).toISOString() }, 201);
+});
+// Reactions are stored by the chat sidecar. Verify the committed reaction and
+// current membership before creating a notification; never include message text.
+conversationsRouter.post("/:id{[0-9A-Z]{26}}/reaction-notification", writeLimit4, async (c) => {
+  const user = currentUser(c), conversationId = c.req.param("id");
+  await assertMember(c, conversationId, user.id);
+  const body = await jsonBody(c);
+  const messageId = typeof body.messageId === "string" && /^[0-9A-Z]{26}$/.test(body.messageId) ? body.messageId : "";
+  if (!messageId) throw badRequest("Invalid message");
+  const row = await c.env.DB.prepare(`SELECT m.sender_id, p.is_muted, r.emoji
+    FROM messages m JOIN conversation_participants p ON p.conversation_id=m.conversation_id AND p.user_id=m.sender_id
+    LEFT JOIN message_reactions r ON r.message_id=m.id AND r.user_id=?
+    WHERE m.id=? AND m.conversation_id=? AND m.deleted_at IS NULL`).bind(user.id, messageId, conversationId).first();
+  if (!row || row.sender_id === user.id) return c.json({ ok: true });
+  const key = `message_reaction:${messageId}:${user.id}`;
+  if (!row.emoji) { await removeNotification(c, row.sender_id, key); return c.json({ ok: true }); }
+  if (row.is_muted) return c.json({ ok: true });
+  const emoji = storyReactionPreview(row.emoji);
+  if (!emoji) return c.json({ ok: true });
+  await c.env.DB.prepare("UPDATE notifications SET preview=? WHERE user_id=? AND dedupe_key=?").bind(emoji, row.sender_id, key).run();
+  await notify(c, { userId: row.sender_id, actorId: user.id, type: "message_reaction", entityType: "conversation", entityId: conversationId, preview: emoji, dedupeKey: key });
+  return c.json({ ok: true });
 });
 conversationsRouter.post("/:id{[0-9A-Z]{26}}/delivered", writeLimit4, async (c) => {
   const user = currentUser(c);
@@ -17086,8 +18097,9 @@ searchRouter.get("/", optionalAuth, rateLimit({ bucket: "search", limit: 120, wi
   }
   const pattern = `%${term.replace(/[%_]/g, "")}%`;
   const prefix = `${term.replace(/[%_]/g, "")}%`;
+  const userTerm = term.toLowerCase().replace(/^@/, "");
   let foundUsers = [];
-  if (query.type === "all" || query.type === "users") {
+  if (userTerm && (query.type === "all" || query.type === "users")) {
     const rows = await db(c).select({
       id: users.id,
       username: users.username,
@@ -17097,17 +18109,10 @@ searchRouter.get("/", optionalAuth, rateLimit({ bucket: "search", limit: 120, wi
       isVerified: users.isVerified,
       verificationColor: users.verificationColor,
       followersCount: users.followersCount
-    }).from(users).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(void 0).limit(50);
+    }).from(users).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(users.status, "active"), sql`(instr(lower(${users.username}), ${userTerm}) > 0 OR instr(lower(${users.fullName}), ${userTerm}) > 0)`))
+      .orderBy(sql`CASE WHEN lower(${users.username}) = ${userTerm} THEN 0 WHEN instr(lower(${users.username}), ${userTerm}) = 1 THEN 1 ELSE 2 END`, desc(users.followersCount), users.username).limit(50);
     const blocked = await excludeBlocked(c, viewer?.id ?? null, rows.map((r) => r.id));
-    const matching = rows.filter(
-      (r) => !blocked.has(r.id) && (r.username.includes(term.toLowerCase()) || r.fullName.toLowerCase().includes(term.toLowerCase()))
-    );
-    matching.sort((a, b) => {
-      const aExact = a.username === term.toLowerCase() ? 2 : a.username.startsWith(term.toLowerCase()) ? 1 : 0;
-      const bExact = b.username === term.toLowerCase() ? 2 : b.username.startsWith(term.toLowerCase()) ? 1 : 0;
-      if (aExact !== bExact) return bExact - aExact;
-      return b.followersCount - a.followersCount;
-    });
+    const matching = rows.filter(r => !blocked.has(r.id));
     foundUsers = matching.slice(0, query.limit).map((r) => ({
       id: r.id,
       username: r.username,
@@ -17148,6 +18153,7 @@ searchRouter.get("/", optionalAuth, rateLimit({ bucket: "search", limit: 120, wi
         caption: reels.caption,
         audioTitle: reels.audioTitle,
         likeCount: reels.likeCount,
+        viewCount: reels.viewCount,
         commentCount: reels.commentCount,
         createdAt: reels.createdAt,
         authorId: reels.userId,
@@ -17163,7 +18169,7 @@ searchRouter.get("/", optionalAuth, rateLimit({ bucket: "search", limit: 120, wi
         durationMs: media.durationMs,
         blurhash: media.blurhash,
         thumbKey: media.thumbKey
-      }).from(reels).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId)).where(and(isNull(reels.deletedAt), eq(media.status, "ready"), inArray(reels.userId, reelAuthorIds))).orderBy(desc(reels.createdAt), desc(reels.id)).limit(100);
+      }).from(reels).innerJoin(users, eq(users.id, reels.userId)).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).innerJoin(media, eq(media.id, reels.mediaId)).where(and(publishedContent(reels), eq(media.status, "ready"), inArray(reels.userId, reelAuthorIds))).orderBy(desc(reels.createdAt), desc(reels.id)).limit(100);
       foundReels = rows.filter(
         (row) => row.caption.toLowerCase().includes(term.toLowerCase()) || (row.audioTitle ?? "").toLowerCase().includes(term.toLowerCase())
       ).slice(0, query.limit).map((row) => ({
@@ -17174,6 +18180,7 @@ searchRouter.get("/", optionalAuth, rateLimit({ bucket: "search", limit: 120, wi
           kind: row.kind,
           url: `/media/${row.mediaId}`,
           thumbUrl: row.thumbKey ? `/media/${row.mediaId}?variant=thumb` : null,
+          hasThumbnail: !!row.thumbKey,
           width: row.width,
           height: row.height,
           durationMs: row.durationMs,
@@ -17183,6 +18190,7 @@ searchRouter.get("/", optionalAuth, rateLimit({ bucket: "search", limit: 120, wi
         audioTitle: row.audioTitle,
         music: null,
         likeCount: row.likeCount,
+        viewCount: Number(row.viewCount || 0),
         commentCount: row.commentCount,
         likedByMe: false,
         savedByMe: false,
@@ -17191,6 +18199,30 @@ searchRouter.get("/", optionalAuth, rateLimit({ bucket: "search", limit: 120, wi
     }
   }
   return c.json({ users: foundUsers, posts: foundPosts, reels: foundReels, nextCursor: null, prefix, like: pattern });
+});
+// Onboarding suggestions are optional; official auto-follows are never shown here.
+searchRouter.get("/onboarding-suggestions", requireAuth, async (c) => {
+  const { id } = currentUser(c);
+  const rows = await c.env.DB.prepare(`
+    SELECT u.id, u.username, u.full_name, u.is_verified, u.verification_color,
+           u.followers_count, p.avatar_media_id
+      FROM users u
+      LEFT JOIN user_profiles p ON p.user_id = u.id
+     WHERE u.id != ?1 AND u.status = 'active' AND u.is_private = 0
+       AND NOT EXISTS (SELECT 1 FROM official_accounts o WHERE o.user_id = u.id)
+       AND NOT EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ?1 AND f.following_id = u.id)
+       AND NOT EXISTS (SELECT 1 FROM follow_requests r WHERE r.requester_id = ?1 AND r.target_id = u.id AND r.status = 'pending')
+       AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ?1 AND b.blocked_id = u.id)
+                                                OR (b.blocker_id = u.id AND b.blocked_id = ?1))
+     ORDER BY CASE lower(u.username) WHEN 'geniusmariba' THEN 0 WHEN 'geraldmariba' THEN 1 ELSE 2 END,
+              u.followers_count DESC, u.id ASC
+     LIMIT 12
+  `).bind(id).all();
+  return c.json({ accountId: id, items: (rows.results || []).map((r) => ({
+    id: r.id, username: r.username, fullName: r.full_name,
+    avatarUrl: avatarUrl(r.avatar_media_id), isVerified: Boolean(r.is_verified),
+    badgeColor: r.verification_color || "blue", followersCount: r.followers_count
+  })) }, 200, { "Cache-Control": "private, no-store" });
 });
 searchRouter.get("/suggestions", requireAuth, async (c) => {
   const user = currentUser(c);
@@ -17201,8 +18233,14 @@ searchRouter.get("/suggestions", requireAuth, async (c) => {
     avatarMediaId: userProfiles.avatarMediaId,
     isVerified: users.isVerified,
     verificationColor: users.verificationColor,
-    followersCount: users.followersCount
-  }).from(users).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(users.isPrivate, false)).limit(100);
+    followersCount: users.followersCount,
+    requiredFollow: sql`EXISTS (SELECT 1 FROM official_accounts oa WHERE oa.user_id = ${users.id} AND oa.handle IN ('alix.official', 'alphaandomegacollege'))`,
+    followed: follows.followingId,
+    requested: followRequests.targetId
+  }).from(users).leftJoin(userProfiles, eq(userProfiles.userId, users.id))
+    .leftJoin(follows, and(eq(follows.followingId, users.id), eq(follows.followerId, user.id)))
+    .leftJoin(followRequests, and(eq(followRequests.targetId, users.id), eq(followRequests.requesterId, user.id), eq(followRequests.status, "pending")))
+    .where(eq(users.isPrivate, false)).limit(100);
   const candidates = rows.filter((r) => r.id !== user.id);
   const blocked = await excludeBlocked(c, user.id, candidates.map((r) => r.id));
   return c.json({
@@ -17213,7 +18251,9 @@ searchRouter.get("/suggestions", requireAuth, async (c) => {
       avatarUrl: avatarUrl(r.avatarMediaId),
       isVerified: Boolean(r.isVerified),
       badgeColor: r.verificationColor ?? "blue",
-      followersCount: r.followersCount
+      followersCount: r.followersCount,
+      requiredFollow: Boolean(r.requiredFollow),
+      followState: r.followed ? "following" : r.requested ? "requested" : "none"
     }))
   });
 });
@@ -17340,13 +18380,18 @@ async function fetchNotificationRows(c, userId, includeCleared, limit) {
     entityType: notifications.entityType,
     entityId: notifications.entityId,
     preview: notifications.preview,
+    dedupeKey: notifications.dedupeKey,
     readAt: notifications.readAt,
     clearedAt: notifications.clearedAt,
     createdAt: notifications.createdAt,
     actorId: notifications.actorId,
     username: users.username,
     fullName: users.fullName,
-    avatarMediaId: userProfiles.avatarMediaId
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor,
+    commentPostId: sql`CASE WHEN ${notifications.type} = 'comment_like' AND ${notifications.entityType} = 'comment'
+      THEN (SELECT post_id FROM comments WHERE id = ${notifications.entityId} AND deleted_at IS NULL) END`
   }).from(notifications).leftJoin(users, eq(users.id, notifications.actorId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(
     includeCleared ? eq(notifications.userId, userId) : and(eq(notifications.userId, userId), isNull(notifications.clearedAt))
   ).orderBy(desc(notifications.createdAt)).limit(limit);
@@ -17360,11 +18405,15 @@ function serializeNotification(r) {
       id: r.actorId ?? "",
       username: r.username ?? "alix",
       fullName: r.fullName ?? "ALIX",
-      avatarUrl: avatarUrl(r.avatarMediaId)
+      avatarUrl: avatarUrl(r.avatarMediaId),
+      isVerified: Boolean(r.isVerified),
+      badgeColor: r.verificationColor ?? "blue"
     },
     entityType: r.entityType,
     entityId: r.entityId,
     preview: r.preview,
+    ...(r.type === "mention" && { commentId: /^mention:(?:post|reel):([^:]+):/.exec(r.dedupeKey || "")?.[1] || null }),
+    ...(r.type === "comment_like" && r.commentPostId && { postId: r.commentPostId, commentId: r.entityId }),
     readAt: r.readAt ? new Date(r.readAt).toISOString() : null,
     clearedAt: r.clearedAt ? new Date(r.clearedAt).toISOString() : null,
     createdAt: new Date(r.createdAt).toISOString()
@@ -17449,6 +18498,9 @@ uploads.post("/upload", requireAuth, rateLimit({ bucket: "upload", limit: 40, wi
     throw tooLarge(`Maximum size is ${Math.round(limits.maxBytes / (1024 * 1024))} MB`);
   }
   if (file.size === 0) throw badRequest("File is empty");
+  if (!matchesUploadHeader(await uploadHeader(file), mime)) throw badRequest("File does not match its media type");
+  const scan = await scanUpload(c.env, c.env.UPLOAD_SCANNER ? file.stream() : null, mime);
+  if (scan !== 204) return c.json({ error: { message: scanUploadError(scan) } }, scan);
   const kind = mime.startsWith("video/") ? "video" : "image";
   const id2 = nextId();
   const ext = EXT[mime] ?? (kind === "video" ? "mp4" : "jpg");
@@ -17460,6 +18512,25 @@ uploads.post("/upload", requireAuth, rateLimit({ bucket: "upload", limit: 40, wi
     },
     customMetadata: { ownerId: user.id, mediaId: id2 }
   });
+  // A poster is optional: a failed or unsupported thumbnail must not prevent
+  // the original video from being uploaded. It uses the same media access path.
+  let thumbKey = kind === "image" ? r2Key : null;
+  const thumbnail = form.get("thumbnail");
+  if (kind === "video" && thumbnail && typeof thumbnail !== "string" &&
+      thumbnail.type.toLowerCase() === "image/jpeg" && thumbnail.size > 3 && thumbnail.size <= 1024 * 1024) {
+    try {
+      const bytes = new Uint8Array(await thumbnail.arrayBuffer());
+      if (matchesUploadHeader(bytes, "image/jpeg") &&
+          await scanUpload(c.env, c.env.UPLOAD_SCANNER ? thumbnail.stream() : null, "image/jpeg") === 204) {
+        const key = `thumb/${user.id}/${id2}.jpg`;
+        await c.env.MEDIA.put(key, bytes, {
+          httpMetadata: { contentType: "image/jpeg", cacheControl: "private, max-age=3600" },
+          customMetadata: { ownerId: user.id, mediaId: id2 }
+        });
+        thumbKey = key;
+      }
+    } catch { /* fall back to generating a frame on the viewer's device */ }
+  }
   const width = Number(form.get("width") ?? 0) || null;
   const height = Number(form.get("height") ?? 0) || null;
   const durationMs = Number(form.get("durationMs") ?? 0) || null;
@@ -17469,8 +18540,7 @@ uploads.post("/upload", requireAuth, rateLimit({ bucket: "upload", limit: 40, wi
     kind,
     purpose,
     r2Key,
-    // Images are their own thumbnail; video posters are generated on the client.
-    thumbKey: kind === "image" ? r2Key : null,
+    thumbKey,
     mimeType: mime,
     sizeBytes: file.size,
     width,
@@ -17487,6 +18557,7 @@ uploads.post("/upload", requireAuth, rateLimit({ bucket: "upload", limit: 40, wi
         kind,
         url: mediaUrl(id2),
         thumbUrl: thumbUrl(id2),
+        hasThumbnail: !!thumbKey,
         width,
         height,
         durationMs,
@@ -17504,7 +18575,7 @@ uploads.delete("/:id", requireAuth, async (c) => {
   if (!row) throw notFound("Upload not found");
   if (row.ownerId !== user.id) throw forbidden("That upload is not yours");
   const attached = await db(c).select({ postId: postMedia.postId }).from(postMedia).where(eq(postMedia.mediaId, id2)).limit(1);
-  if (attached.length > 0) throw forbidden("That media is already published");
+  if (attached.length > 0 || await c.env.DB.prepare("SELECT 1 FROM reels WHERE media_id=?").bind(id2).first()) throw forbidden("That media is already published");
   await c.env.MEDIA.delete(row.r2Key);
   if (row.thumbKey && row.thumbKey !== row.r2Key) await c.env.MEDIA.delete(row.thumbKey);
   await db(c).delete(media).where(eq(media.id, id2));
@@ -17514,6 +18585,18 @@ var uploads_default = uploads;
 
 // src/routes/users.ts
 var usersRouter = new Hono3();
+usersRouter.get("/mentions/lookup", requireAuth, rateLimit({ bucket: "mention-lookup", limit: 90, windowMs: 60000 }), async (c) => {
+  const viewer = currentUser(c);
+  const exact = (c.req.query("names") || "").slice(0, 420).split(",").filter(name => /^[a-z0-9_][a-z0-9_.]{0,29}$/.test(name)).slice(0, 12);
+  const q = (c.req.query("q") || "").toLowerCase().slice(0, 30);
+  if (!exact.length && q && !/^[a-z0-9_][a-z0-9_.]{0,29}$/.test(q)) return c.json({ items: [] });
+  const rows = await db(c).select({ authorId: users.id, username: users.username, fullName: users.fullName, avatarMediaId: userProfiles.avatarMediaId, isVerified: users.isVerified, verificationColor: users.verificationColor }).from(users).leftJoin(userProfiles, eq(users.id, userProfiles.userId)).where(and(
+    eq(users.status, "active"), exact.length ? inArray(users.username, exact) : sql`${users.username} >= ${q} AND ${users.username} < ${q + "\uffff"}`,
+    sql`NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ${viewer.id} AND b.blocked_id = ${users.id}) OR (b.blocked_id = ${viewer.id} AND b.blocker_id = ${users.id}))`
+  )).orderBy(sql`EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = ${viewer.id} AND f.following_id = ${users.id}) DESC`, asc(users.username)).limit(exact.length ? 12 : 7);
+  return c.json({ items: rows.map(authorFrom) });
+});
+
 var profileColumns = {
   id: users.id,
   username: users.username,
@@ -17525,9 +18608,11 @@ var profileColumns = {
   bio: userProfiles.bio,
   website: userProfiles.website,
   avatarMediaId: userProfiles.avatarMediaId,
+  coverMediaId: userProfiles.coverMediaId,
   postsCount: users.postsCount,
   followersCount: users.followersCount,
-  followingCount: users.followingCount
+  followingCount: users.followingCount,
+  requiredFollow: sql`EXISTS (SELECT 1 FROM official_accounts oa WHERE oa.user_id = ${users.id} AND oa.handle IN ('alix.official', 'alphaandomegacollege'))`
 };
 async function findByUsernameOrId(c, key) {
   const rows = await db(c).select(profileColumns).from(users).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(or(eq(users.username, key.toLowerCase()), eq(users.id, key))).limit(1);
@@ -17540,6 +18625,7 @@ function toProfile(row, followState) {
     username: row.username,
     fullName: row.fullName,
     avatarUrl: avatarUrl(row.avatarMediaId),
+    coverUrl: avatarUrl(row.coverMediaId),
     bio: row.bio ?? "",
     website: row.website ?? "",
     isPrivate: Boolean(row.isPrivate),
@@ -17551,6 +18637,7 @@ function toProfile(row, followState) {
       following: row.followingCount
     },
     followState,
+    requiredFollow: Boolean(row.requiredFollow),
     createdAt: new Date(row.createdAt).toISOString()
   };
 }
@@ -17566,6 +18653,13 @@ usersRouter.patch("/me", requireAuth, async (c) => {
   const input = parseOrThrow(updateProfileSchema, await jsonBody(c));
   const conn = db(c);
   const nowMs = Date.now();
+  if (input.coverMediaId) {
+    const ownedCover = await conn.select({id: media.id}).from(media).where(and(
+      eq(media.id, input.coverMediaId), eq(media.ownerId, user.id), eq(media.kind, "image"),
+      eq(media.purpose, "avatar"), eq(media.status, "ready")
+    )).limit(1);
+    if (!ownedCover.length) throw badRequest("Choose an uploaded profile poster");
+  }
   if (input.username && input.username !== user.username) {
     const taken = await conn.select({ id: users.id }).from(users).where(eq(users.username, input.username)).limit(1);
     if (taken[0]) throw conflict("That username is already taken", { username: "That username is already taken" });
@@ -17584,11 +18678,12 @@ usersRouter.patch("/me", requireAuth, async (c) => {
       updatedAt: nowMs
     }).where(eq(users.id, user.id));
   }
-  if (input.bio !== void 0 || input.website !== void 0 || input.avatarMediaId !== void 0) {
+  if (input.bio !== void 0 || input.website !== void 0 || input.avatarMediaId !== void 0 || input.coverMediaId !== void 0) {
     await conn.update(userProfiles).set({
       ...input.bio !== void 0 ? { bio: input.bio } : {},
       ...input.website !== void 0 ? { website: input.website } : {},
       ...input.avatarMediaId !== void 0 ? { avatarMediaId: input.avatarMediaId } : {},
+      ...input.coverMediaId !== void 0 ? { coverMediaId: input.coverMediaId } : {},
       updatedAt: nowMs
     }).where(eq(userProfiles.userId, user.id));
   }
@@ -17641,9 +18736,11 @@ usersRouter.get("/:username/reposts", optionalAuth, async (c) => {
 });
 usersRouter.post("/:id/follow", requireAuth, rateLimit({ bucket: "follow", limit: 60, windowMs: 60 * 1e3 }), async (c) => {
   const user = currentUser(c);
+  const accountGuard = c.req.header("X-Alix-Account");
+  if (accountGuard && accountGuard !== user.id) throw conflict("The active account has changed");
   const targetId = c.req.param("id");
   if (targetId === user.id) throw badRequest("You cannot follow yourself");
-  const target = await db(c).select({ isPrivate: users.isPrivate }).from(users).where(eq(users.id, targetId)).limit(1);
+  const target = await db(c).select({ isPrivate: users.isPrivate, requiredFollow: sql`EXISTS (SELECT 1 FROM official_accounts oa WHERE oa.user_id = ${users.id} AND oa.handle IN ('alix.official', 'alphaandomegacollege'))` }).from(users).where(eq(users.id, targetId)).limit(1);
   if (!target[0]) throw notFound("Profile not found");
   const blocked = await db(c).select({ blockerId: blocks.blockerId }).from(blocks).where(
     or(
@@ -17676,51 +18773,51 @@ usersRouter.post("/:id/follow", requireAuth, rateLimit({ bucket: "follow", limit
     entityId: user.id,
     dedupeKey: `follow:${user.id}`
   });
-  return c.json({ followState: "following" });
+  return c.json({ followState: "following", requiredFollow: Boolean(target[0].requiredFollow) });
 });
 usersRouter.delete("/:id/follow", requireAuth, async (c) => {
   const user = currentUser(c);
   const targetId = c.req.param("id");
+  const required = await c.env.DB.prepare(
+    "SELECT 1 FROM official_accounts WHERE user_id = ? AND handle IN ('alix.official', 'alphaandomegacollege') LIMIT 1"
+  ).bind(targetId).first();
+  if (required) throw forbidden("Following official ALIX accounts is required");
   await db(c).delete(follows).where(and(eq(follows.followerId, user.id), eq(follows.followingId, targetId)));
   await db(c).delete(followRequests).where(and(eq(followRequests.requesterId, user.id), eq(followRequests.targetId, targetId)));
   await removeNotification(c, targetId, `follow:${user.id}`);
   await removeNotification(c, targetId, `follow_request:${user.id}`);
   return c.json({ followState: "none" });
 });
-usersRouter.get("/:username/followers", optionalAuth, async (c) => {
+async function listProfileConnections(c, kind) {
   const viewer = c.get("user");
-  const row = await findByUsernameOrId(c, c.req.param("username"));
-  if (!row) throw notFound("Profile not found");
-  if (!await canViewOwnerContent(c, viewer?.id ?? null, row.id)) return c.json({ items: [], nextCursor: null });
+  const owner = await findByUsernameOrId(c, c.req.param("username"));
+  if (!owner) throw notFound("Profile not found");
+  if (!await canViewOwnerContent(c, viewer?.id ?? null, owner.id)) return c.json({ items: [], nextCursor: null });
   const limit = limitSchema.parse(c.req.query("limit") ?? void 0);
-  const rows = await db(c).select({ id: users.id, username: users.username, fullName: users.fullName, avatarMediaId: userProfiles.avatarMediaId }).from(follows).innerJoin(users, eq(users.id, follows.followerId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(follows.followingId, row.id)).orderBy(desc(follows.createdAt)).limit(limit);
-  return c.json({
-    items: rows.map((r) => ({
-      id: r.id,
-      username: r.username,
-      fullName: r.fullName,
-      avatarUrl: avatarUrl(r.avatarMediaId)
-    })),
-    nextCursor: null
-  });
-});
-usersRouter.get("/:username/following", optionalAuth, async (c) => {
-  const viewer = c.get("user");
-  const row = await findByUsernameOrId(c, c.req.param("username"));
-  if (!row) throw notFound("Profile not found");
-  if (!await canViewOwnerContent(c, viewer?.id ?? null, row.id)) return c.json({ items: [], nextCursor: null });
-  const limit = limitSchema.parse(c.req.query("limit") ?? void 0);
-  const rows = await db(c).select({ id: users.id, username: users.username, fullName: users.fullName, avatarMediaId: userProfiles.avatarMediaId }).from(follows).innerJoin(users, eq(users.id, follows.followingId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(follows.followerId, row.id)).orderBy(desc(follows.createdAt)).limit(limit);
-  return c.json({
-    items: rows.map((r) => ({
-      id: r.id,
-      username: r.username,
-      fullName: r.fullName,
-      avatarUrl: avatarUrl(r.avatarMediaId)
-    })),
-    nextCursor: null
-  });
-});
+  const cursor = decodeCursor(cursorSchema.parse(c.req.query("cursor") ?? void 0));
+  const memberId = kind === "followers" ? follows.followerId : follows.followingId;
+  const ownerId = kind === "followers" ? follows.followingId : follows.followerId;
+  const conditions = [eq(ownerId, owner.id), eq(users.status, "active")];
+  if (viewer) conditions.push(sql`NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ${viewer.id} AND b.blocked_id = ${users.id}) OR (b.blocked_id = ${viewer.id} AND b.blocker_id = ${users.id}))`);
+  if (cursor) conditions.push(or(lt(follows.createdAt, cursor.createdAt), and(eq(follows.createdAt, cursor.createdAt), lt(memberId, cursor.id))));
+  const rows = await db(c).select({
+    id: users.id, username: users.username, fullName: users.fullName, avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified, verificationColor: users.verificationColor, createdAt: follows.createdAt,
+    requiredFollow: sql`EXISTS (SELECT 1 FROM official_accounts oa WHERE oa.user_id = ${users.id} AND oa.handle IN ('alix.official', 'alphaandomegacollege'))`,
+    viewerFollows: viewer ? sql`EXISTS (SELECT 1 FROM follows vf WHERE vf.follower_id = ${viewer.id} AND vf.following_id = ${users.id})` : sql`0`,
+    viewerRequested: viewer ? sql`EXISTS (SELECT 1 FROM follow_requests vr WHERE vr.requester_id = ${viewer.id} AND vr.target_id = ${users.id} AND vr.status = 'pending')` : sql`0`
+  }).from(follows).innerJoin(users, eq(users.id, memberId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id))
+    .where(and(...conditions)).orderBy(desc(follows.createdAt), desc(memberId)).limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return c.json({ items: page.map(r => ({
+    id: r.id, username: r.username, fullName: r.fullName, avatarUrl: avatarUrl(r.avatarMediaId),
+    isVerified: Boolean(r.isVerified), badgeColor: r.verificationColor ?? "blue", requiredFollow: Boolean(r.requiredFollow),
+    followState: viewer?.id === r.id ? "self" : r.viewerFollows ? "following" : r.viewerRequested ? "requested" : "none"
+  })), nextCursor: rows.length > limit && last ? encodeCursor(last.createdAt, last.id) : null });
+}
+usersRouter.get("/:username/followers", optionalAuth, (c) => listProfileConnections(c, "followers"));
+usersRouter.get("/:username/following", optionalAuth, (c) => listProfileConnections(c, "following"));
 usersRouter.get("/me/follow-requests", requireAuth, async (c) => {
   const user = currentUser(c);
   const rows = await db(c).select({
@@ -17779,12 +18876,14 @@ usersRouter.post("/:id/block", requireAuth, async (c) => {
   await db(c).delete(follows).where(and(eq(follows.followerId, targetId), eq(follows.followingId, user.id)));
   await db(c).delete(follows).where(and(eq(follows.followerId, user.id), eq(follows.followingId, targetId)));
   await audit(c, { action: "user.block", actorId: user.id, entityType: "user", entityId: targetId });
+  c.executionCtx.waitUntil(alixPublish(c.env, [user.id, targetId], { type: "conversation-access" }));
   return c.json({ blocked: true });
 });
 usersRouter.delete("/:id/block", requireAuth, async (c) => {
   const user = currentUser(c);
   const targetId = c.req.param("id");
   await db(c).delete(blocks).where(and(eq(blocks.blockerId, user.id), eq(blocks.blockedId, targetId)));
+  c.executionCtx.waitUntil(alixPublish(c.env, [user.id, targetId], { type: "conversation-access" }));
   return c.json({ blocked: false });
 });
 usersRouter.get("/me/blocked", requireAuth, async (c) => {
@@ -18139,7 +19238,9 @@ app.use(
   })
 );
 function isAllowedOrigin(c, origin) {
-  const allowed = [c.env.APP_ORIGIN, c.env.API_ORIGIN, "http://localhost:8080", "http://127.0.0.1:8080"];
+  const allowed = [c.env.APP_ORIGIN, c.env.API_ORIGIN];
+  // Local development origins must never be trusted by a production API.
+  if (c.env.ENVIRONMENT === "development") allowed.push("http://localhost:8080", "http://127.0.0.1:8080");
   if (allowed.includes(origin)) return true;
   try {
     const originHost = new URL(origin).host;
@@ -18186,6 +19287,294 @@ app.route("/api/comments", commentsRouter);
 app.route("/api/stories", storiesRouter);
 app.route("/api/highlights", highlightsRouter);
 app.route("/api/reels", reelsRouter);
+const submitReport = registerModeration(app, {
+  requireAuth, currentUser, isAdminUser, values, nextId, badRequest, forbidden, notFound,
+  conflict, rateLimited, jsonBody, alixPublish, sendWebPush, clientIp, sha256Hex
+});
+app.post("/api/discovery/feedback", requireAuth, rateLimit({ bucket: "discovery-feedback", limit: 50, windowMs: 60000 }), async (c) => {
+  const { id: viewerId } = currentUser(c);
+  const body = await jsonBody(c);
+  if (!body || !["post", "reel"].includes(body.kind) || !["hide", "watch", "report"].includes(body.action) ||
+      typeof body.id !== "string" || !/^[0-9A-Z]{26}$/.test(body.id)) throw badRequest("Invalid feedback");
+  if (body.action === "watch" && (body.kind !== "reel" || !Number.isFinite(body.watchedMs) || body.watchedMs < 1000 ||
+      !Number.isFinite(body.durationMs) || body.durationMs < 1000)) throw badRequest("Invalid watch time");
+  let durationMs = 0;
+  if (body.kind === "post") {
+    await assertPostVisible(c, body.id, viewerId);
+  } else {
+    const [row] = await db(c).select({ owner: reels.userId, durationMs: media.durationMs }).from(reels)
+      .innerJoin(media, eq(media.id, reels.mediaId)).where(and(eq(reels.id, body.id), publishedContent(reels))).limit(1);
+    if (!row || !await canViewOwnerContent(c, viewerId, row.owner)) throw notFound("Reel not found");
+    durationMs = row.durationMs || body.durationMs;
+  }
+  if (body.action === "report") return submitReport(c,body);
+  const watched = body.action === "watch" ? Math.round(Math.min(900000, body.watchedMs, durationMs)) : 0;
+  const percent = body.action === "watch" ? Math.round(100 * watched / durationMs) : 0;
+  await c.env.DB.prepare(`INSERT INTO discovery_feedback(user_id, kind, content_id, hidden, watched_ms, watched_percent, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, kind, content_id) DO UPDATE SET
+    hidden = MAX(hidden, excluded.hidden), watched_ms = MAX(watched_ms, excluded.watched_ms),
+    watched_percent = MAX(watched_percent, excluded.watched_percent), updated_at = excluded.updated_at`)
+    .bind(viewerId, body.kind, body.id, Number(body.action === "hide"), watched, percent, Date.now()).run();
+  return c.json({ ok: true });
+});
+
+// Groups use conversation membership; ownership always comes from created_by.
+const groupDefaults = { send:"member", edit:"admin", invite:"admin", approve:"admin", pin:"admin", announce:"admin", remove:"admin", privacy:"private" };
+function groupPolicy(input = {}) {
+  const policy = { ...groupDefaults };
+  for (const key of Object.keys(policy)) {
+    const choices = key === "privacy" ? ["private","approval"] : ["approve","remove"].includes(key) ? ["owner","admin"] : ["owner","admin","member"];
+    if (choices.includes(input?.[key])) policy[key] = input[key];
+  }
+  return policy;
+}
+async function groupAccess(c, id, uid) {
+  const row = await c.env.DB.prepare(`SELECT g.*, p.group_admin, p.is_muted FROM conversations g
+    JOIN conversation_participants p ON p.conversation_id=g.id WHERE g.id=? AND g.is_group=1 AND p.user_id=?`).bind(id,uid).first();
+  if (!row) throw notFound("Group unavailable");
+  const role = row.created_by === uid ? "owner" : row.group_admin ? "admin" : "member";
+  const policy = groupPolicy(JSON.parse(row.group_policy));
+  const can = {};
+  for (const key of Object.keys(groupDefaults)) can[key] = role === "owner" || policy[key] === "member" || (role === "admin" && policy[key] === "admin");
+  return {row,role,policy,can};
+}
+async function communityEvent(c, kind, id, text, options = {}) {
+  const uid = currentUser(c).id, db = c.env.DB, group = kind === "conversation";
+  const source = group ? "conversation_participants p JOIN conversations g ON g.id=p.conversation_id" : "circle_members p JOIN circle_groups g ON g.id=p.circle_id";
+  const recipients = await db.prepare(`SELECT p.user_id, u.username, ${group ? "g.title" : "g.name"} AS name,
+    ${group ? "p.is_muted" : "p.muted"} OR COALESCE(n.notify_messages,1)=0 AS silent
+    FROM ${source} JOIN users u ON u.id=p.user_id LEFT JOIN notification_preferences n ON n.user_id=p.user_id
+    WHERE g.id=? AND p.user_id<>? AND NOT EXISTS (SELECT 1 FROM blocks WHERE
+      (blocker_id=p.user_id AND blocked_id=?3) OR (blocker_id=?3 AND blocked_id=p.user_id))`).bind(id,uid,uid).all();
+  const rows = recipients.results;
+  const alerts=rows.filter(r=>!r.silent && (!options.managers || options.managers.includes(r.user_id)));
+  const notices = alerts.map(r => ({
+    userId: r.user_id, id: nextId(),
+    type: options.mentions?.includes(r.username.toLowerCase()) ? "group_mention" : group ? "group" : "circle",
+    text: (r.name + " · " + (options.mentions?.includes(r.username.toLowerCase()) ? "Mentioned you" : text)).slice(0,140)
+  }));
+  const statements = notices.map(n => db.prepare(`INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,preview,created_at)
+    VALUES(?,?,?,?,?,?,?,?)`).bind(n.id,n.userId,uid,n.type,kind,id,n.text,Date.now()));
+  for(let i=0;i<statements.length;i+=50) await db.batch(statements.slice(i,i+50));
+  if (!options.message) await alixPublish(c.env,rows.map(r=>r.user_id),group?{type:"group",conversationId:id}:{type:"circle",circleId:id});
+  if (statements.length) {
+    const ids = alerts.map(r=>r.user_id);
+    await Promise.all([
+      alixPublish(c.env,ids,{type:"notification"}),
+      !options.message ? Promise.all(notices.map(n => sendWebPush(c.env,[n.userId],{kind:"notification",id:n.id,category:n.type}))) : null,
+    ]);
+  }
+}
+function emitCommunity(c,...args) {
+  c.executionCtx.waitUntil(communityEvent(c,...args).catch(err=>console.error("community_event",err.message)));
+}
+const groupsRouter = new Hono3();
+groupsRouter.use("*",requireAuth);
+groupsRouter.use("*",async(c,next)=>{await next(); c.header("Cache-Control","private, no-store");});
+const groupWrite = rateLimit({bucket:"group-management",limit:40,windowMs:60000});
+async function checkGroupUsers(db, ids, uid) {
+  if (!ids.length || ids.length>49 || ids.some(v=>typeof v!=="string" || !/^[0-9A-Z]{26}$/.test(v))) throw badRequest("Pick 1–49 people");
+  const valid = await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE status='active' AND id IN (${ids.map(()=>"?")})
+    AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=users.id AND blocked_id=?) OR (blocked_id=users.id AND blocker_id=?))`).bind(...ids,uid,uid).first();
+  if (valid.n!==ids.length) throw badRequest("One or more accounts are unavailable");
+}
+groupsRouter.post("/",groupWrite,async c=>{
+  const uid=currentUser(c).id, db=c.env.DB, input=await jsonBody(c);
+  const ids=[...new Set(Array.isArray(input.userIds)?input.userIds:[])].filter(v=>v!==uid);
+  await checkGroupUsers(db,ids,uid);
+  const title=String(input.title||"").trim().slice(0,80)||"New group", id=nextId(), now=Date.now();
+  await db.batch([
+    db.prepare("INSERT INTO conversations(id,is_group,title,description,group_policy,created_by,last_message_at,created_at) VALUES(?,1,?,?,?,?,?,?)")
+      .bind(id,title,String(input.description||"").trim().slice(0,400),JSON.stringify(groupPolicy(input.policy)),uid,now,now),
+    ...[uid,...ids].map(person=>db.prepare("INSERT INTO conversation_participants(conversation_id,user_id,joined_at,last_read_at,unread_count) VALUES(?,?,?,?,0)").bind(id,person,now,person===uid?now:null))
+  ]);
+  emitCommunity(c,"conversation",id,"Added you to the group");
+  return c.json({id,title,members:ids.length+1});
+});
+groupsRouter.post("/request",groupWrite,async c=>{
+  const db=c.env.DB,uid=currentUser(c).id,{token}=await jsonBody(c);
+  const g=await db.prepare("SELECT id,created_by,group_policy FROM conversations WHERE join_token=? AND is_group=1").bind(String(token||"")).first();
+  if(!g || JSON.parse(g.group_policy).privacy!=="approval") throw notFound("Invitation unavailable");
+  await checkGroupUsers(db,[uid],g.created_by);
+  const inserted=await db.prepare(`INSERT OR IGNORE INTO group_requests(conversation_id,user_id,created_at) SELECT ?,?,? WHERE NOT EXISTS
+    (SELECT 1 FROM conversation_participants WHERE conversation_id=? AND user_id=?)`).bind(g.id,uid,Date.now(),g.id,uid).run();
+  if(inserted.meta.changes) {
+    const managers=await db.prepare("SELECT user_id FROM conversation_participants WHERE conversation_id=? AND group_admin=1").bind(g.id).all();
+    emitCommunity(c,"conversation",g.id,"Requested to join",{managers:[g.created_by,...(JSON.parse(g.group_policy).approve==="owner"?[]:managers.results.map(r=>r.user_id))]});
+  }
+  return c.json({ok:true});
+});
+groupsRouter.post("/respond",groupWrite,async c=>{
+  const uid=currentUser(c).id, {id,accept}=await jsonBody(c),db=c.env.DB;
+  if(typeof id!=="string" || typeof accept!=="boolean") throw badRequest("Choose an invitation");
+  const invite=await db.prepare("SELECT invited_by FROM group_requests WHERE conversation_id=? AND user_id=? AND invited_by IS NOT NULL").bind(id,uid).first();
+  if(!invite)throw notFound("Invitation unavailable");
+  if(accept){
+    const {can,policy}=await groupAccess(c,id,invite.invited_by);
+    if(!can.invite || (policy.privacy==="approval" && !can.approve)) throw forbidden("Ask a manager for a new invitation");
+    await checkGroupUsers(db,[uid],invite.invited_by);
+    const [added]=await db.batch([
+      db.prepare(`INSERT OR IGNORE INTO conversation_participants(conversation_id,user_id,joined_at,unread_count)
+        SELECT conversation_id,user_id,?,0 FROM group_requests WHERE conversation_id=? AND user_id=? AND invited_by=?
+        AND (SELECT count(*) FROM conversation_participants WHERE conversation_id=?)<50`).bind(Date.now(),id,uid,invite.invited_by,id),
+      db.prepare("DELETE FROM group_requests WHERE conversation_id=? AND user_id=? AND EXISTS(SELECT 1 FROM conversation_participants WHERE user_id=? AND conversation_id=?)").bind(id,uid,uid,id)
+    ]);
+    if(!added.meta.changes)throw conflict("Group full or invitation unavailable");
+    emitCommunity(c,"conversation",id,"Joined the group");
+  }else await db.prepare("DELETE FROM group_requests WHERE conversation_id=? AND user_id=? AND invited_by IS NOT NULL").bind(id,uid).run();
+  return c.json({ok:true});
+});
+groupsRouter.get("/:id/posts",async c=>{
+  const uid=currentUser(c).id,id=c.req.param("id");
+  await groupAccess(c,id,uid);
+  const cursor=decodeCursor(c.req.query("cursor"));
+  const rows=await c.env.DB.prepare(`SELECT m.id,m.body,m.created_at,u.username,u.full_name AS fullName
+    FROM messages m LEFT JOIN users u ON u.id=m.sender_id
+    WHERE m.conversation_id=?1 AND m.announcement=1 AND m.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM message_deletions d WHERE d.message_id=m.id AND d.user_id=?2)
+      AND (m.created_at,m.id)<(?3,?4)
+    ORDER BY m.created_at DESC,m.id DESC LIMIT 31`).bind(id,uid,cursor?.createdAt??Number.MAX_SAFE_INTEGER,cursor?.id??"").all();
+  const items=rows.results.slice(0,30),last=items.at(-1);
+  return c.json({items,nextCursor:rows.results.length>30?encodeCursor(last.created_at,last.id):null});
+});
+groupsRouter.get("/:id",async c=>{
+  const uid=currentUser(c).id,id=c.req.param("id"), db=c.env.DB;
+  const {row,role,policy,can}=await groupAccess(c,id,uid);
+  const [people,pins,requests]=await Promise.all([
+    db.prepare(`SELECT u.id,u.username,u.full_name,u.is_verified,u.verification_color,v.avatar_media_id,p.group_admin
+      FROM conversation_participants p JOIN users u ON u.id=p.user_id LEFT JOIN user_profiles v ON v.user_id=u.id
+      WHERE p.conversation_id=? ORDER BY p.joined_at,u.id`).bind(id).all(),
+    db.prepare(`SELECT m.id,substr(m.body,1,140) AS body,p.created_at AS at FROM group_pins p JOIN messages m ON m.id=p.message_id
+      WHERE p.conversation_id=? AND m.deleted_at IS NULL ORDER BY p.created_at DESC LIMIT 30`).bind(id).all(),
+    can.approve?db.prepare("SELECT u.id,u.username FROM group_requests r JOIN users u ON u.id=r.user_id WHERE r.conversation_id=? AND r.invited_by IS NULL ORDER BY r.created_at LIMIT 50").bind(id).all():null
+  ]);
+  const presence=await alixPresenceMap(c,uid,people.results.map(p=>p.id));
+  return c.json({id,title:row.title,isVerified:!!row.is_verified,description:row.description,avatarUrl:row.avatar_url,createdBy:row.created_by,
+    createdAt:row.created_at,role,policy,can,isAdmin:role!=="member",muted:!!row.is_muted,pins:pins.results.reverse(),requests:requests?.results||[],
+    participants:people.results.map(p=>({id:p.id,username:p.username,fullName:p.full_name,isVerified:!!p.is_verified,badgeColor:p.verification_color,
+      avatarUrl:p.avatar_media_id?mediaUrl(p.avatar_media_id)+"?variant=avatar":null,online:!!presence[p.id]?.online,
+      role:p.id===row.created_by?"owner":p.group_admin?"admin":"member"}))});
+});
+groupsRouter.post("/:id/:action",groupWrite,async c=>{
+  const uid=currentUser(c).id, id=c.req.param("id"), action=c.req.param("action"), db=c.env.DB;
+  const {row,role,can,policy}=await groupAccess(c,id,uid);
+  const owner=role==="owner", now=Date.now();
+  const requirePermission=allowed=>{if(!allowed) throw forbidden("You don't have permission for that action");};
+  const done=(text,data={})=>{
+    emitCommunity(c,"conversation",id,text);
+    return c.json({ok:true,...data});
+  };
+  if(action==="photo"){
+    requirePermission(can.edit);
+    const photo=(await c.req.raw.formData()).get("file");
+    const mime = uploadMime(photo?.type).replace(/^image\/jpg$/, "image/jpeg");
+    if (!photo?.size || photo.size > 5242880 || !/^image\/(png|jpeg|webp)$/.test(mime) ||
+        !matchesUploadHeader(await uploadHeader(photo), mime)) throw badRequest("Choose a PNG, JPEG or WebP under 5 MB");
+    const scan = await scanUpload(c.env, c.env.UPLOAD_SCANNER ? photo.stream() : null, mime);
+    if (scan !== 204) return c.json({ error: { message: scanUploadError(scan) } }, scan);
+    const mediaId=nextId(), key="groups/"+id+"/avatar-"+mediaId, avatarUrl="/media/"+mediaId+"?variant=avatar";
+    await c.env.MEDIA.put(key,photo.stream(),{httpMetadata:{contentType:mime}});
+    await db.batch([
+      db.prepare("INSERT INTO media(id,owner_id,kind,purpose,r2_key,mime_type,size_bytes,status,visibility,created_at) VALUES(?,?,'image','avatar',?,?,?,'ready','private',?)").bind(mediaId,uid,key,mime,photo.size,now),
+      db.prepare("UPDATE conversations SET avatar_url=? WHERE id=?").bind(avatarUrl,id)
+    ]);
+    return done("Changed the group photo",{avatarUrl});
+  }
+  const input=await jsonBody(c), target=String(input.userId||"");
+  if(action==="title" || action==="settings"){
+    if(input.policy!==undefined) requirePermission(owner || role==="admin");
+    if(input.title!==undefined || input.description!==undefined) requirePermission(can.edit);
+    const title=String(input.title??row.title).trim().slice(0,80);
+    if(!title) throw badRequest("Enter a group name");
+    const next=groupPolicy({...policy,...input.policy});
+    if(!owner) for(const key of Object.keys(policy)) {
+      if(next[key]!==policy[key] && (policy[key]==="owner" || next[key]==="owner")) throw forbidden("Only the owner can change owner rules");
+    }
+    await db.prepare("UPDATE conversations SET title=?,description=?,group_policy=?,join_token=CASE WHEN ?='private' THEN NULL ELSE join_token END WHERE id=?")
+      .bind(title,String(input.description??row.description).trim().slice(0,400),JSON.stringify(next),next.privacy,id).run();
+    return done("Updated group information",{title});
+  }
+  if(action==="link"){
+    requirePermission(can.invite && policy.privacy==="approval");
+    const link=await db.prepare("UPDATE conversations SET join_token=COALESCE(join_token,?) WHERE id=? RETURNING join_token").bind(crypto.randomUUID(),id).first();
+    return c.json({token:link.join_token});
+  }
+  if(action==="pin"){
+    requirePermission(can.pin);
+    const mid=String(input.messageId||"");
+    if(input.pinned===true){
+      const changed=await db.prepare(`INSERT OR IGNORE INTO group_pins SELECT conversation_id,id,? FROM messages
+        WHERE conversation_id=? AND id=? AND deleted_at IS NULL`).bind(now,id,mid).run();
+      if(!changed.meta.changes) throw conflict("Message unavailable or already pinned");
+    } else await db.prepare("DELETE FROM group_pins WHERE conversation_id=? AND message_id=?").bind(id,mid).run();
+    await alixPublish(c.env,await alixConversationPeers(c,id,uid),{type:"group",conversationId:id});
+    return c.json({ok:true});
+  }
+  if(action==="delete"){
+    requirePermission(owner);
+    await alixPublish(c.env,await alixConversationPeers(c,id,uid),{type:"group",conversationId:id,removed:true});
+    await db.batch([
+      db.prepare("DELETE FROM group_requests WHERE conversation_id=?").bind(id),
+      db.prepare("DELETE FROM conversation_participants WHERE conversation_id=?").bind(id),
+      db.prepare("UPDATE conversations SET join_token=NULL,avatar_url=NULL,is_group=0,title=NULL WHERE id=?").bind(id)
+    ]);
+    return c.json({ok:true});
+  }
+  if(action==="invite"){
+    requirePermission(can.invite && (policy.privacy==="private" || can.approve));
+    await checkGroupUsers(db,[target],uid);
+    const sent=await db.prepare(`INSERT OR IGNORE INTO group_requests(conversation_id,user_id,invited_by,created_at)
+      SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM conversation_participants WHERE conversation_id=? AND user_id=?)`).bind(id,target,uid,now,id,target).run();
+    if(!sent.meta.changes)throw conflict("Already joined or invitation pending");
+    await notify(c,{userId:target,actorId:uid,type:"group_invitation",entityType:"inbox",entityId:id,preview:"Invited you to "+row.title});
+    await alixPublish(c.env,[target],{type:"group",conversationId:id});
+    return c.json({ok:true});
+  }
+  if(action==="deny"){
+    requirePermission(can.approve);
+    await db.prepare("DELETE FROM group_requests WHERE conversation_id=? AND user_id=? AND invited_by IS NULL").bind(id,target).run();
+    return c.json({ok:true});
+  }
+  if(action==="members" || action==="approve"){
+    requirePermission(action==="approve"?can.approve:can.invite && (policy.privacy==="private" || can.approve));
+    await checkGroupUsers(db,[target],uid);
+    const [added]=await db.batch([
+      db.prepare(`INSERT OR IGNORE INTO conversation_participants(conversation_id,user_id,joined_at,unread_count)
+        SELECT ?,?,?,0 WHERE (SELECT count(*) FROM conversation_participants WHERE conversation_id=?)<50
+        AND (?='members' OR EXISTS(SELECT 1 FROM group_requests WHERE conversation_id=? AND user_id=? AND invited_by IS NULL))`).bind(id,target,now,id,action,id,target),
+      db.prepare("DELETE FROM group_requests WHERE conversation_id=? AND user_id=? AND EXISTS(SELECT 1 FROM conversation_participants WHERE conversation_id=? AND user_id=?)").bind(id,target,id,target)
+    ]);
+    if(!added.meta.changes) throw conflict("Already a member, request unavailable or group full");
+    return done("Added a member",{userId:target});
+  }
+  const person=action==="leave"?uid:target;
+  const member=await db.prepare("SELECT group_admin FROM conversation_participants WHERE conversation_id=? AND user_id=?").bind(id,person).first();
+  if(!member || person===row.created_by) throw badRequest("Transfer ownership before removing the owner");
+  if(action==="role" || action==="transfer"){
+    requirePermission(owner);
+    if(action==="transfer") {
+      await db.batch([
+        db.prepare("UPDATE conversations SET created_by=? WHERE id=? AND created_by=?").bind(person,id,uid),
+        db.prepare("UPDATE conversation_participants SET group_admin=0 WHERE conversation_id=? AND user_id IN (?,?)").bind(id,uid,person)
+      ]);
+    } else {
+      if(!["admin","member"].includes(input.role)) throw badRequest("Invalid role");
+      await db.prepare("UPDATE conversation_participants SET group_admin=? WHERE conversation_id=? AND user_id=?").bind(Number(input.role==="admin"),id,person).run();
+    }
+    return done(action==="transfer"?"Transferred ownership":"Changed a member’s role");
+  }
+  if(action==="remove" || action==="leave"){
+    requirePermission(person===uid || (can.remove && (!member.group_admin || owner)));
+    await db.prepare("DELETE FROM conversation_participants WHERE conversation_id=? AND user_id=? AND user_id<>(SELECT created_by FROM conversations WHERE id=?)").bind(id,person,id).run();
+    await db.prepare("DELETE FROM group_requests WHERE conversation_id=? AND invited_by=?").bind(id,person).run();
+    await alixPublish(c.env,[person],{type:"group",conversationId:id,removed:true});
+    return done(action==="leave"?"Left the group":"Removed a member",{left:person===uid,removed:person});
+  }
+  throw notFound("Unknown group action");
+});
+app.route("/api/chat/groups",groupsRouter);
+
+
 app.route("/api/conversations", conversationsRouter);
 app.route("/api/media", uploads_default);
 app.route("/api/search", search_default);
@@ -18230,6 +19619,116 @@ app.get("/api/realtime", requireAuth, async (c) => {
   return stub.fetch(upstream);
 });
 app.route("/api/notifications", notificationsRouter);
+
+app.get("/api/push/config", requireAuth, async (c) => {
+  const keys = pushKeys(c.env);
+  const user = currentUser(c);
+  const active = keys && await c.env.DB.prepare("SELECT 1 FROM web_push_subscriptions WHERE session_id=? LIMIT 1").bind(user.sessionId).first();
+  return c.json({ publicKey: keys?.publicKey ?? null, active: !!active, accountId: user.id }, 200, { "Cache-Control": "private, no-store" });
+});
+const webPushLimit = rateLimit({ bucket: "web-push", limit: 15, windowMs: 60000, key: (c) => currentUser(c).id });
+const pushPreferenceColumns = {
+  messages: "messages", likes: "likes", comments: "comments", stories: "stories",
+  mentions: "mentions", follows: "follows", communities: "communities",
+  announcements: "announcements", sound: "sound", messagePreviews: "message_previews"
+};
+app.get("/api/push/preferences", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const row = await c.env.DB.prepare("SELECT * FROM web_push_preferences WHERE user_id=?").bind(user.id).first();
+  const preferences = Object.fromEntries(Object.entries(pushPreferenceColumns).map(([key, column]) =>
+    [key, row ? Boolean(row[column]) : key !== "messagePreviews"]));
+  return c.json({ preferences }, 200, { "Cache-Control": "private, no-store" });
+});
+app.patch("/api/push/preferences", requireAuth, webPushLimit, async (c) => {
+  const user = currentUser(c), body = await jsonBody(c);
+  const entries = body && typeof body === "object" && !Array.isArray(body) ? Object.entries(body) : [];
+  if (!entries.length || entries.some(([key, value]) => !Object.hasOwn(pushPreferenceColumns, key) || typeof value !== "boolean")) {
+    throw badRequest("Invalid browser notification preferences");
+  }
+  const columns = entries.map(([key]) => pushPreferenceColumns[key]);
+  const args = entries.map(([, value]) => Number(value));
+  await c.env.DB.prepare(`INSERT INTO web_push_preferences (user_id,updated_at,${columns.join(",")})
+    VALUES (?, ?, ${columns.map(() => "?").join(",")}) ON CONFLICT(user_id) DO UPDATE SET
+    updated_at=excluded.updated_at,${columns.map(col => col+"=excluded."+col).join(",")}`)
+    .bind(user.id,Date.now(),...args).run();
+  return c.body(null, 204, { "Cache-Control": "private, no-store" });
+});
+app.post("/api/push/status", requireAuth, webPushLimit, async (c) => {
+  const user = currentUser(c), body = await jsonBody(c), endpoint = pushEndpoint(body?.endpoint);
+  if (!endpoint) throw badRequest("Invalid push subscription");
+  const row = await c.env.DB.prepare("SELECT 1 FROM web_push_subscriptions WHERE endpoint=? AND user_id=? AND session_id=?")
+    .bind(endpoint,user.id,user.sessionId).first();
+  return c.json({active: Boolean(row), deviceId: await sha256Hex(endpoint)}, 200, { "Cache-Control": "private, no-store" });
+});
+app.get("/api/push/browser-devices", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const rows = await c.env.DB.prepare(`SELECT p.endpoint, p.session_id, p.updated_at, s.user_agent
+    FROM web_push_subscriptions p JOIN sessions s ON s.id=p.session_id AND s.user_id=p.user_id
+    WHERE p.user_id=? AND s.revoked_at IS NULL AND s.expires_at>?
+    ORDER BY p.updated_at DESC`).bind(user.id,Date.now()).all();
+  const items = await Promise.all((rows.results || []).map(async row => ({
+    id: await sha256Hex(row.endpoint),
+    currentSession: row.session_id === user.sessionId,
+    lastUpdated: row.updated_at,
+    device: /iPhone|iPad|iPod/i.test(row.user_agent || "") ? "iPhone or iPad" :
+      /Android/i.test(row.user_agent || "") ? "Android browser" : "Web browser"
+  })));
+  return c.json({items}, 200, { "Cache-Control": "private, no-store" });
+});
+app.delete("/api/push/browser-devices/:id", requireAuth, webPushLimit, async (c) => {
+  const user = currentUser(c), id = c.req.param("id");
+  if (!/^[a-f0-9]{64}$/.test(id)) throw notFound("Device not found");
+  const rows = await c.env.DB.prepare("SELECT endpoint FROM web_push_subscriptions WHERE user_id=?").bind(user.id).all();
+  let removed = false;
+  for (const row of rows.results || []) if (await sha256Hex(row.endpoint) === id) {
+    const result = await c.env.DB.prepare("DELETE FROM web_push_subscriptions WHERE endpoint=? AND user_id=?").bind(row.endpoint,user.id).run();
+    removed = !!result.meta.changes; break;
+  }
+  if (!removed) throw notFound("Device not found");
+  return c.body(null, 204);
+});
+
+app.post("/api/push/subscriptions", requireAuth, webPushLimit, async (c) => {
+  if (!pushKeys(c.env)) throw badRequest("Browser push is unavailable");
+  const user = currentUser(c);
+  const accountGuard = c.req.header("X-Alix-Account");
+  if (accountGuard && accountGuard !== user.id) throw conflict("The active account has changed");
+  const body = await jsonBody(c);
+  const endpoint = pushEndpoint(body?.endpoint);
+  const { p256dh, auth: authKey } = body?.keys ?? {};
+  if (!endpoint || typeof p256dh !== "string" || !/^B[A-Za-z0-9_-]{86}$/.test(p256dh) ||
+      typeof authKey !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(authKey)) throw badRequest("Invalid push subscription");
+  const [result] = await c.env.DB.batch([
+    c.env.DB.prepare(`INSERT INTO web_push_subscriptions(endpoint,user_id,session_id,p256dh,auth,updated_at)
+       VALUES (?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET
+         user_id=excluded.user_id,session_id=excluded.session_id,p256dh=excluded.p256dh,auth=excluded.auth,updated_at=excluded.updated_at
+       WHERE web_push_subscriptions.p256dh=excluded.p256dh AND web_push_subscriptions.auth=excluded.auth`)
+      .bind(endpoint, user.id, user.sessionId, p256dh, authKey, Date.now()),
+    c.env.DB.prepare(`DELETE FROM web_push_subscriptions
+       WHERE user_id=? AND endpoint IN (SELECT endpoint FROM web_push_subscriptions WHERE user_id=?
+         ORDER BY (endpoint=?) DESC,updated_at DESC,endpoint LIMIT -1 OFFSET 8)`)
+      .bind(user.id, user.id, endpoint)
+  ]);
+  if (!result.meta.changes) throw conflict("Could not register this browser subscription");
+  return c.body(null, 204);
+});
+app.delete("/api/push/subscriptions", requireAuth, webPushLimit, async (c) => {
+  const user = currentUser(c);
+  const accountGuard = c.req.header("X-Alix-Account");
+  if (accountGuard && accountGuard !== user.id) throw conflict("The active account has changed");
+  const body = await jsonBody(c);
+  const endpoint = pushEndpoint(body?.endpoint);
+  if (!endpoint) throw badRequest("Invalid push subscription");
+  await c.env.DB.prepare("DELETE FROM web_push_subscriptions WHERE endpoint=? AND session_id=?").bind(endpoint, user.sessionId).run();
+  return c.body(null, 204);
+});
+
+async function detachBrowserPush(c) {
+  const sessionId = c.get("user")?.sessionId;
+  if (sessionId && pushKeys(c.env)) {
+    await c.env.DB.prepare("DELETE FROM web_push_subscriptions WHERE session_id=?").bind(sessionId).run();
+  }
+}
 app.route("/api/verification", verificationRouter);
 var adminRouter = new Hono3();
 adminRouter.get("/users", requireAuth, async (c) => {
@@ -18272,6 +19771,52 @@ adminRouter.get("/users", requireAuth, async (c) => {
     reason: row.reason ?? null,
     links: row.links ?? null
   })));
+});
+adminRouter.get("/registration-failures", requireAuth, async (c) => {
+  const admin = currentUser(c);
+  if (!isAdminUser(c.env, admin)) throw forbidden("Only ALIX admins can view registration failures");
+  const rawCursor = c.req.query("cursor");
+  const cursor = decodeCursor(rawCursor);
+  if (rawCursor && !cursor) throw badRequest("Invalid cursor");
+  const where = [eq(auditLogs.action, "registration.failed")];
+  if (cursor) where.push(or(lt(auditLogs.createdAt, cursor.createdAt), and(eq(auditLogs.createdAt, cursor.createdAt), lt(auditLogs.id, cursor.id))));
+  const rows = await db(c).select({ id: auditLogs.id, meta: auditLogs.meta, createdAt: auditLogs.createdAt })
+    .from(auditLogs).where(and(...where)).orderBy(desc(auditLogs.createdAt), desc(auditLogs.id)).limit(31);
+  const page = rows.slice(0, 30), last = page[page.length - 1];
+  c.header("Cache-Control", "no-store");
+  return c.json({ items: page.map((row) => {
+    let meta = {};
+    try { meta = JSON.parse(row.meta || "{}"); } catch {}
+    return { id: row.id, createdAt: new Date(row.createdAt).toISOString(), source: meta.source || "server", reason: meta.reason || "server_error", fields: Array.isArray(meta.fields) ? meta.fields.filter((field) => registrationFailureFields.includes(field)) : [], issues: Array.isArray(meta.issues) ? meta.issues.filter((issue) => registrationFailureIssues.includes(issue)) : [], requestId: meta.requestId || null };
+  }), nextCursor: rows.length > 30 && last ? encodeCursor(last.createdAt, last.id) : null });
+});
+const communityTargets = {
+  circles: { table: "circle_groups", name: "name", active: "deleted_at IS NULL", event: "circle" },
+  groups: { table: "conversations", name: "title", active: "is_group=1", event: "conversation" },
+};
+adminRouter.get("/communities/:kind", requireAuth, async c => {
+  if (!isAdminUser(c.env,currentUser(c))) throw forbidden("Only ALIX admins can review communities");
+  const t=Object.hasOwn(communityTargets,c.req.param("kind")) && communityTargets[c.req.param("kind")];
+  if (!t) throw notFound("Community type unavailable");
+  const q=(c.req.query("q")||"").trim().slice(0,80).toLowerCase();
+  const {results}=await c.env.DB.prepare(`SELECT id,${t.name} AS name, is_verified AS isVerified FROM ${t.table}
+    WHERE ${t.active} AND (instr(lower(${t.name}),?1)>0 OR lower(id)=?1 OR ?1='') ORDER BY created_at DESC,id DESC LIMIT 50`).bind(q).all();
+  return c.json({items:results});
+});
+adminRouter.post("/communities/:kind/:id/verify", requireAuth, groupWrite, async c => {
+  const admin=currentUser(c);
+  if (!isAdminUser(c.env,admin)) throw forbidden("Only ALIX admins can verify communities");
+  const t=Object.hasOwn(communityTargets,c.req.param("kind")) && communityTargets[c.req.param("kind")];
+  if (!t) throw notFound("Community type unavailable");
+  const id=c.req.param("id"), body=await jsonBody(c);
+  const verified=body?.verified;
+  if (typeof verified!=="boolean") throw badRequest("verified must be true or false");
+  const row=await c.env.DB.prepare(`UPDATE ${t.table} SET is_verified=? WHERE id=? AND ${t.active}
+      RETURNING id,${t.name} AS name,is_verified AS isVerified`).bind(Number(verified),id).first();
+  if (!row) throw notFound("Community unavailable");
+  await audit(c,{action:"admin.community.verify",actorId:admin.id,entityType:t.event,entityId:id,meta:{verified}});
+  emitCommunity(c,t.event,id,"Verification updated");
+  return c.json({item:row});
 });
 adminRouter.post("/users/:id/verify", requireAuth, async (c) => {
   const adminUser = currentUser(c);
@@ -18422,25 +19967,40 @@ async function alixCallParticipantIds(env, callId) {
 }
 __name(alixCallParticipantIds, "alixCallParticipantIds");
 
-async function alixEndCall(env, callId, actorId, reason) {
-  var call = await env.DB.prepare(
-    "SELECT id, status, answered_at, created_at FROM calls WHERE id = ?1"
-  ).bind(callId).first();
-  if (!call) return null;
-  if (call.status === "ended") return call;
-  var now = Date.now();
-  var from = call.answered_at ?? call.created_at;
-  var duration = Math.max(0, Math.floor((now - from) / 1e3));
-  await env.DB.prepare(
-    "UPDATE calls SET status = 'ended', ended_at = ?1, duration_seconds = ?2 WHERE id = ?3"
-  ).bind(now, duration, callId).run();
-  await env.DB.prepare(
-    "UPDATE call_participants SET status = CASE WHEN status = 'declined' THEN status ELSE 'left' END, left_at = COALESCE(left_at, ?1) WHERE call_id = ?2"
-  ).bind(now, callId).run();
-  await env.DB.prepare("DELETE FROM call_tracks WHERE call_id = ?1").bind(callId).run();
-  var ids = await alixCallParticipantIds(env, callId);
-  await alixEmitCall(env, ids.filter((id) => id !== actorId), { type: "call", event: "ended", callId });
-  return call;
+async function alixEndCall(env, callId, actorId, reason, ctx) {
+  const endedAt = Date.now();
+  // Batch atomically: only real, unanswered invitations at the point of ending count.
+  const [missed, ended] = await env.DB.batch([
+    env.DB.prepare(`INSERT INTO notifications(id,user_id,actor_id,type,entity_type,entity_id,preview,dedupe_key,created_at)
+      SELECT upper(hex(randomblob(13))), cp.user_id, c.caller_id, 'missed_call', 'call', c.id,
+        CASE WHEN c.call_type='video' THEN 'Missed video call' ELSE 'Missed voice call' END,
+        'missed-call:' || c.id, ?1
+      FROM calls c JOIN call_participants cp ON cp.call_id=c.id
+      JOIN users u ON u.id=cp.user_id AND u.status='active'
+      JOIN conversation_participants cm ON cm.conversation_id=c.conversation_id AND cm.user_id=cp.user_id
+      LEFT JOIN notification_preferences np ON np.user_id=cp.user_id
+      WHERE c.id=?2 AND c.status IN ('ringing','active')
+        AND (?3=0 OR (c.status='ringing' AND c.created_at < ?4)) AND cp.user_id != c.caller_id
+        AND cp.status='invited' AND cp.joined_at IS NULL AND cm.is_muted=0 AND COALESCE(np.notify_messages,1)=1
+      ON CONFLICT DO NOTHING RETURNING id,user_id`).bind(endedAt, callId, Number(reason === "timeout"), endedAt - ALIX_RING_TIMEOUT_MS),
+    env.DB.prepare(`UPDATE calls SET status='ended',ended_at=?1,
+       duration_seconds=CASE WHEN answered_at IS NULL THEN 0 ELSE MAX(0, (?1-answered_at)/1000) END
+       WHERE id=?2 AND status != 'ended' AND (?3=0 OR (status='ringing' AND created_at < ?4))`)
+      .bind(endedAt, callId, Number(reason === "timeout"), endedAt - ALIX_RING_TIMEOUT_MS),
+    env.DB.prepare(`UPDATE call_participants SET status=CASE WHEN status='declined' THEN status ELSE 'left' END,
+       left_at=COALESCE(left_at,?1) WHERE call_id=?2
+         AND EXISTS (SELECT 1 FROM calls WHERE id=?2 AND status='ended' AND ended_at=?1)`).bind(endedAt, callId),
+    env.DB.prepare("DELETE FROM call_tracks WHERE call_id=?2 AND EXISTS (SELECT 1 FROM calls WHERE id=?2 AND status='ended' AND ended_at=?1)").bind(endedAt, callId)
+  ]);
+  if (!ended.meta.changes) return;
+  const ids = await alixCallParticipantIds(env, callId);
+  const publish = Promise.all([
+    alixEmitCall(env, ids.filter((id) => id !== actorId), { type: "call", event: "ended", callId }),
+    ...missed.results.map((row) => alixPublish(env, [row.user_id], { type: "notification", notificationId: row.id })),
+    sendWebPush(env, missed.results.map((row) => row.user_id), { kind: "missed_call", id: callId })
+  ]);
+  if (ctx) ctx.waitUntil(publish);
+  else await publish;
 }
 __name(alixEndCall, "alixEndCall");
 
@@ -18451,6 +20011,7 @@ alixCallsRouter.use("*", requireAuth);
 alixCallsRouter.post("/", async (c) => {
   var user = currentUser(c);
   var body = await c.req.json().catch(() => ({}));
+  var preparing = body.prepare === true;
   var conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
   var callType = body.callType === "voice" ? "voice" : "video";
   var participantIds = Array.isArray(body.participantIds)
@@ -18469,16 +20030,16 @@ alixCallsRouter.post("/", async (c) => {
   var active = await c.env.DB.prepare(
     `SELECT c.id FROM calls c
        JOIN call_participants cp ON cp.call_id = c.id
-      WHERE cp.user_id = ?1 AND cp.status IN ('invited','joined') AND c.status IN ('ringing','active')
+      WHERE cp.user_id = ?1 AND cp.status IN ('invited','joined') AND (c.status IN ('ringing','active') OR (c.status = 'preparing' AND c.created_at > ?2))
       ORDER BY c.created_at DESC LIMIT 1`
-  ).bind(user.id).first();
+  ).bind(user.id, Date.now() - ALIX_RING_TIMEOUT_MS).first();
   if (active) throw new AppError(409, API_ERROR_CODES.CONFLICT, "You are already in a call");
   var id = nextId();
   var now = Date.now();
   var statements = [
     c.env.DB.prepare(
-      "INSERT INTO calls (id, conversation_id, caller_id, call_type, is_group, status, created_at) VALUES (?1, ?2, ?3, ?4, ?5, 'ringing', ?6)"
-    ).bind(id, conversationId, user.id, callType, participantIds.length > 1 ? 1 : 0, now),
+      "INSERT INTO calls (id, conversation_id, caller_id, call_type, is_group, status, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"
+    ).bind(id, conversationId, user.id, callType, participantIds.length > 1 ? 1 : 0, preparing ? "preparing" : "ringing", now),
     c.env.DB.prepare(
       "INSERT INTO call_participants (call_id, user_id, status, joined_at) VALUES (?1, ?2, 'joined', ?3)"
     ).bind(id, user.id, now)
@@ -18492,8 +20053,32 @@ alixCallsRouter.post("/", async (c) => {
   });
   await c.env.DB.batch(statements);
   var payload = await alixCallPayload(c.env, id);
-  await alixEmitCall(c.env, participantIds, { type: "call", event: "incoming", callId: id, call: payload });
+  if (!preparing) {
+    c.executionCtx.waitUntil(sendWebPush(c.env, participantIds, { kind: "incoming_call", id, video: callType === "video" }, conversationId));
+    await alixEmitCall(c.env, participantIds, { type: "call", event: "incoming", callId: id, call: payload });
+  }
   return c.json({ call: payload }, 201);
+});
+
+// Publish the caller's audio before making the invitation visible to recipients.
+alixCallsRouter.post("/:id/ring", async (c) => {
+  var user = currentUser(c);
+  var id = c.req.param("id");
+  var call = await alixCallPayload(c.env, id);
+  if (!call || call.callerId !== user.id) throw notFound("Call not found");
+  if (call.status === "ringing" || call.status === "active") return c.json({ call });
+  if (call.status !== "preparing" || Date.now() - call.createdAt > ALIX_RING_TIMEOUT_MS) throw badRequest("This call has expired");
+  if (!call.tracks.some((track) => track.userId === user.id && track.kind === "audio")) throw badRequest("Caller audio is not ready");
+  var changed = await c.env.DB.prepare(
+    "UPDATE calls SET status = 'ringing', created_at = ?1 WHERE id = ?2 AND status = 'preparing'"
+  ).bind(Date.now(), id).run();
+  var payload = await alixCallPayload(c.env, id);
+  if (changed.meta.changes && payload.status === "ringing") {
+    var invitees = payload.participants.filter((p) => p.status === "invited").map((p) => p.userId);
+    c.executionCtx.waitUntil(sendWebPush(c.env, invitees, { kind: "incoming_call", id, video: call.callType === "video" }, call.conversationId));
+    await alixEmitCall(c.env, invitees, { type: "call", event: "incoming", callId: id, call: payload });
+  }
+  return c.json({ call: payload });
 });
 
 // GET /api/calls/active — lets a reloaded app re-attach to its call.
@@ -18505,16 +20090,111 @@ alixCallsRouter.get("/active", async (c) => {
       WHERE cp.user_id = ?1 AND cp.status IN ('invited','joined') AND c.status IN ('ringing','active')
       ORDER BY c.created_at DESC LIMIT 1`
   ).bind(user.id).first();
-  if (!row) return c.json({ call: null });
+  if (!row) return c.json({ me: user.id, call: null });
   var payload = await alixCallPayload(c.env, row.id);
   if (payload && payload.status === "ringing" && Date.now() - payload.createdAt > ALIX_RING_TIMEOUT_MS) {
-    await alixEndCall(c.env, payload.id, user.id, "timeout");
-    return c.json({ call: null });
+    await alixEndCall(c.env, payload.id, user.id, "timeout", c.executionCtx);
+    return c.json({ me: user.id, call: null });
   }
-  return c.json({ call: payload });
+  return c.json({ me: user.id, call: payload });
+});
+
+// TURN credentials for calls. STUN alone cannot connect two mobile networks
+// behind symmetric NAT, which is why media needs a relay on cellular.
+var alixIceCache = { at: 0, servers: null };
+async function alixTurnIceServers(env3) {
+  var keyId = env3.CALLS_TURN_KEY_ID;
+  var keySecret = env3.CALLS_TURN_KEY_SECRET;
+  if (!keyId || !keySecret) return null;
+  if (alixIceCache.servers && Date.now() - alixIceCache.at < 45 * 60 * 1e3) return alixIceCache.servers;
+  var res = await fetch(
+    "https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(keyId) + "/credentials/generate-ice-servers",
+    {
+      method: "POST",
+      headers: { Authorization: "Bearer " + keySecret, "content-type": "application/json" },
+      body: JSON.stringify({ ttl: 3600 })
+    }
+  );
+  if (!res.ok) throw new AppError(502, API_ERROR_CODES.INTERNAL, "Could not prepare the call relay");
+  var data = await res.json();
+  if (!data || !Array.isArray(data.iceServers) || !data.iceServers.length) return null;
+  alixIceCache = { at: Date.now(), servers: data.iceServers };
+  return alixIceCache.servers;
+}
+__name(alixTurnIceServers, "alixTurnIceServers");
+alixCallsRouter.get("/ice", async (c) => {
+  var servers = await alixTurnIceServers(c.env).catch(function () { return null; });
+  return c.json({ iceServers: servers || [] }, 200, { "Cache-Control": "private, no-store" });
 });
 
 // GET /api/calls/:id — call state, participants and published tracks.
+// History is private to the signed-in participant. Clearing it does not
+// delete the call or affect anyone else's history.
+async function alixEnsureCallHistory(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS call_history_hidden (user_id TEXT NOT NULL, call_id TEXT NOT NULL, PRIMARY KEY (user_id, call_id))").run();
+}
+alixCallsRouter.get("/history", async (c) => {
+  const user = currentUser(c), env = c.env;
+  await alixEnsureCallHistory(env);
+  const requested = Number(c.req.query("limit"));
+  const limit = Number.isFinite(requested) && requested > 0 ? Math.min(60, Math.floor(requested)) : 40;
+  const { results: rows } = await env.DB.prepare(
+    `SELECT c.*, cp.status AS my_status, cp.joined_at AS my_joined_at
+       FROM call_participants cp JOIN calls c ON c.id = cp.call_id
+      WHERE cp.user_id = ?1 AND c.status != 'preparing'
+        AND NOT EXISTS (SELECT 1 FROM call_history_hidden h WHERE h.user_id = ?1 AND h.call_id = c.id)
+      ORDER BY c.created_at DESC, c.id DESC LIMIT ?2`
+  ).bind(user.id, limit).all();
+  if (!rows.length) return c.json({ items: [] }, 200, { "Cache-Control": "private, no-store" });
+  const ids = rows.map((row) => row.id);
+  const { results: peers } = await env.DB.prepare(
+    `SELECT cp.call_id, cp.user_id, u.username, u.full_name, p.avatar_media_id
+       FROM call_participants cp JOIN users u ON u.id = cp.user_id
+       LEFT JOIN user_profiles p ON p.user_id = u.id
+      WHERE cp.call_id IN (${ids.map(() => "?").join(",")}) ORDER BY cp.user_id`
+  ).bind(...ids).all();
+  const byCall = new Map(ids.map((id) => [id, []]));
+  for (const p of peers) byCall.get(p.call_id)?.push({ userId: p.user_id, user: {
+    id: p.user_id, username: p.username, fullName: p.full_name,
+    avatarUrl: p.avatar_media_id ? "/media/" + p.avatar_media_id + "?variant=avatar" : null,
+  } });
+  return c.json({ items: rows.map((row) => {
+    const incoming = row.caller_id !== user.id;
+    return {
+      id: row.id, meId: user.id, conversationId: row.conversation_id, callType: row.call_type,
+      isGroup: Boolean(row.is_group), status: row.status, createdAt: row.created_at,
+      answeredAt: row.answered_at, endedAt: row.ended_at, durationSeconds: row.duration_seconds ?? 0,
+      direction: incoming ? "incoming" : "outgoing",
+      myStatus: incoming && row.my_status === "left" && row.my_joined_at == null ? "invited" : row.my_status,
+      participants: byCall.get(row.id),
+    };
+  }) }, 200, { "Cache-Control": "private, no-store" });
+});
+alixCallsRouter.delete("/history/:id", async (c) => {
+  const user = currentUser(c), env = c.env, id = c.req.param("id");
+  await alixEnsureCallHistory(env);
+  const changed = await env.DB.prepare(
+    `INSERT OR IGNORE INTO call_history_hidden (user_id, call_id)
+     SELECT cp.user_id, cp.call_id FROM call_participants cp JOIN calls c ON c.id = cp.call_id
+      WHERE cp.user_id = ?1 AND cp.call_id = ?2 AND c.status = 'ended'`
+  ).bind(user.id, id).run();
+  if (!changed.meta.changes) {
+    const hidden = await env.DB.prepare("SELECT 1 FROM call_history_hidden WHERE user_id = ?1 AND call_id = ?2").bind(user.id, id).first();
+    if (!hidden) throw notFound("Finished call not found");
+  }
+  return c.json({ ok: true });
+});
+alixCallsRouter.delete("/history", async (c) => {
+  const user = currentUser(c), env = c.env;
+  await alixEnsureCallHistory(env);
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO call_history_hidden (user_id, call_id)
+     SELECT cp.user_id, cp.call_id FROM call_participants cp JOIN calls c ON c.id = cp.call_id
+      WHERE cp.user_id = ?1 AND c.status = 'ended'`
+  ).bind(user.id).run();
+  return c.json({ ok: true });
+});
+
 alixCallsRouter.get("/:id", async (c) => {
   var user = currentUser(c);
   var id = c.req.param("id");
@@ -18522,7 +20202,7 @@ alixCallsRouter.get("/:id", async (c) => {
   var payload = await alixCallPayload(c.env, id);
   if (!payload) throw notFound("Call not found");
   if (payload.status === "ringing" && Date.now() - payload.createdAt > ALIX_RING_TIMEOUT_MS) {
-    await alixEndCall(c.env, id, user.id, "timeout");
+    await alixEndCall(c.env, id, user.id, "timeout", c.executionCtx);
     var ended = await alixCallPayload(c.env, id);
     return c.json({ call: ended });
   }
@@ -18535,21 +20215,26 @@ alixCallsRouter.post("/:id/answer", async (c) => {
   var id = c.req.param("id");
   var me = await alixCallMember(c.env, id, user.id);
   if (!me) throw notFound("Call not found");
-  var call = await c.env.DB.prepare("SELECT status, caller_id FROM calls WHERE id = ?1").bind(id).first();
+  var call = await c.env.DB.prepare("SELECT status, caller_id, created_at FROM calls WHERE id = ?1").bind(id).first();
   if (!call) throw notFound("Call not found");
-  if (call.status === "ended") throw badRequest("This call has ended");
+  if (call.status === "ringing" && Date.now() - call.created_at > ALIX_RING_TIMEOUT_MS) {
+    await alixEndCall(c.env, id, user.id, "timeout", c.executionCtx);
+    throw badRequest("This call has expired");
+  }
+  if (call.status !== "ringing" && call.status !== "active") throw badRequest("This call is not ready to answer");
   var now = Date.now();
-  await c.env.DB.batch([
+  const [joined] = await c.env.DB.batch([
     c.env.DB.prepare(
-      "UPDATE call_participants SET status = 'joined', joined_at = COALESCE(joined_at, ?1), left_at = NULL WHERE call_id = ?2 AND user_id = ?3"
+      "UPDATE call_participants SET status = 'joined', joined_at = COALESCE(joined_at, ?1), left_at = NULL WHERE call_id = ?2 AND user_id = ?3 AND status IN ('invited','joined') AND EXISTS (SELECT 1 FROM calls WHERE id=?2 AND status IN ('ringing','active'))"
     ).bind(now, id, user.id),
     c.env.DB.prepare(
-      "UPDATE calls SET status = 'active', answered_at = COALESCE(answered_at, ?1) WHERE id = ?2 AND status = 'ringing'"
-    ).bind(now, id)
+      "UPDATE calls SET status = 'active', answered_at = COALESCE(answered_at, ?1) WHERE id = ?2 AND status = 'ringing' AND EXISTS (SELECT 1 FROM call_participants WHERE call_id=?2 AND user_id=?3 AND status='joined')"
+    ).bind(now, id, user.id)
   ]);
+  if (!joined.meta.changes) throw badRequest("This call is no longer available");
   var payload = await alixCallPayload(c.env, id);
   var others = await alixCallParticipantIds(c.env, id);
-  await alixEmitCall(c.env, others.filter((pid) => pid !== user.id), {
+  await alixEmitCall(c.env, others, {
     type: "call",
     event: "accepted",
     callId: id,
@@ -18582,7 +20267,7 @@ alixCallsRouter.post("/:id/decline", async (c) => {
     var still = await c.env.DB.prepare(
       "SELECT COUNT(*) AS n FROM call_participants WHERE call_id = ?1 AND status = 'joined'"
     ).bind(id).first();
-    if (!still || still.n <= 1) await alixEndCall(c.env, id, user.id, "declined");
+    if (!still || still.n <= 1) await alixEndCall(c.env, id, user.id, "declined", c.executionCtx);
   }
   return c.json({ ok: true });
 });
@@ -18592,7 +20277,7 @@ alixCallsRouter.post("/:id/end", async (c) => {
   var user = currentUser(c);
   var id = c.req.param("id");
   if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
-  await alixEndCall(c.env, id, user.id, "ended");
+  await alixEndCall(c.env, id, user.id, "ended", c.executionCtx);
   return c.json({ ok: true });
 });
 
@@ -18611,76 +20296,82 @@ alixCallsRouter.post("/:id/leave", async (c) => {
   var joined = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM call_participants WHERE call_id = ?1 AND status = 'joined'"
   ).bind(id).first();
-  if (!joined || joined.n === 0) await alixEndCall(c.env, id, user.id, "left");
+  if (!joined || joined.n === 0) await alixEndCall(c.env, id, user.id, "left", c.executionCtx);
   return c.json({ ok: true });
 });
 
 // POST /api/calls/:id/invite — add more people to a live call.
-alixCallsRouter.post("/:id/invite", async (c) => {
-  var user = currentUser(c);
-  var id = c.req.param("id");
-  var me = await alixCallMember(c.env, id, user.id);
-  if (!me) throw notFound("Call not found");
-  var call = await c.env.DB.prepare(
-    "SELECT conversation_id, status FROM calls WHERE id = ?1"
+alixCallsRouter.post("/:id/invite", rateLimit({ bucket: "call-invite", limit: 12, windowMs: 60 * 1e3 }), async (c) => {
+  const user = currentUser(c);
+  const id = c.req.param("id");
+  const member = await alixCallMember(c.env, id, user.id);
+  if (!member || member.status !== "joined") throw notFound("Call not found");
+  const call = await c.env.DB.prepare(
+    "SELECT conversation_id, status, call_type FROM calls WHERE id = ?1"
   ).bind(id).first();
-  if (!call) throw notFound("Call not found");
-  if (call.status === "ended") throw badRequest("This call has ended");
-  var body = await c.req.json().catch(() => ({}));
-  var wanted = Array.isArray(body.participantIds)
-    ? [...new Set(body.participantIds.filter((pid) => typeof pid === "string" && pid))]
-    : [];
-  if (!wanted.length) throw badRequest("participantIds is required");
+  if (!call || !["ringing", "active"].includes(call.status)) throw badRequest("This call is not accepting invitations");
   if (!call.conversation_id) throw badRequest("This call has no conversation to invite from");
-  var already = await c.env.DB.prepare(
-    "SELECT user_id FROM call_participants WHERE call_id = ?1"
-  ).bind(id).all();
-  var known = new Set((already.results || []).map((r) => r.user_id));
-  wanted = wanted.filter((pid) => !known.has(pid));
-  if (!wanted.length) return c.json({ call: await alixCallPayload(c.env, id), invited: 0 });
-  // A call member can add anyone on ALIX, not only people already in the
-  // originating conversation — a 1:1 call can grow into a group call.
-  var placeholders = wanted.map((_, i) => "?" + (i + 1)).join(",");
-  var userRows = await c.env.DB.prepare(
-    "SELECT id FROM users WHERE id IN (" + placeholders + ")"
-  ).bind(...wanted).all();
-  var knownUsers = new Set((userRows.results || []).map((r) => r.id));
-  var invitees = wanted.filter((pid) => knownUsers.has(pid));
-  if (!invitees.length) throw badRequest("Those people are not on ALIX");
-  var statements = invitees.map((pid) => c.env.DB.prepare(
-    "INSERT INTO call_participants (call_id, user_id, status) VALUES (?1, ?2, 'invited')"
-  ).bind(id, pid));
-  statements.push(c.env.DB.prepare(
-    "UPDATE calls SET is_group = 1 WHERE id = ?1"
-  ).bind(id));
-  await c.env.DB.batch(statements);
-  var payload = await alixCallPayload(c.env, id);
-  var existingIds = await alixCallParticipantIds(c.env, id);
-  await alixEmitCall(c.env, invitees, {
-    type: "call",
-    event: "incoming",
-    invite: true,
-    callId: id,
-    call: payload
-  });
-  await alixEmitCall(c.env, existingIds.filter((pid) => invitees.indexOf(pid) === -1), {
-    type: "call",
-    event: "participants",
-    callId: id,
-    call: payload
-  });
-  return c.json({ call: payload, invited: invitees.length });
+  const body = await c.req.json().catch(() => ({}));
+  const wanted = Array.isArray(body?.participantIds)
+    ? [...new Set(body.participantIds.filter((pid) => typeof pid === "string" && pid && pid !== user.id))]
+    : [];
+  if (!wanted.length || wanted.length > 8) throw badRequest("Choose between one and eight people");
+  // Handle duplicate/concurrent invitations in the DB. Only rows inserted by
+  // this request can ring, and outsiders must still pass account/block checks.
+  const inserted = await c.env.DB.batch(wanted.map((pid) => c.env.DB.prepare(
+    `INSERT INTO call_participants (call_id, user_id, status)
+     SELECT c.id, u.id, 'invited' FROM calls c JOIN users u ON u.id = ?2 AND u.status = 'active'
+      WHERE c.id = ?1 AND c.status IN ('ringing', 'active')
+        AND EXISTS (SELECT 1 FROM call_participants cp WHERE cp.call_id = c.id AND cp.user_id = ?3 AND cp.status = 'joined')
+        AND NOT EXISTS (SELECT 1 FROM blocks b JOIN call_participants p ON p.call_id = c.id AND p.status IN ('joined','invited')
+          WHERE (b.blocker_id = p.user_id AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = p.user_id))
+      ON CONFLICT(call_id, user_id) DO NOTHING RETURNING user_id`
+  ).bind(id, pid, user.id)));
+  const invitees = inserted.flatMap((row) => row.results.map((part) => part.user_id));
+  if (invitees.length) await c.env.DB.prepare("UPDATE calls SET is_group = 1 WHERE id = ?1").bind(id).run();
+  const payload = await alixCallPayload(c.env, id);
+  if (!payload || !["ringing", "active"].includes(payload.status)) throw badRequest("This call has ended");
+  if (!invitees.length) return c.json({ call: payload, invited: 0, invitedIds: [] });
+
+  c.executionCtx.waitUntil(sendWebPush(c.env, invitees, {
+    kind: "incoming_call", id, video: call.call_type === "video"
+  }, call.conversation_id, { allowInvitedGuests: true }));
+  const existing = payload.participants.filter((part) => !invitees.includes(part.userId)).map((part) => part.userId);
+  await Promise.all([
+    alixEmitCall(c.env, invitees, { type: "call", event: "incoming", invite: true, callId: id, call: payload }),
+    alixEmitCall(c.env, existing, { type: "call", event: "participants", callId: id, call: payload })
+  ]);
+  return c.json({ call: payload, invited: invitees.length, invitedIds: invitees });
 });
+
+// The SFU credentials belong to the worker, so every destination session
+// must belong to this authenticated participant and this call.
+async function callMediaParticipant(env, callId, userId) {
+  var member = await env.DB.prepare(
+    "SELECT cp.status AS participant_status, c.status AS call_status, c.caller_id FROM call_participants cp JOIN calls c ON c.id = cp.call_id WHERE cp.call_id = ?1 AND cp.user_id = ?2"
+  ).bind(callId, userId).first();
+  if (!member || !["invited", "joined"].includes(member.participant_status) ||
+      !["preparing", "ringing", "active"].includes(member.call_status) ||
+      (member.call_status === "preparing" && member.caller_id !== userId)) throw notFound("Call not found");
+  return member;
+}
+
+async function requireOwnedMediaSession(env, callId, userId, sessionId) {
+  var owned = await env.DB.prepare(
+    "SELECT 1 AS owned FROM call_media_sessions WHERE session_id = ?1 AND call_id = ?2 AND user_id = ?3"
+  ).bind(sessionId, callId, userId).first();
+  if (!owned) throw notFound("Media session not found");
+}
 
 // POST /api/calls/:id/session — mint one SFU session (publish or subscribe).
 alixCallsRouter.post("/:id/session", async (c) => {
   var user = currentUser(c);
   var id = c.req.param("id");
-  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
+  await callMediaParticipant(c.env, id, user.id);
   var created = await alixSfuRequest(c.env, "/sessions/new", "POST", null);
   if (!created.sessionId) throw new AppError(502, API_ERROR_CODES.INTERNAL, "Call service did not return a session");
   await c.env.DB.prepare(
-    "UPDATE call_participants SET sfu_session_id = ?1 WHERE call_id = ?2 AND user_id = ?3"
+    "INSERT INTO call_media_sessions (session_id, call_id, user_id) VALUES (?1, ?2, ?3)"
   ).bind(created.sessionId, id, user.id).run();
   return c.json({ sessionId: created.sessionId });
 });
@@ -18689,7 +20380,8 @@ alixCallsRouter.post("/:id/session", async (c) => {
 alixCallsRouter.post("/:id/publish", async (c) => {
   var user = currentUser(c);
   var id = c.req.param("id");
-  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
+  var member = await callMediaParticipant(c.env, id, user.id);
+  if (member.participant_status !== "joined" || (member.call_status !== "active" && member.caller_id !== user.id)) throw forbidden("Answer the call before publishing media");
   var body = await c.req.json().catch(() => ({}));
   var sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   var description = body.sessionDescription;
@@ -18697,6 +20389,7 @@ alixCallsRouter.post("/:id/publish", async (c) => {
   if (!sessionId || !description || typeof description.sdp !== "string" || !wanted.length) {
     throw badRequest("sessionId, sessionDescription and tracks are required");
   }
+  await requireOwnedMediaSession(c.env, id, user.id, sessionId);
   var sentByMid = {};
   var sfuTracks = [];
   wanted.forEach((track, index) => {
@@ -18715,11 +20408,12 @@ alixCallsRouter.post("/:id/publish", async (c) => {
   var now = Date.now();
   var statements = [];
   (result.tracks || []).forEach((track) => {
-    if (!track) return;
-    var sent = sentByMid[String(track.mid)] || {};
+    if (!track || track.errorCode || track.errorDescription) return;
+    var sent = sentByMid[String(track.mid)];
+    if (!sent) return;
     var trackName = track.trackName || sent.trackName;
     if (!trackName) return;
-    var kind = sent.kind || "video";
+    var kind = sent.kind;
     statements.push(
       c.env.DB.prepare(
         `INSERT INTO call_tracks (call_id, user_id, kind, track_name, session_id, created_at)
@@ -18729,9 +20423,11 @@ alixCallsRouter.post("/:id/publish", async (c) => {
       ).bind(id, user.id, kind, trackName, sessionId, now)
     );
   });
-  if (statements.length) await c.env.DB.batch(statements);
-  var ids = await alixCallParticipantIds(c.env, id);
-  await alixEmitCall(c.env, ids.filter((pid) => pid !== user.id), { type: "call", event: "tracks", callId: id });
+  if (statements.length) {
+    await c.env.DB.batch(statements);
+    var ids = await alixCallParticipantIds(c.env, id);
+    await alixEmitCall(c.env, ids.filter((pid) => pid !== user.id), { type: "call", event: "tracks", callId: id });
+  }
   return c.json(result);
 });
 
@@ -18739,11 +20435,13 @@ alixCallsRouter.post("/:id/publish", async (c) => {
 alixCallsRouter.post("/:id/subscribe", async (c) => {
   var user = currentUser(c);
   var id = c.req.param("id");
-  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
+  var member = await callMediaParticipant(c.env, id, user.id);
   var body = await c.req.json().catch(() => ({}));
   var sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   var wanted = Array.isArray(body.tracks) ? body.tracks : [];
   if (!sessionId || !wanted.length) throw badRequest("sessionId and tracks are required");
+  await requireOwnedMediaSession(c.env, id, user.id, sessionId);
+  if (member.participant_status === "invited" && member.call_status !== "ringing") throw forbidden("Answer the call before receiving media");
   var known = await c.env.DB.prepare(
     "SELECT user_id, track_name, session_id FROM call_tracks WHERE call_id = ?1"
   ).bind(id).all();
@@ -18751,7 +20449,8 @@ alixCallsRouter.post("/:id/subscribe", async (c) => {
   var sfuTracks = [];
   wanted.forEach((track) => {
     if (!track || typeof track.trackName !== "string" || typeof track.sessionId !== "string") return;
-    if (!byKey.has(track.trackName + "|" + track.sessionId)) return;
+    var source = byKey.get(track.trackName + "|" + track.sessionId);
+    if (!source || (member.participant_status === "invited" && source.user_id !== member.caller_id)) return;
     if (track.sessionId === sessionId) return;
     sfuTracks.push({ location: "remote", sessionId: track.sessionId, trackName: track.trackName });
   });
@@ -18766,10 +20465,11 @@ alixCallsRouter.post("/:id/subscribe", async (c) => {
 alixCallsRouter.put("/:id/renegotiate", async (c) => {
   var user = currentUser(c);
   var id = c.req.param("id");
-  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
+  await callMediaParticipant(c.env, id, user.id);
   var body = await c.req.json().catch(() => ({}));
   var sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   if (!sessionId || !body.sessionDescription) throw badRequest("sessionId and sessionDescription are required");
+  await requireOwnedMediaSession(c.env, id, user.id, sessionId);
   var result = await alixSfuRequest(
     c.env,
     "/sessions/" + encodeURIComponent(sessionId) + "/renegotiate",
@@ -18783,11 +20483,12 @@ alixCallsRouter.put("/:id/renegotiate", async (c) => {
 alixCallsRouter.put("/:id/close", async (c) => {
   var user = currentUser(c);
   var id = c.req.param("id");
-  if (!await alixCallMember(c.env, id, user.id)) throw notFound("Call not found");
+
   var body = await c.req.json().catch(() => ({}));
   var sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   var tracks = Array.isArray(body.tracks) ? body.tracks.filter((t) => t && t.mid != null) : [];
   if (!sessionId) throw badRequest("sessionId is required");
+  await requireOwnedMediaSession(c.env, id, user.id, sessionId);
   var result = {};
   if (tracks.length) {
     result = await alixSfuRequest(
@@ -18806,6 +20507,1402 @@ alixCallsRouter.put("/:id/close", async (c) => {
 });
 
 app.route("/api/calls", alixCallsRouter);
+
+// Community routes restored from ALIX release 53214581.
+var postCollaborators = sqliteTable(
+  "post_collaborators",
+  {
+    postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["pending", "accepted", "declined"] }).notNull().default("pending"),
+    invitedBy: text("invited_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: now("created_at").notNull(),
+    respondedAt: now("responded_at")
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId] }),
+    index("post_collaborators_user_idx").on(t.userId, t.status, t.createdAt)
+  ]
+);
+var profileCustomizations = sqliteTable("profile_customizations", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  accent: text("accent").notNull().default(""),
+  theme: text("theme").notNull().default("default"),
+  layout: text("layout").notNull().default("grid"),
+  favouriteSong: text("favourite_song").notNull().default(""),
+  links: text("links").notNull().default("[]"),
+  badges: text("badges").notNull().default("[]"),
+  updatedAt: now("updated_at").notNull()
+});
+var profileFeaturedPosts = sqliteTable(
+  "profile_featured_posts",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    createdAt: now("created_at").notNull()
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.postId] }),
+    index("profile_featured_user_idx").on(t.userId, t.position)
+  ]
+);
+var userNotes = sqliteTable(
+  "user_notes",
+  {
+    id: id(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    musicTitle: text("music_title"),
+    audience: text("audience", { enum: ["everyone", "followers", "close_friends"] }).notNull().default("followers"),
+    createdAt: now("created_at").notNull(),
+    expiresAt: now("expires_at").notNull(),
+    deletedAt: now("deleted_at")
+  },
+  (t) => [
+    index("user_notes_user_idx").on(t.userId, t.createdAt),
+    index("user_notes_expiry_idx").on(t.expiresAt)
+  ]
+);
+var savedCollections = sqliteTable(
+  "saved_collections",
+  {
+    id: id(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    coverMediaId: text("cover_media_id").references(() => media.id, { onDelete: "set null" }),
+    createdAt: now("created_at").notNull(),
+    updatedAt: now("updated_at").notNull()
+  },
+  (t) => [uniqueIndex("saved_collections_name_uq").on(t.userId, t.name)]
+);
+var savedCollectionPosts = sqliteTable(
+  "saved_collection_posts",
+  {
+    collectionId: text("collection_id").notNull().references(() => savedCollections.id, { onDelete: "cascade" }),
+    postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    createdAt: now("created_at").notNull()
+  },
+  (t) => [
+    primaryKey({ columns: [t.collectionId, t.postId] }),
+    index("saved_collection_posts_post_idx").on(t.postId)
+  ]
+);
+var questions = sqliteTable(
+  "questions",
+  {
+    id: id(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    prompt: text("prompt").notNull(),
+    allowAnonymous: integer("allow_anonymous", { mode: "boolean" }).notNull().default(true),
+    isOpen: integer("is_open", { mode: "boolean" }).notNull().default(true),
+    createdAt: now("created_at").notNull(),
+    expiresAt: now("expires_at"),
+    deletedAt: now("deleted_at")
+  },
+  (t) => [index("questions_user_idx").on(t.userId, t.createdAt)]
+);
+var questionResponses = sqliteTable(
+  "question_responses",
+  {
+    id: id(),
+    questionId: text("question_id").notNull().references(() => questions.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    isAnonymous: integer("is_anonymous", { mode: "boolean" }).notNull().default(false),
+    isShared: integer("is_shared", { mode: "boolean" }).notNull().default(false),
+    createdAt: now("created_at").notNull(),
+    deletedAt: now("deleted_at")
+  },
+  (t) => [index("question_responses_question_idx").on(t.questionId, t.createdAt)]
+);
+var memoriesPreferences = sqliteTable("memories_preferences", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  hiddenDates: text("hidden_dates").notNull().default("[]"),
+  updatedAt: now("updated_at").notNull()
+});
+var wrappedShares = sqliteTable(
+  "wrapped_shares",
+  {
+    token: text("token").primaryKey(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    year: integer("year").notNull(),
+    createdAt: now("created_at").notNull()
+  },
+  (t) => [uniqueIndex("wrapped_shares_user_year_uq").on(t.userId, t.year)]
+);
+var profileVisits = sqliteTable(
+  "profile_visits",
+  {
+    id: id(),
+    profileUserId: text("profile_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    visitorId: text("visitor_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    visitedAt: now("visited_at").notNull()
+  },
+  (t) => [
+    index("profile_visits_profile_idx").on(t.profileUserId, t.visitedAt),
+    index("profile_visits_lookup_idx").on(t.profileUserId, t.visitorId, t.visitedAt)
+  ]
+);
+var profileVisitorSettings = sqliteTable("profile_visitor_settings", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
+  updatedAt: now("updated_at").notNull()
+});
+var collectionsRouter = new Hono3();
+var writeLimit6 = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
+collectionsRouter.use("*", requireAuth);
+async function ownCollection(c, id2, userId) {
+  const rows = await db(c).select().from(savedCollections).where(and(eq(savedCollections.id, id2), eq(savedCollections.userId, userId))).limit(1);
+  if (!rows[0]) throw notFound("Collection not found");
+  return rows[0];
+}
+__name(ownCollection, "ownCollection");
+collectionsRouter.get("/", async (c) => {
+  const user = currentUser(c);
+  const rows = await db(c).select({
+    id: savedCollections.id,
+    name: savedCollections.name,
+    createdAt: savedCollections.createdAt,
+    coverMediaId: savedCollections.coverMediaId,
+    count: sql`(select count(*) from saved_collection_posts p where p.collection_id = ${savedCollections.id})`
+  }).from(savedCollections).where(eq(savedCollections.userId, user.id)).orderBy(desc(savedCollections.createdAt));
+  const all = await db(c).select({
+    n: sql`count(*)`,
+    cover: sql`(
+        select m.id from saved_posts s
+        join post_media pm on pm.post_id = s.post_id
+        join media m on m.id = pm.media_id
+        where s.user_id = ${user.id}
+        order by s.created_at desc, pm.position asc
+        limit 1
+      )`
+  }).from(savedPosts).where(eq(savedPosts.userId, user.id));
+  return c.json({
+    allSaved: {
+      count: Number(all[0]?.n ?? 0),
+      coverUrl: all[0]?.cover ? thumbUrl(all[0].cover) : null
+    },
+    items: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      count: Number(row.count),
+      coverUrl: row.coverMediaId ? "/api/collections/" + row.id + "/cover" : null,
+      createdAt: new Date(row.createdAt).toISOString()
+    }))
+  });
+});
+collectionsRouter.post("/", writeLimit6, async (c) => {
+  const user = currentUser(c);
+  const body = await jsonBody(c);
+  const name = typeof body.name === "string" ? body.name.trim().slice(0, 40) : "";
+  if (!name) throw badRequest("Name your collection");
+  const existing = await db(c).select({ id: savedCollections.id }).from(savedCollections).where(and(eq(savedCollections.userId, user.id), sql`lower(${savedCollections.name}) = ${name.toLowerCase()}`)).limit(1);
+  if (existing[0]) throw conflict("You already have a collection with that name");
+  const coverMediaId = typeof body.coverMediaId === "string" ? body.coverMediaId : null;
+  if (coverMediaId) {
+    const rows = await db(c).select({ id: media.id }).from(media).where(and(eq(media.id, coverMediaId), eq(media.ownerId, user.id))).limit(1);
+    if (!rows[0]) throw badRequest("Cover must be an image you uploaded");
+  }
+  const id2 = nextId();
+  const now2 = Date.now();
+  await db(c).insert(savedCollections).values({ id: id2, userId: user.id, name, coverMediaId, createdAt: now2, updatedAt: now2 });
+  return c.json({ collection: { id: id2, name, count: 0, coverUrl: coverMediaId ? "/api/collections/" + id2 + "/cover" : null } }, 201);
+});
+collectionsRouter.patch("/:id", writeLimit6, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  await ownCollection(c, id2, user.id);
+  const body = await jsonBody(c);
+  const patch = { updatedAt: Date.now() };
+  if (body.name !== void 0) {
+    const name = typeof body.name === "string" ? body.name.trim().slice(0, 40) : "";
+    if (!name) throw badRequest("Name cannot be empty");
+    patch.name = name;
+  }
+  if (body.coverMediaId !== void 0) {
+    patch.coverMediaId = typeof body.coverMediaId === "string" && body.coverMediaId ? body.coverMediaId : null;
+  }
+  await db(c).update(savedCollections).set(patch).where(eq(savedCollections.id, id2));
+  const row = await ownCollection(c, id2, user.id);
+  return c.json({
+    collection: {
+      id: row.id,
+      name: row.name,
+      coverUrl: row.coverMediaId ? "/api/collections/" + row.id + "/cover" : null
+    }
+  });
+});
+collectionsRouter.delete("/:id", writeLimit6, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  await ownCollection(c, id2, user.id);
+  await db(c).delete(savedCollections).where(eq(savedCollections.id, id2));
+  return c.json({ ok: true });
+});
+collectionsRouter.get("/:id", async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const collection = await ownCollection(c, id2, user.id);
+  const limit = clampLimit(Number(c.req.query("limit") ?? 12));
+  const rows = await db(c).select({ postId: savedCollectionPosts.postId }).from(savedCollectionPosts).where(eq(savedCollectionPosts.collectionId, id2)).orderBy(desc(savedCollectionPosts.createdAt)).limit(limit);
+  const items = [];
+  for (const row of rows) {
+    if (!await canViewOwnerContent(c, user.id, user.id)) continue;
+    const post2 = await getPost(c, row.postId, user.id);
+    if (post2) items.push(post2);
+  }
+  return c.json({
+    collection: { id: collection.id, name: collection.name, coverUrl: collection.coverMediaId ? "/api/collections/" + collection.id + "/cover" : null },
+    items,
+    nextCursor: null
+  });
+});
+collectionsRouter.get("/:id/cover", async (c) => {
+  const user = currentUser(c);
+  const collection = await ownCollection(c, c.req.param("id"), user.id);
+  const [image] = await db(c).select({ key: media.r2Key, type: media.mimeType }).from(media)
+    .where(and(eq(media.id, collection.coverMediaId), eq(media.ownerId, user.id), eq(media.status, "ready"), eq(media.kind, "image"))).limit(1);
+  if (!image || !/^image\/(jpeg|png|webp|gif|avif)$/.test(image.type)) throw notFound("Cover not found");
+  const object = await c.env.MEDIA.get(image.key);
+  if (!object) throw notFound("Cover not found");
+  return new Response(object.body, { headers: {
+    "content-type": image.type, "cache-control": "private, no-store",
+    "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox",
+  } });
+});
+collectionsRouter.post("/:id/posts", writeLimit6, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  await ownCollection(c, id2, user.id);
+  const body = await jsonBody(c);
+  const postId = typeof body.postId === "string" ? body.postId : "";
+  if (!postId) throw badRequest("Which post?");
+  await assertPostVisible(c, postId, user.id);
+  const rows = await db(c).select({ userId: posts.userId, deletedAt: posts.deletedAt }).from(posts).where(and(eq(posts.id, postId), publishedContent(posts))).limit(1);
+  if (!rows[0]) throw notFound("Post not found");
+  if (!await canViewOwnerContent(c, user.id, rows[0].userId)) throw notFound("Post not found");
+  const now2 = Date.now();
+  await db(c).batch([
+    db(c).insert(savedCollectionPosts).values({ collectionId: id2, postId, createdAt: now2 }).onConflictDoNothing(),
+    // Saving into a collection also keeps the post in All Saved.
+    db(c).insert(savedPosts).values({ postId, userId: user.id, createdAt: now2 }).onConflictDoNothing(),
+    db(c).update(savedCollections).set({ updatedAt: now2 }).where(eq(savedCollections.id, id2))
+  ]);
+  return c.json({ saved: true, collectionId: id2, postId }, 201);
+});
+collectionsRouter.delete("/:id/posts/:postId", writeLimit6, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const postId = c.req.param("postId");
+  await ownCollection(c, id2, user.id);
+  await db(c).delete(savedCollectionPosts).where(and(eq(savedCollectionPosts.collectionId, id2), eq(savedCollectionPosts.postId, postId)));
+  const remaining = await db(c).select({ n: sql`count(*)` }).from(savedCollectionPosts).innerJoin(savedCollections, eq(savedCollections.id, savedCollectionPosts.collectionId)).where(and(eq(savedCollectionPosts.postId, postId), eq(savedCollections.userId, user.id)));
+  if (Number(remaining[0]?.n ?? 0) === 0) {
+    await db(c).delete(savedPosts).where(and(eq(savedPosts.postId, postId), eq(savedPosts.userId, user.id)));
+  }
+  return c.json({ removed: true });
+});
+collectionsRouter.post("/:id/move", writeLimit6, async (c) => {
+  const user = currentUser(c);
+  const fromId = c.req.param("id");
+  await ownCollection(c, fromId, user.id);
+  const body = await jsonBody(c);
+  const postId = typeof body.postId === "string" ? body.postId : "";
+  const toId = typeof body.toCollectionId === "string" ? body.toCollectionId : "";
+  if (!postId || !toId) throw badRequest("Pick a post and a destination");
+  if (toId === fromId) throw badRequest("That is the same collection");
+  await ownCollection(c, toId, user.id);
+  const now2 = Date.now();
+  await db(c).batch([
+    db(c).delete(savedCollectionPosts).where(and(eq(savedCollectionPosts.collectionId, fromId), eq(savedCollectionPosts.postId, postId))),
+    db(c).insert(savedCollectionPosts).values({ collectionId: toId, postId, createdAt: now2 }).onConflictDoNothing()
+  ]);
+  return c.json({ moved: true });
+});
+collectionsRouter.get("/me/cover-options", async (c) => {
+  const user = currentUser(c);
+  const rows = await db(c).select({ id: media.id, thumbKey: media.thumbKey }).from(media).where(and(eq(media.ownerId, user.id), eq(media.kind, "image"), eq(media.status, "ready"))).orderBy(desc(media.createdAt)).limit(24);
+  return c.json({ items: rows.map((row) => ({ id: row.id, thumbUrl: thumbUrl(row.id) })) });
+});
+collectionsRouter.post("/:id/from-post/:postId", writeLimit6, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const postId = c.req.param("postId");
+  await ownCollection(c, id2, user.id);
+  const exists2 = await db(c).select({ postId: savedCollectionPosts.postId }).from(savedCollectionPosts).where(and(eq(savedCollectionPosts.collectionId, id2), eq(savedCollectionPosts.postId, postId))).limit(1);
+  if (!exists2[0]) {
+    const now2 = Date.now();
+    await db(c).batch([
+      db(c).insert(savedCollectionPosts).values({ collectionId: id2, postId, createdAt: now2 }),
+      db(c).insert(savedPosts).values({ postId, userId: user.id, createdAt: now2 }).onConflictDoNothing(),
+      db(c).update(savedCollections).set({ updatedAt: now2 }).where(eq(savedCollections.id, id2))
+    ]);
+  }
+  return c.json({ saved: true });
+});
+var notesRouter = new Hono3();
+var writeLimit7 = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
+var NOTE_TTL_MS = 24 * 60 * 60 * 1e3;
+var AUDIENCES = /* @__PURE__ */ new Set(["everyone", "followers", "close_friends"]);
+notesRouter.use("*", requireAuth);
+async function directConversation(c, userId, otherId) {
+  const mine = await db(c).select({ conversationId: conversationParticipants.conversationId }).from(conversationParticipants).innerJoin(conversations, eq(conversations.id, conversationParticipants.conversationId)).where(and(eq(conversationParticipants.userId, userId), eq(conversations.isGroup, false)));
+  if (mine.length > 0) {
+    const ids = mine.map((row) => row.conversationId);
+    const parts = await db(c).select({ conversationId: conversationParticipants.conversationId, userId: conversationParticipants.userId }).from(conversationParticipants).where(inArray(conversationParticipants.conversationId, ids));
+    const byConversation = /* @__PURE__ */ new Map();
+    for (const part of parts) {
+      const list = byConversation.get(part.conversationId) ?? [];
+      list.push(part.userId);
+      byConversation.set(part.conversationId, list);
+    }
+    for (const [conversationId, members] of byConversation) {
+      if (members.length === 2 && members.includes(userId) && members.includes(otherId)) return conversationId;
+    }
+  }
+  const id2 = nextId();
+  const now2 = Date.now();
+  await db(c).insert(conversations).values({ id: id2, isGroup: false, createdBy: userId, createdAt: now2, lastMessageAt: now2 });
+  await db(c).insert(conversationParticipants).values([
+    { conversationId: id2, userId, joinedAt: now2, lastReadAt: now2, unreadCount: 0 },
+    { conversationId: id2, userId: otherId, joinedAt: now2, lastReadAt: null, unreadCount: 0 }
+  ]);
+  return id2;
+}
+__name(directConversation, "directConversation");
+notesRouter.get("/", async (c) => {
+  const user = currentUser(c);
+  const now2 = Date.now();
+  const following = await db(c).select({ followingId: follows.followingId }).from(follows).where(eq(follows.followerId, user.id));
+  const authorIds = [...following.map((row) => row.followingId), user.id];
+  const rows = await db(c).select({
+    id: userNotes.id,
+    body: userNotes.body,
+    musicTitle: userNotes.musicTitle,
+    audience: userNotes.audience,
+    createdAt: userNotes.createdAt,
+    expiresAt: userNotes.expiresAt,
+    authorId: userNotes.userId,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(userNotes).innerJoin(users, eq(users.id, userNotes.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(
+    and(
+      inArray(userNotes.userId, authorIds),
+      isNull(userNotes.deletedAt),
+      gt(userNotes.expiresAt, now2),
+      // "close friends" is delivered to mutuals: the author must follow the viewer back.
+      or(
+        eq(userNotes.userId, user.id),
+        ne(userNotes.audience, "close_friends"),
+        sql`exists (select 1 from follows f where f.follower_id = ${userNotes.userId} and f.following_id = ${user.id})`
+      )
+    )
+  ).orderBy(desc(userNotes.createdAt)).limit(60);
+  const seen = /* @__PURE__ */ new Set();
+  const items = [];
+  for (const row of rows) {
+    if (seen.has(row.authorId) || !await canViewOwnerContent(c, user.id, row.authorId)) continue;
+    seen.add(row.authorId);
+    items.push({
+      id: row.id,
+      body: row.body,
+      musicTitle: row.musicTitle,
+      audience: row.audience,
+      author: authorFrom(row),
+      isMine: row.authorId === user.id,
+      createdAt: new Date(row.createdAt).toISOString(),
+      expiresAt: new Date(row.expiresAt).toISOString()
+    });
+  }
+  return c.json({ items });
+});
+notesRouter.post("/", writeLimit7, async (c) => {
+  const user = currentUser(c);
+  const body = await jsonBody(c);
+  const text3 = typeof body.body === "string" ? body.body.trim() : "";
+  if (!text3) throw badRequest("Write something first");
+  if (text3.length > 60) throw badRequest("Notes are limited to 60 characters");
+  const audience = typeof body.audience === "string" && AUDIENCES.has(body.audience) ? body.audience : "followers";
+  const musicTitle = typeof body.musicTitle === "string" ? body.musicTitle.trim().slice(0, 80) : "";
+  const now2 = Date.now();
+  const id2 = nextId();
+  await db(c).batch([
+    db(c).update(userNotes).set({ deletedAt: now2 }).where(and(eq(userNotes.userId, user.id), isNull(userNotes.deletedAt))),
+    db(c).insert(userNotes).values({
+      id: id2,
+      userId: user.id,
+      body: text3,
+      musicTitle: musicTitle || null,
+      audience,
+      createdAt: now2,
+      expiresAt: now2 + NOTE_TTL_MS
+    })
+  ]);
+  const rows = await db(c).select({
+    id: userNotes.id,
+    body: userNotes.body,
+    musicTitle: userNotes.musicTitle,
+    audience: userNotes.audience,
+    createdAt: userNotes.createdAt,
+    expiresAt: userNotes.expiresAt,
+    authorId: userNotes.userId,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(userNotes).innerJoin(users, eq(users.id, userNotes.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(userNotes.id, id2)).limit(1);
+  const row = rows[0];
+  return c.json(
+    {
+      note: {
+        id: row.id,
+        body: row.body,
+        musicTitle: row.musicTitle,
+        audience: row.audience,
+        author: authorFrom(row),
+        isMine: true,
+        createdAt: new Date(row.createdAt).toISOString(),
+        expiresAt: new Date(row.expiresAt).toISOString()
+      }
+    },
+    201
+  );
+});
+notesRouter.delete("/:id", writeLimit7, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const rows = await db(c).select({ userId: userNotes.userId, deletedAt: userNotes.deletedAt }).from(userNotes).where(eq(userNotes.id, id2)).limit(1);
+  const row = rows[0];
+  if (!row || row.deletedAt) throw notFound("Note not found");
+  if (row.userId !== user.id) throw forbidden("That note is not yours");
+  await db(c).update(userNotes).set({ deletedAt: Date.now() }).where(eq(userNotes.id, id2));
+  return c.json({ ok: true });
+});
+notesRouter.post("/:id/reply", writeLimit7, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const body = await jsonBody(c);
+  const text3 = typeof body.body === "string" ? body.body.trim() : "";
+  if (!text3) throw badRequest("Write a reply first");
+  const rows = await db(c).select({
+    authorId: userNotes.userId,
+    body: userNotes.body,
+    audience: userNotes.audience,
+    expiresAt: userNotes.expiresAt,
+    deletedAt: userNotes.deletedAt
+  }).from(userNotes).where(eq(userNotes.id, id2)).limit(1);
+  const note = rows[0];
+  if (!note || note.deletedAt || note.expiresAt < Date.now()) throw notFound("Note not found");
+  if (note.authorId === user.id) throw badRequest("You cannot reply to your own note");
+  if (!await canViewOwnerContent(c, user.id, note.authorId) ||
+      !await isFollowing(c, user.id, note.authorId) ||
+      (note.audience === "close_friends" && !await isFollowing(c, note.authorId, user.id))) {
+    throw notFound("Note not found");
+  }
+  const conversationId = await directConversation(c, user.id, note.authorId);
+  const now2 = Date.now();
+  const messageId = nextId();
+  const database = c.env.DB;
+  const [insert] = await database.batch([
+    database.prepare(`INSERT INTO messages (id, conversation_id, sender_id, body, created_at)
+      SELECT ?, ?, ?, ?, ? WHERE ${directMessageGate}`).bind(messageId, conversationId, user.id, text3.slice(0, 1e3), now2, conversationId, user.id, user.id, user.id),
+    database.prepare("UPDATE conversations SET last_message_at=MAX(COALESCE(last_message_at,0), ?) WHERE id=? AND EXISTS (SELECT 1 FROM messages WHERE id=?)").bind(now2, conversationId, messageId),
+    database.prepare("UPDATE conversation_participants SET unread_count=unread_count+1 WHERE conversation_id=? AND user_id=? AND EXISTS (SELECT 1 FROM messages WHERE id=?)").bind(conversationId, note.authorId, messageId)
+  ]);
+  if (!insert.meta.changes) throw notFound("Note not found");
+  const sender = { id: user.id, username: user.username, fullName: user.fullName, avatarMediaId: user.avatarMediaId };
+  const message = { id: messageId, body: text3.slice(0, 1e3), senderId: user.id, storyId: null, createdAt: new Date(now2).toISOString() };
+  await alixPublish(c.env, [user.id, note.authorId], { type: "message", conversationId, message, sender });
+  await notify(c, {
+    userId: note.authorId,
+    actorId: user.id,
+    type: "note_reply",
+    entityType: "user",
+    entityId: user.id,
+    preview: text3.slice(0, 120),
+    dedupeKey: `note_reply:${id2}:${user.id}:${now2}`
+  });
+  return c.json({ conversationId, messageId }, 201);
+});
+var questionsRouter = new Hono3();
+var writeLimit8 = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
+function questionShape(row) {
+  return {
+    id: row.id,
+    prompt: row.prompt,
+    allowAnonymous: row.allowAnonymous,
+    isOpen: row.isOpen && !(row.expiresAt && row.expiresAt < Date.now()),
+    author: authorFrom(row),
+    responseCount: Number(row.responseCount ?? 0),
+    createdAt: new Date(row.createdAt).toISOString(),
+    expiresAt: row.expiresAt ? new Date(row.expiresAt).toISOString() : null
+  };
+}
+__name(questionShape, "questionShape");
+var questionColumns = {
+  id: questions.id,
+  prompt: questions.prompt,
+  allowAnonymous: questions.allowAnonymous,
+  isOpen: questions.isOpen,
+  createdAt: questions.createdAt,
+  expiresAt: questions.expiresAt,
+  userId: questions.userId,
+  username: users.username,
+  fullName: users.fullName,
+  avatarMediaId: userProfiles.avatarMediaId,
+  isVerified: users.isVerified,
+  verificationColor: users.verificationColor,
+  responseCount: sql`(select count(*) from question_responses r where r.question_id = ${questions.id} and r.deleted_at is null)`
+};
+questionsRouter.get("/me", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const rows = await db(c).select(questionColumns).from(questions).innerJoin(users, eq(users.id, questions.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(questions.userId, user.id), isNull(questions.deletedAt))).orderBy(desc(questions.createdAt)).limit(30);
+  const unseen = await db(c).select({ n: sql`count(*)` }).from(questionResponses).innerJoin(questions, eq(questions.id, questionResponses.questionId)).where(
+    and(
+      eq(questions.userId, user.id),
+      isNull(questionResponses.deletedAt),
+      gt(questionResponses.createdAt, Date.now() - 7 * 24 * 60 * 60 * 1e3)
+    )
+  );
+  return c.json({ items: rows.map(questionShape), recentAnswers: Number(unseen[0]?.n ?? 0) });
+});
+questionsRouter.get("/user/:username", optionalAuth, async (c) => {
+  const viewer = c.get("user");
+  const key = c.req.param("username").toLowerCase();
+  const owner = await db(c).select({ id: users.id }).from(users).where(or(eq(users.username, key), eq(users.id, key))).limit(1);
+  if (!owner[0]) throw notFound("Profile not found");
+  if (!await canViewOwnerContent(c, viewer?.id ?? null, owner[0].id)) return c.json({ items: [] });
+  const rows = await db(c).select(questionColumns).from(questions).innerJoin(users, eq(users.id, questions.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(questions.userId, owner[0].id), eq(questions.isOpen, true), isNull(questions.deletedAt))).orderBy(desc(questions.createdAt)).limit(10);
+  return c.json({ items: rows.map(questionShape).filter((q) => q.isOpen) });
+});
+questionsRouter.get("/:id", optionalAuth, async (c) => {
+  const viewer = c.get("user");
+  const id2 = c.req.param("id");
+  const rows = await db(c).select(questionColumns).from(questions).innerJoin(users, eq(users.id, questions.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(questions.id, id2), isNull(questions.deletedAt))).limit(1);
+  const row = rows[0];
+  if (!row) throw notFound("Question not found");
+  if (!await canViewOwnerContent(c, viewer?.id ?? null, row.userId)) throw notFound("Question not found");
+  return c.json({ question: questionShape(row), isOwner: viewer?.id === row.userId });
+});
+questionsRouter.post("/", requireAuth, writeLimit8, async (c) => {
+  const user = currentUser(c);
+  const body = await jsonBody(c);
+  const prompt = typeof body.prompt === "string" ? body.prompt.trim().slice(0, 140) : "";
+  if (!prompt) throw badRequest("Write your question first");
+  const allowAnonymous = body.allowAnonymous !== false;
+  const hours = Number(body.expiresInHours ?? 0);
+  const expiresAt = Number.isFinite(hours) && hours > 0 ? Date.now() + Math.min(hours, 7 * 24) * 60 * 60 * 1e3 : null;
+  const id2 = nextId();
+  await db(c).insert(questions).values({
+    id: id2,
+    userId: user.id,
+    prompt,
+    allowAnonymous,
+    isOpen: true,
+    createdAt: Date.now(),
+    expiresAt
+  });
+  return c.json({ id: id2, prompt, allowAnonymous, expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null }, 201);
+});
+questionsRouter.patch("/:id", requireAuth, writeLimit8, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const body = await jsonBody(c);
+  const rows = await db(c).select({ userId: questions.userId }).from(questions).where(and(eq(questions.id, id2), isNull(questions.deletedAt))).limit(1);
+  if (!rows[0]) throw notFound("Question not found");
+  if (rows[0].userId !== user.id) throw forbidden("That question is not yours");
+  const patch = {};
+  if (typeof body.isOpen === "boolean") patch.isOpen = body.isOpen;
+  if (typeof body.allowAnonymous === "boolean") patch.allowAnonymous = body.allowAnonymous;
+  if (typeof body.prompt === "string" && body.prompt.trim()) patch.prompt = body.prompt.trim().slice(0, 140);
+  if (Object.keys(patch).length > 0) await db(c).update(questions).set(patch).where(eq(questions.id, id2));
+  return c.json({ ok: true, ...patch });
+});
+questionsRouter.delete("/:id", requireAuth, writeLimit8, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const rows = await db(c).select({ userId: questions.userId }).from(questions).where(eq(questions.id, id2)).limit(1);
+  if (!rows[0]) throw notFound("Question not found");
+  if (rows[0].userId !== user.id) throw forbidden("That question is not yours");
+  await db(c).update(questions).set({ deletedAt: Date.now(), isOpen: false }).where(eq(questions.id, id2));
+  return c.json({ ok: true });
+});
+questionsRouter.post("/:id/responses", requireAuth, writeLimit8, async (c) => {
+  const user = currentUser(c);
+  const id2 = c.req.param("id");
+  const body = await jsonBody(c);
+  const text3 = typeof body.body === "string" ? body.body.trim().slice(0, 600) : "";
+  if (!text3) throw badRequest("Write an answer first");
+  const rows = await db(c).select({
+    userId: questions.userId,
+    isOpen: questions.isOpen,
+    allowAnonymous: questions.allowAnonymous,
+    expiresAt: questions.expiresAt,
+    deletedAt: questions.deletedAt,
+    prompt: questions.prompt
+  }).from(questions).where(eq(questions.id, id2)).limit(1);
+  const question = rows[0];
+  if (!question || question.deletedAt) throw notFound("Question not found");
+  if (!question.isOpen || question.expiresAt && question.expiresAt < Date.now()) throw badRequest("This question is closed");
+  if (question.userId === user.id) throw badRequest("You cannot answer your own question");
+  if (!await canViewOwnerContent(c, user.id, question.userId)) throw notFound("Question not found");
+  const wantsAnonymous = body.anonymous === true;
+  if (wantsAnonymous && !question.allowAnonymous) throw badRequest("Anonymous answers are turned off for this question");
+  const responseId = nextId();
+  const now2 = Date.now();
+  await db(c).insert(questionResponses).values({
+    id: responseId,
+    questionId: id2,
+    userId: wantsAnonymous ? null : user.id,
+    body: text3,
+    isAnonymous: wantsAnonymous,
+    createdAt: now2
+  });
+  await notify(c, {
+    userId: question.userId,
+    actorId: wantsAnonymous ? null : user.id,
+    type: "question_response",
+    entityType: "user",
+    entityId: id2,
+    preview: text3.slice(0, 120),
+    dedupeKey: `question_response:${responseId}`
+  });
+  return c.json({ id: responseId, anonymous: wantsAnonymous }, 201);
+});
+questionsRouter.get("/:id/responses", optionalAuth, async (c) => {
+  const viewer = c.get("user");
+  const id2 = c.req.param("id");
+  const rows = await db(c).select({ userId: questions.userId }).from(questions).where(and(eq(questions.id, id2), isNull(questions.deletedAt))).limit(1);
+  if (!rows[0] || !await canViewOwnerContent(c, viewer?.id ?? null, rows[0].userId)) throw notFound("Question not found");
+  const isOwner = viewer?.id === rows[0].userId;
+  const conditions = [eq(questionResponses.questionId, id2), isNull(questionResponses.deletedAt)];
+  if (!isOwner) conditions.push(eq(questionResponses.isShared, true));
+  const answers = await db(c).select({
+    id: questionResponses.id,
+    body: questionResponses.body,
+    isAnonymous: questionResponses.isAnonymous,
+    isShared: questionResponses.isShared,
+    createdAt: questionResponses.createdAt,
+    userId: users.id,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(questionResponses).leftJoin(users, eq(users.id, questionResponses.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(...conditions)).orderBy(desc(questionResponses.createdAt)).limit(100);
+  return c.json({
+    isOwner,
+    items: answers.map((row) => ({
+      id: row.id,
+      body: row.body,
+      isAnonymous: row.isAnonymous,
+      isShared: row.isShared,
+      // Anonymous answers never leak the author, even to the question owner.
+      author: row.isAnonymous || !row.userId ? null : authorFrom({ ...row, authorId: row.userId }),
+      createdAt: new Date(row.createdAt).toISOString()
+    }))
+  });
+});
+questionsRouter.post("/responses/:responseId/share", requireAuth, writeLimit8, async (c) => {
+  const user = currentUser(c);
+  const responseId = c.req.param("responseId");
+  const rows = await db(c).select({ ownerId: questions.userId, isShared: questionResponses.isShared }).from(questionResponses).innerJoin(questions, eq(questions.id, questionResponses.questionId)).where(eq(questionResponses.id, responseId)).limit(1);
+  const row = rows[0];
+  if (!row) throw notFound("Answer not found");
+  if (row.ownerId !== user.id) throw forbidden("Only the question owner can share answers");
+  const isShared = !row.isShared;
+  await db(c).update(questionResponses).set({ isShared }).where(eq(questionResponses.id, responseId));
+  return c.json({ isShared });
+});
+questionsRouter.delete("/responses/:responseId", requireAuth, writeLimit8, async (c) => {
+  const user = currentUser(c);
+  const responseId = c.req.param("responseId");
+  const rows = await db(c).select({ ownerId: questions.userId, authorId: questionResponses.userId }).from(questionResponses).innerJoin(questions, eq(questions.id, questionResponses.questionId)).where(eq(questionResponses.id, responseId)).limit(1);
+  const row = rows[0];
+  if (!row) throw notFound("Answer not found");
+  if (row.ownerId !== user.id && row.authorId !== user.id) throw forbidden("You cannot delete that answer");
+  await db(c).update(questionResponses).set({ deletedAt: Date.now() }).where(eq(questionResponses.id, responseId));
+  return c.json({ ok: true });
+});
+var collaborationsRouter = new Hono3();
+var writeLimit9 = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
+collaborationsRouter.use("*", requireAuth);
+async function postOwner(c, postId) {
+  const rows = await db(c).select({ userId: posts.userId, caption: posts.caption, deletedAt: posts.deletedAt }).from(posts).where(and(eq(posts.id, postId), publishedContent(posts))).limit(1);
+  const row = rows[0];
+  if (!row || row.deletedAt) throw notFound("Post not found");
+  return row;
+}
+__name(postOwner, "postOwner");
+collaborationsRouter.get("/invitations", async (c) => {
+  const user = currentUser(c);
+  const rows = await db(c).select({
+    postId: postCollaborators.postId,
+    createdAt: postCollaborators.createdAt,
+    status: postCollaborators.status,
+    caption: posts.caption,
+    ownerId: users.id,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(postCollaborators).innerJoin(posts, eq(posts.id, postCollaborators.postId)).innerJoin(users, eq(users.id, posts.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(postCollaborators.userId, user.id), eq(postCollaborators.status, "pending"), publishedContent(posts))).orderBy(desc(postCollaborators.createdAt)).limit(30);
+  return c.json({
+    items: rows.map((row) => ({
+      postId: row.postId,
+      caption: row.caption,
+      createdAt: new Date(row.createdAt).toISOString(),
+      from: authorFrom({
+        authorId: row.ownerId,
+        username: row.username,
+        fullName: row.fullName,
+        avatarMediaId: row.avatarMediaId,
+        isVerified: row.isVerified,
+        verificationColor: row.verificationColor
+      })
+    }))
+  });
+});
+collaborationsRouter.get("/post/:postId", async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("postId");
+  const owner = await postOwner(c, postId);
+  await assertPostVisible(c, postId, user.id);
+  const rows = await db(c).select({
+    status: postCollaborators.status,
+    userId: users.id,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(postCollaborators).innerJoin(users, eq(users.id, postCollaborators.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(eq(postCollaborators.postId, postId), user.id === owner.userId ? sql`1=1` : or(eq(postCollaborators.status, "accepted"), eq(postCollaborators.userId, user.id))));
+  return c.json({
+    ownerId: owner.userId,
+    items: rows.map((row) => ({
+      ...authorFrom({ ...row, authorId: row.userId }),
+      status: row.status,
+      isMine: row.userId === user.id
+    }))
+  });
+});
+collaborationsRouter.post("/:postId/accept", writeLimit9, async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("postId");
+  const rows = await db(c).select({ status: postCollaborators.status }).from(postCollaborators).where(and(eq(postCollaborators.postId, postId), eq(postCollaborators.userId, user.id))).limit(1);
+  if (!rows[0] || rows[0].status !== "pending") throw notFound("Invitation not found");
+  const owner = await postOwner(c, postId);
+  await db(c).update(postCollaborators).set({ status: "accepted", respondedAt: Date.now() }).where(and(eq(postCollaborators.postId, postId), eq(postCollaborators.userId, user.id)));
+  await removeNotification(c, user.id, `collab:${postId}:${user.id}`);
+  await notify(c, {
+    userId: owner.userId,
+    actorId: user.id,
+    type: "collaboration_accepted",
+    entityType: "post",
+    entityId: postId,
+    dedupeKey: `collab_accept:${postId}:${user.id}`
+  });
+  return c.json({ accepted: true, postId });
+});
+collaborationsRouter.post("/:postId/decline", writeLimit9, async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("postId");
+  const rows = await db(c).select({ status: postCollaborators.status }).from(postCollaborators).where(and(eq(postCollaborators.postId, postId), eq(postCollaborators.userId, user.id))).limit(1);
+  if (!rows[0] || rows[0].status !== "pending") throw notFound("Invitation not found");
+  await db(c).delete(postCollaborators).where(and(eq(postCollaborators.postId, postId), eq(postCollaborators.userId, user.id)));
+  await removeNotification(c, user.id, `collab:${postId}:${user.id}`);
+  return c.json({ declined: true });
+});
+collaborationsRouter.delete("/:postId", writeLimit9, async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("postId");
+  const owner = await postOwner(c, postId);
+  if (owner.userId === user.id) throw forbidden("You own this post");
+  await db(c).delete(postCollaborators).where(and(eq(postCollaborators.postId, postId), eq(postCollaborators.userId, user.id)));
+  return c.json({ left: true });
+});
+collaborationsRouter.delete("/:postId/:userId", writeLimit9, async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("postId");
+  const targetId = c.req.param("userId");
+  const owner = await postOwner(c, postId);
+  if (owner.userId !== user.id) throw forbidden("Only the post owner can do that");
+  await db(c).delete(postCollaborators).where(and(eq(postCollaborators.postId, postId), eq(postCollaborators.userId, targetId)));
+  return c.json({ removed: true });
+});
+var profilesRouter = new Hono3();
+var writeLimit10 = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
+var THEMES2 = /* @__PURE__ */ new Set(["default", "navy", "mint", "sunset", "mono"]);
+var LAYOUTS = /* @__PURE__ */ new Set(["grid", "compact"]);
+function parseLinks(raw2) {
+  if (!Array.isArray(raw2)) return [];
+  const out = [];
+  for (const entry of raw2.slice(0, 3)) {
+    if (!entry || typeof entry !== "object") continue;
+    const item = entry;
+    const url = typeof item.url === "string" ? item.url.trim() : "";
+    if (!/^https?:\/\/[^\s]+$/i.test(url) || url.length > 300) continue;
+    const label = typeof item.label === "string" ? item.label.trim().slice(0, 40) : "";
+    out.push({ label: label || new URL(url).hostname.replace(/^www\./, ""), url });
+  }
+  return out;
+}
+__name(parseLinks, "parseLinks");
+function parseBadges(raw2) {
+  if (!Array.isArray(raw2)) return [];
+  return raw2.filter((value) => typeof value === "string").map((value) => value.trim().slice(0, 20)).filter(Boolean).slice(0, 3);
+}
+__name(parseBadges, "parseBadges");
+function parseJsonArray(raw2) {
+  try {
+    const parsed = JSON.parse(raw2);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+__name(parseJsonArray, "parseJsonArray");
+async function targetIdByUsername(c, key) {
+  const rows = await db(c).select({ id: users.id }).from(users).where(or(eq(users.username, key.toLowerCase()), eq(users.id, key))).limit(1);
+  if (!rows[0]) throw notFound("Profile not found");
+  return rows[0].id;
+}
+__name(targetIdByUsername, "targetIdByUsername");
+async function customizationFor(c, userId) {
+  const rows = await db(c).select().from(profileCustomizations).where(eq(profileCustomizations.userId, userId)).limit(1);
+  const row = rows[0];
+  return {
+    accent: row?.accent ?? "",
+    theme: row?.theme ?? "default",
+    layout: row?.layout ?? "grid",
+    favouriteSong: row?.favouriteSong ?? "",
+    links: parseLinks(parseJsonArray(row?.links ?? "[]")),
+    badges: parseBadges(parseJsonArray(row?.badges ?? "[]")),
+    isCustomized: Boolean(row)
+  };
+}
+__name(customizationFor, "customizationFor");
+profilesRouter.put("/me/customization", requireAuth, writeLimit10, async (c) => {
+  const user = currentUser(c);
+  const body = await jsonBody(c);
+  const existing = await db(c).select().from(profileCustomizations).where(eq(profileCustomizations.userId, user.id)).limit(1);
+  const accent = typeof body.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(body.accent) ? body.accent : "";
+  const theme = typeof body.theme === "string" && THEMES2.has(body.theme) ? body.theme : "default";
+  const layout = typeof body.layout === "string" && LAYOUTS.has(body.layout) ? body.layout : "grid";
+  const favouriteSong = typeof body.favouriteSong === "string" ? body.favouriteSong.trim().slice(0, 120) : "";
+  const links = parseLinks(body.links);
+  const badges = parseBadges(body.badges);
+  const now2 = Date.now();
+  const values2 = {
+    userId: user.id,
+    accent,
+    theme,
+    layout,
+    favouriteSong,
+    links: JSON.stringify(links),
+    badges: JSON.stringify(badges),
+    updatedAt: now2
+  };
+  void existing;
+  await db(c).insert(profileCustomizations).values(values2).onConflictDoUpdate({ target: profileCustomizations.userId, set: values2 });
+  return c.json({ customization: await customizationFor(c, user.id) });
+});
+profilesRouter.delete("/me/customization", requireAuth, writeLimit10, async (c) => {
+  const user = currentUser(c);
+  await db(c).delete(profileCustomizations).where(eq(profileCustomizations.userId, user.id));
+  await db(c).delete(profileFeaturedPosts).where(eq(profileFeaturedPosts.userId, user.id));
+  return c.json({ customization: await customizationFor(c, user.id), featured: [] });
+});
+profilesRouter.post("/me/featured/:postId", requireAuth, writeLimit10, async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("postId");
+  const rows = await db(c).select({ userId: posts.userId, deletedAt: posts.deletedAt }).from(posts).where(and(eq(posts.id, postId), publishedContent(posts))).limit(1);
+  const post2 = rows[0];
+  if (!post2 || post2.deletedAt) throw notFound("Post not found");
+  if (post2.userId !== user.id) throw forbidden("You can only feature your own posts");
+  const count3 = await db(c).select({ n: sql`count(*)` }).from(profileFeaturedPosts).where(eq(profileFeaturedPosts.userId, user.id));
+  if (Number(count3[0]?.n ?? 0) >= 6) throw badRequest("You can feature up to 6 posts");
+  await db(c).insert(profileFeaturedPosts).values({ userId: user.id, postId, position: Number(count3[0]?.n ?? 0), createdAt: Date.now() }).onConflictDoNothing();
+  return c.json({ featured: true });
+});
+profilesRouter.delete("/me/featured/:postId", requireAuth, writeLimit10, async (c) => {
+  const user = currentUser(c);
+  await db(c).delete(profileFeaturedPosts).where(and(eq(profileFeaturedPosts.userId, user.id), eq(profileFeaturedPosts.postId, c.req.param("postId"))));
+  return c.json({ featured: false });
+});
+profilesRouter.post("/:username{[a-zA-Z0-9_.]{2,30}}/visit", requireAuth, async (c) => {
+  const viewer = currentUser(c);
+  const targetId = await targetIdByUsername(c, c.req.param("username"));
+  if (targetId === viewer.id) return c.json({ recorded: false, reason: "self" });
+  if (await isBlocked(c, viewer.id, targetId)) return c.json({ recorded: false, reason: "blocked" });
+  const [ownerSettings] = await db(c).select({ enabled: profileVisitorSettings.enabled }).from(profileVisitorSettings).where(eq(profileVisitorSettings.userId, targetId)).limit(1);
+  if (ownerSettings && ownerSettings.enabled === false) return c.json({ recorded: false, reason: "disabled" });
+  const [viewerSettings] = await db(c).select({ hidden: profileVisitorSettings.hidden }).from(profileVisitorSettings).where(eq(profileVisitorSettings.userId, viewer.id)).limit(1);
+  if (viewerSettings?.hidden) return c.json({ recorded: false, reason: "hidden" });
+  if (!await canViewOwnerContent(c, viewer.id, targetId)) return c.json({ recorded: false, reason: "private" });
+  const now2 = Date.now();
+  const recent = await db(c).select({ id: profileVisits.id, visitedAt: profileVisits.visitedAt }).from(profileVisits).where(and(eq(profileVisits.profileUserId, targetId), eq(profileVisits.visitorId, viewer.id))).orderBy(desc(profileVisits.visitedAt)).limit(1);
+  if (recent[0] && now2 - recent[0].visitedAt < 30 * 60 * 1e3) {
+    await db(c).update(profileVisits).set({ visitedAt: now2 }).where(eq(profileVisits.id, recent[0].id));
+    return c.json({ recorded: true, updated: true });
+  }
+  await db(c).insert(profileVisits).values({ id: nextId(), profileUserId: targetId, visitorId: viewer.id, visitedAt: now2 });
+  return c.json({ recorded: true, updated: false }, 201);
+});
+profilesRouter.get("/me/visitors", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const [settings] = await db(c).select({ enabled: profileVisitorSettings.enabled, hidden: profileVisitorSettings.hidden }).from(profileVisitorSettings).where(eq(profileVisitorSettings.userId, user.id)).limit(1);
+  const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 30), 1), 50);
+  const cursor = decodeCursor(c.req.query("cursor"));
+  const conditions = [eq(profileVisits.profileUserId, user.id), sql`not exists (select 1 from blocks b where (b.blocker_id = ${user.id} and b.blocked_id = ${profileVisits.visitorId}) or (b.blocker_id = ${profileVisits.visitorId} and b.blocked_id = ${user.id}))`];
+  if (cursor) conditions.push(lt(profileVisits.visitedAt, cursor.createdAt));
+  const rows = await db(c).select({
+    id: profileVisits.id,
+    visitedAt: profileVisits.visitedAt,
+    visitorId: users.id,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(profileVisits).innerJoin(users, eq(users.id, profileVisits.visitorId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(and(...conditions)).orderBy(desc(profileVisits.visitedAt)).limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return c.json({
+    enabled: settings?.enabled ?? true,
+    hidden: settings?.hidden ?? false,
+    items: page.map((row) => ({
+      ...authorFrom({ ...row, authorId: row.visitorId }),
+      visitedAt: new Date(row.visitedAt).toISOString()
+    })),
+    nextCursor: rows.length > limit && last ? encodeCursor(last.visitedAt, last.id) : null
+  });
+});
+profilesRouter.get("/me/visitor-settings", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const [settings] = await db(c).select({ enabled: profileVisitorSettings.enabled, hidden: profileVisitorSettings.hidden }).from(profileVisitorSettings).where(eq(profileVisitorSettings.userId, user.id)).limit(1);
+  return c.json({ enabled: settings?.enabled ?? true, hidden: settings?.hidden ?? false });
+});
+profilesRouter.put("/me/visitor-settings", requireAuth, writeLimit10, async (c) => {
+  const user = currentUser(c);
+  const body = await jsonBody(c);
+  const enabled = typeof body.enabled === "boolean" ? body.enabled : true;
+  const hidden = typeof body.hidden === "boolean" ? body.hidden : false;
+  await db(c).insert(profileVisitorSettings).values({ userId: user.id, enabled, hidden, updatedAt: Date.now() }).onConflictDoUpdate({
+    target: profileVisitorSettings.userId,
+    set: { enabled, hidden, updatedAt: Date.now() }
+  });
+  return c.json({ enabled, hidden });
+});
+profilesRouter.get("/me/featured-options", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const rows = await db(c).select({ postId: posts.id, createdAt: posts.createdAt }).from(posts).where(and(eq(posts.userId, user.id), publishedContent(posts), sql`posts.circle_id is null`)).orderBy(desc(posts.createdAt)).limit(30);
+  const ids = rows.map((row) => row.postId);
+  const mediaRows = ids.length ? await db(c).select({ postId: postMedia.postId, mediaId: media.id, kind: media.kind }).from(postMedia).innerJoin(media, eq(media.id, postMedia.mediaId)).where(inArray(postMedia.postId, ids)).orderBy(postMedia.position) : [];
+  const featured = await db(c).select({ postId: profileFeaturedPosts.postId }).from(profileFeaturedPosts).where(eq(profileFeaturedPosts.userId, user.id));
+  const featuredIds = new Set(featured.map((row) => row.postId));
+  const firstMedia = /* @__PURE__ */ new Map();
+  for (const row of mediaRows) {
+    if (!firstMedia.has(row.postId)) firstMedia.set(row.postId, { id: row.mediaId, kind: row.kind });
+  }
+  return c.json({
+    items: rows.map((row) => {
+      const m = firstMedia.get(row.postId);
+      return {
+        postId: row.postId,
+        thumbUrl: m ? thumbUrl(m.id) : null,
+        kind: m?.kind ?? null,
+        createdAt: new Date(row.createdAt).toISOString(),
+        featured: featuredIds.has(row.postId)
+      };
+    })
+  });
+});
+profilesRouter.get("/:username{[a-zA-Z0-9_.]{2,30}}", optionalAuth, async (c) => {
+  const viewer = c.get("user");
+  const userId = await targetIdByUsername(c, c.req.param("username"));
+  const canView = await canViewOwnerContent(c, viewer?.id ?? null, userId);
+  if (!canView) return c.json({ customization: null, featured: [], locked: true });
+  const featuredRows = await db(c).select({ postId: profileFeaturedPosts.postId, position: profileFeaturedPosts.position }).from(profileFeaturedPosts).where(eq(profileFeaturedPosts.userId, userId)).orderBy(profileFeaturedPosts.position).limit(6);
+  const featured = [];
+  for (const row of featuredRows) {
+    const post2 = await getPost(c, row.postId, viewer?.id ?? null);
+    if (post2) featured.push(post2);
+  }
+  const settings = await db(c).select({ enabled: profileVisitorSettings.enabled }).from(profileVisitorSettings).where(eq(profileVisitorSettings.userId, userId)).limit(1);
+  return c.json({
+    customization: await customizationFor(c, userId),
+    featured,
+    visitorsEnabled: settings[0]?.enabled ?? true,
+    isSelf: viewer?.id === userId,
+    locked: false
+  });
+});
+var insightsRouter = new Hono3();
+var writeLimit11 = rateLimit({ bucket: "write", limit: 60, windowMs: 60 * 1e3 });
+function todayParts() {
+  const now2 = /* @__PURE__ */ new Date();
+  const month = String(now2.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(now2.getUTCDate()).padStart(2, "0");
+  return { month, day, key: `${month}-${day}` };
+}
+__name(todayParts, "todayParts");
+async function memoriesPrefs(c, userId) {
+  const rows = await db(c).select().from(memoriesPreferences).where(eq(memoriesPreferences.userId, userId)).limit(1);
+  const row = rows[0];
+  let hidden = [];
+  try {
+    const parsed = JSON.parse(row?.hiddenDates ?? "[]");
+    if (Array.isArray(parsed)) hidden = parsed.filter((v) => typeof v === "string");
+  } catch {
+    hidden = [];
+  }
+  return { enabled: row?.enabled ?? true, hidden };
+}
+__name(memoriesPrefs, "memoriesPrefs");
+insightsRouter.get("/memories", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const prefs = await memoriesPrefs(c, user.id);
+  const { month, day, key } = todayParts();
+  if (!prefs.enabled) return c.json({ enabled: false, hidden: prefs.hidden.includes(key), items: [] });
+  const startOfToday = /* @__PURE__ */ new Date();
+  startOfToday.setUTCHours(0, 0, 0, 0);
+  const rows = await db(c).select({ id: posts.id, createdAt: posts.createdAt }).from(posts).where(
+    and(
+      eq(posts.userId, user.id),
+      publishedContent(posts),
+      sql`posts.circle_id is null`,
+      eq(posts.isArchived, false),
+      sql`strftime('%m-%d', ${posts.createdAt} / 1000, 'unixepoch') = ${`${month}-${day}`}`,
+      sql`${posts.createdAt} < ${startOfToday.getTime()}`
+    )
+  ).orderBy(desc(posts.createdAt)).limit(30);
+  const items = [];
+  for (const row of rows) {
+    const post2 = await getPost(c, row.id, user.id);
+    if (post2) items.push(post2);
+  }
+  if (items.length > 0) {
+    await notify(c, {
+      userId: user.id,
+      actorId: null,
+      type: "memory",
+      entityType: "post",
+      entityId: items[0].id,
+      preview: `${items.length} ${items.length === 1 ? "memory" : "memories"} from this day`,
+      dedupeKey: `memory:${key}:${(/* @__PURE__ */ new Date()).getUTCFullYear()}`
+    });
+  }
+  return c.json({ enabled: true, hidden: prefs.hidden.includes(key), dateKey: key, items });
+});
+insightsRouter.get("/memories/all", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const prefs = await memoriesPrefs(c, user.id);
+  if (!prefs.enabled) return c.json({ enabled: false, groups: [] });
+  const rows = await db(c).select({
+    id: posts.id,
+    createdAt: posts.createdAt,
+    dayKey: sql`strftime('%m-%d', ${posts.createdAt} / 1000, 'unixepoch')`
+  }).from(posts).where(
+    and(
+      eq(posts.userId, user.id),
+      publishedContent(posts),
+      sql`posts.circle_id is null`,
+      eq(posts.isArchived, false),
+      sql`${posts.createdAt} < ${Date.now() - 24 * 60 * 60 * 1e3}`
+    )
+  ).orderBy(desc(posts.createdAt)).limit(400);
+  const byDay = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const list = byDay.get(row.dayKey) ?? [];
+    list.push({ id: row.id, createdAt: row.createdAt });
+    byDay.set(row.dayKey, list);
+  }
+  const groups = [];
+  for (const [dayKey, entries] of byDay) {
+    if (prefs.hidden.includes(dayKey)) continue;
+    const years = new Set(entries.map((entry) => new Date(entry.createdAt).getUTCFullYear()));
+    if (years.size < 1) continue;
+    const items = [];
+    for (const entry of entries.slice(0, 4)) {
+      const post2 = await getPost(c, entry.id, user.id);
+      if (post2) items.push(post2);
+    }
+    if (items.length === 0) continue;
+    groups.push({ dayKey, years: [...years].sort((a, b) => b - a), items });
+  }
+  groups.sort((a, b) => a.dayKey < b.dayKey ? -1 : 1);
+  return c.json({ enabled: true, groups });
+});
+insightsRouter.put("/memories/preferences", requireAuth, writeLimit11, async (c) => {
+  const user = currentUser(c);
+  const body = await jsonBody(c);
+  const enabled = typeof body.enabled === "boolean" ? body.enabled : true;
+  const current = await memoriesPrefs(c, user.id);
+  await db(c).insert(memoriesPreferences).values({ userId: user.id, enabled, hiddenDates: JSON.stringify(current.hidden), updatedAt: Date.now() }).onConflictDoUpdate({
+    target: memoriesPreferences.userId,
+    set: { enabled, updatedAt: Date.now() }
+  });
+  return c.json({ enabled });
+});
+insightsRouter.post("/memories/hide", requireAuth, writeLimit11, async (c) => {
+  const user = currentUser(c);
+  const body = await jsonBody(c);
+  const dayKey = typeof body.dayKey === "string" ? body.dayKey : "";
+  if (!/^\d{2}-\d{2}$/.test(dayKey)) throw badRequest("Invalid date");
+  const prefs = await memoriesPrefs(c, user.id);
+  const hidden = Array.from(/* @__PURE__ */ new Set([...prefs.hidden, dayKey]));
+  await db(c).insert(memoriesPreferences).values({ userId: user.id, enabled: prefs.enabled, hiddenDates: JSON.stringify(hidden), updatedAt: Date.now() }).onConflictDoUpdate({
+    target: memoriesPreferences.userId,
+    set: { hiddenDates: JSON.stringify(hidden), updatedAt: Date.now() }
+  });
+  return c.json({ hidden });
+});
+insightsRouter.post("/memories/:postId/reshare", requireAuth, writeLimit11, async (c) => {
+  const user = currentUser(c);
+  const postId = c.req.param("postId");
+  const original = await c.env.DB.prepare("SELECT 1 FROM posts WHERE id = ? AND user_id = ? AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=posts.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND circle_id IS NULL AND deleted_at IS NULL AND is_archived = 0").bind(postId, user.id).first();
+  if (!original) throw notFound("Memory not found");
+  await db(c).insert(reposts).values({ postId, userId: user.id, createdAt: Date.now() }).onConflictDoNothing();
+  return c.json({ reshared: true, repostId: postId });
+});
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function yearRange(year) {
+  return { start: Date.UTC(year, 0, 1), end: Date.UTC(year + 1, 0, 1) };
+}
+__name(yearRange, "yearRange");
+async function computeWrapped(c, userId, year) {
+  const { start, end } = yearRange(year);
+  const conn = db(c);
+  const [postCount] = await conn.select({ n: sql`count(*)` }).from(posts).where(
+    and(
+      eq(posts.userId, userId),
+      publishedContent(posts),
+      sql`posts.circle_id is null`,
+      sql`${posts.createdAt} >= ${start}`,
+      sql`${posts.createdAt} < ${end}`
+    )
+  );
+  const [likesReceived] = await conn.select({ n: sql`count(*)` }).from(postLikes).innerJoin(posts, eq(posts.id, postLikes.postId)).where(
+    and(
+      eq(posts.userId, userId),
+      publishedContent(posts),
+      sql`${postLikes.createdAt} >= ${start}`,
+      sql`${postLikes.createdAt} < ${end}`
+    )
+  );
+  const [commentsReceived] = await conn.select({ n: sql`count(*)` }).from(comments).innerJoin(posts, eq(posts.id, comments.postId)).where(
+    and(
+      eq(posts.userId, userId),
+      publishedContent(posts),
+      isNull(comments.deletedAt),
+      sql`${comments.createdAt} >= ${start}`,
+      sql`${comments.createdAt} < ${end}`
+    )
+  );
+  const [followersGained] = await conn.select({ n: sql`count(*)` }).from(follows).where(
+    and(
+      eq(follows.followingId, userId),
+      sql`${follows.createdAt} >= ${start}`,
+      sql`${follows.createdAt} < ${end}`
+    )
+  );
+  const [storiesCount] = await conn.select({ n: sql`count(*)` }).from(stories).where(
+    and(
+      eq(stories.userId, userId),
+      isNull(stories.deletedAt),
+      sql`${stories.createdAt} >= ${start}`,
+      sql`${stories.createdAt} < ${end}`
+    )
+  );
+  const [messagesSent] = await conn.select({ n: sql`count(*)` }).from(messages).where(
+    and(
+      eq(messages.senderId, userId),
+      isNull(messages.deletedAt),
+      sql`${messages.createdAt} >= ${start}`,
+      sql`${messages.createdAt} < ${end}`
+    )
+  );
+  const [reelViews2] = await conn.select({ n: sql`coalesce(sum(${reels.viewCount}), 0)` }).from(reels).where(
+    and(
+      eq(reels.userId, userId),
+      publishedContent(reels),
+      sql`${reels.createdAt} >= ${start}`,
+      sql`${reels.createdAt} < ${end}`
+    )
+  );
+  const mostLiked = await conn.select({ id: posts.id, likeCount: posts.likeCount, caption: posts.caption }).from(posts).where(
+    and(
+      eq(posts.userId, userId),
+      publishedContent(posts),
+      sql`posts.circle_id is null`,
+      sql`${posts.createdAt} >= ${start}`,
+      sql`${posts.createdAt} < ${end}`
+    )
+  ).orderBy(desc(posts.likeCount)).limit(1);
+  const monthRows = await conn.select({
+    month: sql`cast(strftime('%m', ${posts.createdAt} / 1000, 'unixepoch') as integer)`,
+    n: sql`count(*)`
+  }).from(posts).where(
+    and(
+      eq(posts.userId, userId),
+      publishedContent(posts),
+      sql`${posts.createdAt} >= ${start}`,
+      sql`${posts.createdAt} < ${end}`
+    )
+  ).groupBy(sql`strftime('%m', ${posts.createdAt} / 1000, 'unixepoch')`).orderBy(desc(sql`count(*)`)).limit(1);
+  const likerRows = await conn.select({ actorId: postLikes.userId, n: sql`count(*)` }).from(postLikes).innerJoin(posts, eq(posts.id, postLikes.postId)).where(
+    and(
+      eq(posts.userId, userId),
+      publishedContent(posts),
+      sql`${postLikes.createdAt} >= ${start}`,
+      sql`${postLikes.createdAt} < ${end}`
+    )
+  ).groupBy(postLikes.userId);
+  const commenterRows = await conn.select({ actorId: comments.userId, n: sql`count(*)` }).from(comments).innerJoin(posts, eq(posts.id, comments.postId)).where(
+    and(
+      eq(posts.userId, userId),
+      publishedContent(posts),
+      isNull(comments.deletedAt),
+      sql`${comments.createdAt} >= ${start}`,
+      sql`${comments.createdAt} < ${end}`
+    )
+  ).groupBy(comments.userId);
+  const interactionByUser = /* @__PURE__ */ new Map();
+  for (const row of [...likerRows, ...commenterRows]) {
+    if (!row.actorId || row.actorId === userId) continue;
+    interactionByUser.set(row.actorId, (interactionByUser.get(row.actorId) ?? 0) + Number(row.n));
+  }
+  const topIds = [...interactionByUser.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id2]) => id2);
+  const friendRows = topIds.length ? await conn.select({
+    userId: users.id,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId,
+    isVerified: users.isVerified,
+    verificationColor: users.verificationColor
+  }).from(users).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(inArray(users.id, topIds)) : [];
+  const topFriends = topIds.map((id2) => {
+    const row = friendRows.find((friend) => friend.userId === id2);
+    if (!row) return null;
+    return { ...row, n: interactionByUser.get(id2) ?? 0 };
+  }).filter((row) => Boolean(row));
+  const stats = [];
+  if (Number(postCount?.n ?? 0) > 0)
+    stats.push({ key: "posts", label: "posts published", value: Number(postCount.n) });
+  if (Number(likesReceived?.n ?? 0) > 0)
+    stats.push({ key: "likes", label: "likes received", value: Number(likesReceived.n) });
+  if (Number(commentsReceived?.n ?? 0) > 0)
+    stats.push({ key: "comments", label: "comments received", value: Number(commentsReceived.n) });
+  if (Number(followersGained?.n ?? 0) > 0)
+    stats.push({ key: "followers", label: "new followers", value: Number(followersGained.n) });
+  if (Number(storiesCount?.n ?? 0) > 0)
+    stats.push({ key: "stories", label: "stories shared", value: Number(storiesCount.n) });
+  if (Number(messagesSent?.n ?? 0) > 0)
+    stats.push({ key: "messages", label: "messages sent", value: Number(messagesSent.n) });
+  if (Number(reelViews2?.n ?? 0) > 0)
+    stats.push({ key: "views", label: "reel views", value: Number(reelViews2.n) });
+  if (monthRows[0] && Number(monthRows[0].n) > 0) {
+    stats.push({
+      key: "month",
+      label: "most active month",
+      value: MONTHS[Number(monthRows[0].month) - 1] ?? "\u2014",
+      extra: `${Number(monthRows[0].n)} posts`
+    });
+  }
+  let highlight = null;
+  if (mostLiked[0] && mostLiked[0].likeCount > 0) {
+    const mediaRows = await conn.select({ mediaId: postMedia.mediaId }).from(postMedia).where(eq(postMedia.postId, mostLiked[0].id)).limit(1);
+    highlight = {
+      postId: mostLiked[0].id,
+      caption: mostLiked[0].caption,
+      likeCount: mostLiked[0].likeCount,
+      thumbUrl: mediaRows[0] ? thumbUrl(mediaRows[0].mediaId) : null
+    };
+  }
+  return {
+    year,
+    hasData: stats.length > 0,
+    stats,
+    highlight,
+    friends: topFriends.map((row) => ({
+      ...authorFrom({ ...row, authorId: row.userId }),
+      interactions: Number(row.n)
+    }))
+  };
+}
+__name(computeWrapped, "computeWrapped");
+insightsRouter.get("/wrapped/years", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const rows = await db(c).select({ year: sql`cast(strftime('%Y', ${posts.createdAt} / 1000, 'unixepoch') as integer)` }).from(posts).where(and(eq(posts.userId, user.id), publishedContent(posts))).groupBy(sql`strftime('%Y', ${posts.createdAt} / 1000, 'unixepoch')`).orderBy(desc(sql`strftime('%Y', ${posts.createdAt} / 1000, 'unixepoch')`));
+  const shares = await db(c).select({ year: wrappedShares.year, token: wrappedShares.token }).from(wrappedShares).where(eq(wrappedShares.userId, user.id));
+  const tokenByYear = new Map(shares.map((row) => [row.year, row.token]));
+  return c.json({
+    years: rows.map((row) => ({ year: Number(row.year), shareToken: tokenByYear.get(Number(row.year)) ?? null }))
+  });
+});
+insightsRouter.get("/wrapped/:year", requireAuth, async (c) => {
+  const user = currentUser(c);
+  const year = Number(c.req.param("year"));
+  if (!Number.isInteger(year) || year < 2015 || year > (/* @__PURE__ */ new Date()).getUTCFullYear()) throw badRequest("Invalid year");
+  const [profile3] = await db(c).select({
+    userId: users.id,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId
+  }).from(users).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(users.id, user.id)).limit(1);
+  const share = await db(c).select({ token: wrappedShares.token }).from(wrappedShares).where(and(eq(wrappedShares.userId, user.id), eq(wrappedShares.year, year))).limit(1);
+  return c.json({
+    ...await computeWrapped(c, user.id, year),
+    author: profile3 ? authorFrom({ ...profile3, authorId: profile3.userId }) : null,
+    shareToken: share[0]?.token ?? null
+  });
+});
+insightsRouter.post("/wrapped/:year/share", requireAuth, writeLimit11, async (c) => {
+  const user = currentUser(c);
+  const year = Number(c.req.param("year"));
+  if (!Number.isInteger(year) || year < 2015 || year > (/* @__PURE__ */ new Date()).getUTCFullYear()) throw badRequest("Invalid year");
+  const wrapped = await computeWrapped(c, user.id, year);
+  if (!wrapped.hasData) throw badRequest("Nothing to share for that year yet");
+  const existing = await db(c).select({ token: wrappedShares.token }).from(wrappedShares).where(and(eq(wrappedShares.userId, user.id), eq(wrappedShares.year, year))).limit(1);
+  if (existing[0]) return c.json({ token: existing[0].token, year });
+  const token = nextId();
+  await db(c).insert(wrappedShares).values({ token, userId: user.id, year, createdAt: Date.now() });
+  return c.json({ token, year }, 201);
+});
+insightsRouter.get("/wrapped/card/:token", optionalAuth, async (c) => {
+  const token = c.req.param("token");
+  const rows = await db(c).select({
+    userId: wrappedShares.userId,
+    year: wrappedShares.year,
+    username: users.username,
+    fullName: users.fullName,
+    avatarMediaId: userProfiles.avatarMediaId
+  }).from(wrappedShares).innerJoin(users, eq(users.id, wrappedShares.userId)).leftJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(wrappedShares.token, token)).limit(1);
+  const row = rows[0];
+  if (!row) throw notFound("Card not found");
+  const wrapped = await computeWrapped(c, row.userId, row.year);
+  if (wrapped.highlight?.postId && !await getPost(c, wrapped.highlight.postId, c.get("user")?.id ?? null)) wrapped.highlight = null;
+  return c.json({
+    ...wrapped,
+    author: { username: row.username, fullName: row.fullName, avatarUrl: row.avatarMediaId ? `/media/${row.avatarMediaId}?variant=avatar` : null }
+  });
+});
+app.route("/api/collections", collectionsRouter);
+app.route("/api/notes", notesRouter);
+app.route("/api/questions", questionsRouter);
+app.route("/api/collaborations", collaborationsRouter);
+app.route("/api/profile", profilesRouter);
+app.route("/api/insights", insightsRouter);
+
 
 // >>> alix referrals router >>>
 // Referral programme router. Spliced into the deployed bundle before app.onError.
@@ -18968,7 +22065,7 @@ async function alixSessionAccount(c, token) {
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        LEFT JOIN user_profiles p ON p.user_id = u.id
-      WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ?
+      WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.status = 'active'
       LIMIT 1`
   ).bind(hash, Date.now()).first();
   if (!row) return null;
@@ -18991,6 +22088,9 @@ alixAccountsRouter.post("/remember", async (c) => {
   var list = alixReadAccounts(c).filter(function (entry) {
     return entry.u !== user.id && entry.t !== token;
   });
+  if (list.length >= alixAccountsMax) {
+    return c.json({ ok: false, error: "You have reached the account limit. Sign out of an account on this device first." }, 409);
+  }
   list.unshift({ u: user.id, t: token });
   alixWriteAccounts(c, list);
   return c.json({ ok: true });
@@ -19029,6 +22129,7 @@ alixAccountsRouter.post("/switch", async (c) => {
     var account = await alixSessionAccount(c, stored[i].t);
     if (!account) continue;
     var maxAge = Math.max(60, Math.floor((account.expiresAt - Date.now()) / 1000));
+    if (account.token !== readSessionCookie(c)) await detachBrowserPush(c);
     writeSessionCookie(c, account.token, maxAge);
     alixWriteAccounts(c, stored);
     return c.json({ ok: true, user: { id: account.userId, username: account.username, fullName: account.fullName } });
@@ -19070,10 +22171,10 @@ var circlesRouter = new Hono3();
 
 async function circleMeta(c, circleId, lastReadAt) {
   var m = await c.env.DB.prepare("SELECT count(*) AS n FROM circle_members WHERE circle_id = ?").bind(circleId).first();
-  var a = await c.env.DB.prepare("SELECT max(created_at) AS t FROM posts WHERE circle_id = ? AND deleted_at IS NULL").bind(circleId).first();
+  var a = await c.env.DB.prepare("SELECT max(created_at) AS t FROM posts WHERE NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=posts.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND circle_id = ? AND deleted_at IS NULL").bind(circleId).first();
   var unread = 0;
   if (lastReadAt !== undefined && lastReadAt !== null) {
-    var q = await c.env.DB.prepare("SELECT count(*) AS n FROM posts WHERE circle_id = ? AND deleted_at IS NULL AND created_at > ?").bind(circleId, Number(lastReadAt) || 0).first();
+    var q = await c.env.DB.prepare("SELECT count(*) AS n FROM posts WHERE NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=posts.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND circle_id = ? AND deleted_at IS NULL AND created_at > ?").bind(circleId, Number(lastReadAt) || 0).first();
     unread = Number(q ? q.n : 0);
   }
   return {
@@ -19084,9 +22185,15 @@ async function circleMeta(c, circleId, lastReadAt) {
 }
 
 async function circleMemberRow(c, circleId, userId) {
-  return await c.env.DB.prepare("SELECT role, last_read_at FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(circleId, userId).first();
+  return await c.env.DB.prepare("SELECT role,last_read_at,muted,owner_posts,discussion FROM circle_members cm JOIN circle_groups g ON g.id=cm.circle_id WHERE cm.circle_id=? AND cm.user_id=? AND g.deleted_at IS NULL").bind(circleId, userId).first();
 }
 
+async function requireCirclePublisher(c,id,uid){
+  const me=await circleMemberRow(c,id,uid);
+  if(!me) throw notFound("Circle unavailable");
+  if(me.owner_posts && me.role!=="owner") throw forbidden("Only the circle owner can publish");
+  return me;
+}
 async function circlePublic(c, row) {
   return {
     id: row.id,
@@ -19096,54 +22203,88 @@ async function circlePublic(c, row) {
   };
 }
 
+async function validateCircleMedia(c, userId, ids, imageOnly = false) {
+  if (!ids.length) return;
+  if (ids.some(id => typeof id !== "string" || !/^[0-9A-Z]{26}$/.test(id)) || new Set(ids).size !== ids.length) {
+    throw badRequest("Choose valid uploads");
+  }
+  const rows = await db(c).select({ kind: media.kind }).from(media).where(and(
+    inArray(media.id, ids), eq(media.ownerId, userId), eq(media.status, "ready"), eq(media.purpose, "post")
+  ));
+  if (rows.length !== ids.length || (imageOnly && rows.some(row => row.kind !== "image"))) {
+    throw badRequest(imageOnly ? "Choose an image you uploaded for this circle" : "Choose photos or videos you uploaded");
+  }
+}
 async function circlePostMedia(c, postIds) {
   var map = {};
   if (!postIds.length) return map;
   var marks = postIds.map(function () { return "?"; }).join(",");
   var rows = await c.env.DB.prepare(
-    "SELECT pm.post_id AS post_id, m.id AS id, m.kind AS kind, m.width AS width, m.height AS height, m.duration_ms AS duration_ms FROM post_media pm JOIN media m ON m.id = pm.media_id WHERE pm.post_id IN (" + marks + ") ORDER BY pm.position ASC"
+    "SELECT pm.post_id AS post_id, m.id AS id, m.kind AS kind, m.width AS width, m.height AS height, m.duration_ms AS duration_ms, m.thumb_key AS thumb_key FROM post_media pm JOIN media m ON m.id = pm.media_id WHERE m.status = 'ready' AND pm.post_id IN (" + marks + ") ORDER BY pm.position ASC"
   ).bind(...postIds).all();
   (rows.results || []).forEach(function (r) {
     (map[r.post_id] = map[r.post_id] || []).push({
-      id: r.id, kind: r.kind, url: mediaUrl(r.id), thumbUrl: thumbUrl(r.id),
+      id: r.id, kind: r.kind, url: mediaUrl(r.id), thumbUrl: r.thumb_key ? thumbUrl(r.id) : null,
       width: r.width || null, height: r.height || null, durationMs: r.duration_ms || 0
     });
   });
   return map;
 }
 
+circlesRouter.use("*",async(c,next)=>{await next();c.header("Cache-Control","private, no-store");});
+circlesRouter.patch("/:id",requireAuth,groupWrite,async c=>{
+  const id=c.req.param("id"), uid=currentUser(c).id, input=await jsonBody(c);
+  const me=await circleMemberRow(c,id,uid);
+  if(!me) throw notFound("Circle unavailable");
+  const name=String(input.name||"").trim().slice(0,60);
+  const description=String(input.description||"").trim().slice(0,300);
+  if(me.role!=="owner") throw forbidden("Only the owner can edit circle settings");
+  if(!name) throw badRequest("Give your circle a name");
+  await c.env.DB.prepare("UPDATE circle_groups SET name=?,description=?,hide_members=?,owner_posts=?,discussion=?,updated_at=? WHERE id=? AND owner_id=?")
+    .bind(name,description,Number(input.hideMembers===true),Number(input.ownerPosts===true),Number(input.discussion!==false),Date.now(),id,uid).run();
+  emitCommunity(c,"circle",id,"Updated circle information");
+  return c.json({ok:true});
+});
+circlesRouter.post("/:id/preferences",requireAuth,groupWrite,async c=>{
+  const id=c.req.param("id"), uid=currentUser(c).id, input=await jsonBody(c);
+  if(!await circleMemberRow(c,id,uid)) throw notFound("Circle unavailable");
+  await c.env.DB.prepare("UPDATE circle_members SET muted=COALESCE(?,muted),sort_order=COALESCE(?,sort_order) WHERE circle_id=? AND user_id=?")
+    .bind(typeof input.muted==="boolean"?Number(input.muted):null,input.first?-Date.now():null,id,uid).run();
+  return c.json({ok:true});
+});
+async function circleNotice(c,uid,text){
+  await notify(c,{userId:uid,actorId:currentUser(c).id,type:"circle",entityType:"circles",preview:text});
+}
 circlesRouter.get("/", requireAuth, async (c) => {
   var user = currentUser(c);
-  var rows = await c.env.DB.prepare(
-    "SELECT g.id, g.name, g.description, g.avatar_media_id, g.updated_at, m.role AS role, m.last_read_at AS last_read_at FROM circle_groups g JOIN circle_members m ON m.circle_id = g.id AND m.user_id = ? WHERE g.deleted_at IS NULL ORDER BY g.updated_at DESC"
-  ).bind(user.id).all();
-  var items = [];
-  for (var i = 0; i < (rows.results || []).length; i++) {
-    var r = rows.results[i];
-    var meta = await circleMeta(c, r.id, r.last_read_at);
-    items.push({
-      id: r.id, name: r.name, description: r.description || "",
-      avatarUrl: r.avatar_media_id ? mediaUrl(r.avatar_media_id) : null,
-      memberCount: meta.memberCount, unreadCount: meta.unreadCount, lastActivityAt: meta.lastActivityAt
-    });
-  }
+  const rows=await c.env.DB.prepare(`SELECT g.*,m.role,m.muted,
+    (SELECT count(*) FROM circle_members WHERE circle_id=g.id) AS members,
+    (SELECT max(created_at) FROM posts WHERE NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=posts.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND circle_id=g.id AND deleted_at IS NULL) AS latest,
+    (SELECT count(*) FROM posts WHERE NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=posts.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND circle_id=g.id AND deleted_at IS NULL AND created_at>m.last_read_at) AS unread
+    FROM circle_groups g JOIN circle_members m ON m.circle_id=g.id WHERE m.user_id=? AND g.deleted_at IS NULL
+    ORDER BY m.sort_order,g.updated_at DESC`).bind(user.id).all();
+  const items=rows.results.map(r=>({
+    id:r.id,name:r.name,isVerified:!!r.is_verified,description:r.description,avatarUrl:r.avatar_media_id?mediaUrl(r.avatar_media_id):null,
+    memberCount:r.members,unreadCount:r.unread,lastActivityAt:r.latest?new Date(r.latest).toISOString():null,
+    canPost:!r.owner_posts || r.role==="owner",muted:!!r.muted
+  }));
   var invRows = await c.env.DB.prepare(
-    "SELECT i.id AS invite_id, g.id AS circle_id, g.name AS name, g.description AS description, g.avatar_media_id AS avatar_media_id, u.username AS invited_by_username FROM circle_invitations i JOIN circle_groups g ON g.id = i.circle_id AND g.deleted_at IS NULL JOIN users u ON u.id = i.inviter_id WHERE i.invitee_id = ? AND i.status = 'pending' ORDER BY i.created_at DESC"
+    "SELECT i.id AS invite_id, g.id AS circle_id, g.name AS name, g.is_verified AS is_verified, g.description AS description, g.avatar_media_id AS avatar_media_id, (SELECT count(*) FROM circle_members WHERE circle_id=g.id) AS members, u.username AS invited_by_username FROM circle_invitations i JOIN circle_groups g ON g.id = i.circle_id AND g.deleted_at IS NULL JOIN users u ON u.id = i.inviter_id WHERE i.invitee_id = ? AND i.status = 'pending' ORDER BY i.created_at DESC"
   ).bind(user.id).all();
   var invitations = [];
   for (var j = 0; j < (invRows.results || []).length; j++) {
     var inv = invRows.results[j];
-    var im = await circleMeta(c, inv.circle_id, null);
+
     invitations.push({
       id: inv.invite_id,
-      circle: { id: inv.circle_id, name: inv.name, description: inv.description || "", avatarUrl: inv.avatar_media_id ? mediaUrl(inv.avatar_media_id) : null, memberCount: im.memberCount },
+      circle: { id: inv.circle_id, name: inv.name, isVerified: !!inv.is_verified, description: inv.description || "", avatarUrl: inv.avatar_media_id ? mediaUrl(inv.avatar_media_id) : null, memberCount: inv.members },
       invitedBy: { username: inv.invited_by_username }
     });
   }
   return c.json({ items: items, invitations: invitations });
 });
 
-circlesRouter.post("/", requireAuth, async (c) => {
+circlesRouter.post("/", requireAuth, groupWrite, async (c) => {
   var user = currentUser(c);
   var body = {};
   try { body = await jsonBody(c); } catch (e) { body = {}; }
@@ -19151,12 +22292,20 @@ circlesRouter.post("/", requireAuth, async (c) => {
   var description = String(body.description || "").trim().slice(0, 300);
   var avatarMediaId = body.avatarMediaId ? String(body.avatarMediaId) : null;
   if (!name) throw badRequest("Give the circle a name");
+  const invitees=[...new Set((Array.isArray(body.invitees)?body.invitees:[]).map(v=>String(v).trim().toLowerCase().replace(/^@/,"")).filter(Boolean))];
+  if(invitees.length>30) throw badRequest("Invite up to 30 people at once");
+  const targets=invitees.length?(await c.env.DB.prepare("SELECT id FROM users WHERE lower(username) IN ("+invitees.map(()=>"?")+") AND id<>?").bind(...invitees,user.id).all()).results:[];
+  if(targets.length!==invitees.length) throw badRequest("Check the usernames and leave out your own");
+  if(targets.length) await checkGroupUsers(c.env.DB,targets.map(t=>t.id),user.id);
+  if (avatarMediaId) await validateCircleMedia(c, user.id, [avatarMediaId], true);
   var nowMs = Date.now();
   var id2 = nextId();
   await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO circle_groups (id, owner_id, name, description, avatar_media_id, member_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)").bind(id2, user.id, name, description, avatarMediaId, nowMs, nowMs),
+    c.env.DB.prepare("INSERT INTO circle_groups (id, owner_id, name, description, avatar_media_id, member_count, created_at, updated_at,hide_members,owner_posts,discussion) VALUES (?, ?, ?, ?, ?, 1, ?, ?,?,?,?)").bind(id2,user.id,name,description,avatarMediaId,nowMs,nowMs,Number(body.hideMembers===true),Number(body.ownerPosts===true),Number(body.discussion!==false)),
+    ...targets.map(t=>c.env.DB.prepare("INSERT INTO circle_invitations(id,circle_id,inviter_id,invitee_id,status,created_at) VALUES(?,?,?,?,'pending',?)").bind(nextId(),id2,user.id,t.id,nowMs)),
     c.env.DB.prepare("INSERT INTO circle_members (circle_id, user_id, role, joined_at, last_read_at) VALUES (?, ?, 'owner', ?, ?)").bind(id2, user.id, nowMs, nowMs)
   ]);
+  for(const target of targets) c.executionCtx.waitUntil(circleNotice(c,target.id,"Invited you to "+name));
   return c.json({ circle: { id: id2, name: name, description: description, avatarUrl: avatarMediaId ? mediaUrl(avatarMediaId) : null, memberCount: 1, role: "owner", isAdmin: true } }, 201);
 });
 
@@ -19175,6 +22324,8 @@ circlesRouter.post("/invitations/:id/:action", requireAuth, async (c) => {
       c.env.DB.prepare("INSERT OR IGNORE INTO circle_members (circle_id, user_id, role, joined_at, last_read_at) VALUES (?, ?, 'member', ?, ?)").bind(inv.circle_id, user.id, nowMs, nowMs),
       c.env.DB.prepare("UPDATE circle_groups SET updated_at = ? WHERE id = ?").bind(nowMs, inv.circle_id)
     ]);
+    const owner=await c.env.DB.prepare("SELECT owner_id FROM circle_groups WHERE id=?").bind(inv.circle_id).first();
+    emitCommunity(c,"circle",inv.circle_id,"Joined your circle",{managers:[owner.owner_id]});
     return c.json({ ok: true, joined: true });
   }
   await c.env.DB.prepare("UPDATE circle_invitations SET status = 'declined', responded_at = ? WHERE id = ?").bind(nowMs, inviteId).run();
@@ -19205,52 +22356,84 @@ circlesRouter.get("/:id", requireAuth, async (c) => {
   var meta = await circleMeta(c, id2, null);
   return c.json({
     circle: {
-      id: row.id, name: row.name, description: row.description || "",
+      id: row.id, name: row.name, isVerified:!!row.is_verified, description: row.description || "",
       avatarUrl: row.avatar_media_id ? mediaUrl(row.avatar_media_id) : null,
       memberCount: meta.memberCount, lastActivityAt: meta.lastActivityAt,
-      role: me.role, isAdmin: isAdmin, members: members, pendingInvites: pendingInvites
+      role: me.role, isAdmin, members: row.hide_members && !isAdmin ? [] : members, pendingInvites,
+      hideMembers:!!row.hide_members,ownerPosts:!!row.owner_posts,discussion:!!row.discussion,muted:!!me.muted,
+      canPost:!row.owner_posts || me.role==="owner"
     }
   });
+});
+
+circlesRouter.patch("/:id/photo", requireAuth, rateLimit({ bucket: "circle-photo", limit: 12, windowMs: 60000 }), async (c) => {
+  const user = currentUser(c);
+  const circleId = c.req.param("id");
+  const membership = await circleMemberRow(c, circleId, user.id);
+  if (!membership) throw notFound("Circle unavailable");
+  if (!["owner", "admin"].includes(membership.role)) throw forbidden("Only circle admins can change the photo");
+  const input = await jsonBody(c);
+  if (typeof input?.avatarMediaId !== "string") throw badRequest("Choose a circle photo");
+  await validateCircleMedia(c, user.id, [input.avatarMediaId], true);
+  const row = await c.env.DB.prepare("UPDATE circle_groups SET avatar_media_id = ? WHERE id = ? AND deleted_at IS NULL RETURNING id")
+    .bind(input.avatarMediaId, circleId).first();
+  if (!row) throw notFound("Circle unavailable");
+  emitCommunity(c,"circle",circleId,"Updated circle photo");
+  return c.json({ avatarUrl: mediaUrl(input.avatarMediaId) });
 });
 
 circlesRouter.get("/:id/posts", requireAuth, async (c) => {
   var user = currentUser(c);
   var id2 = c.req.param("id");
   if (!(await circleMemberRow(c, id2, user.id))) throw notFound("Circle unavailable");
+  const cursor=decodeCursor(c.req.query("cursor"));
   var rows = await c.env.DB.prepare(
-    "SELECT p.id AS id, p.caption AS caption, p.created_at AS created_at, u.id AS author_id, u.username AS username, u.full_name AS full_name, u.is_verified AS is_verified, u.verification_color AS verification_color, pr.avatar_media_id AS avatar_media_id FROM posts p JOIN users u ON u.id = p.user_id LEFT JOIN user_profiles pr ON pr.user_id = u.id WHERE p.circle_id = ? AND p.deleted_at IS NULL ORDER BY p.created_at DESC LIMIT 60"
-  ).bind(id2).all();
-  var list = rows.results || [];
+    "SELECT p.id AS id, p.caption AS caption, p.public_circle_id AS public_circle_id, p.created_at AS created_at, u.id AS author_id, u.username AS username, u.full_name AS full_name, u.is_verified AS is_verified, u.verification_color AS verification_color, pr.avatar_media_id AS avatar_media_id FROM posts p JOIN users u ON u.id = p.user_id LEFT JOIN user_profiles pr ON pr.user_id = u.id WHERE (p.circle_id = ?1 OR p.public_circle_id = ?1) AND p.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=p.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND p.is_archived = 0 AND (p.created_at,p.id)<(?2,?3) ORDER BY p.created_at DESC, p.id DESC LIMIT 31"
+  ).bind(id2,cursor?.createdAt??Number.MAX_SAFE_INTEGER,cursor?.id??"").all();
+  var list = rows.results.slice(0,30);
   var mediaMap = await circlePostMedia(c, list.map(function (r) { return r.id; }));
   var items = list.map(function (r) {
     return {
-      id: r.id, caption: r.caption || "",
+      id: r.id, caption: r.caption || "", isPublic:!!r.public_circle_id,
       createdAt: new Date(Number(r.created_at)).toISOString(),
       author: { id: r.author_id, username: r.username, fullName: r.full_name || r.username, avatarUrl: r.avatar_media_id ? mediaUrl(r.avatar_media_id) + "?variant=avatar" : null, isVerified: !!r.is_verified, badgeColor: r.verification_color || "blue" },
       media: mediaMap[r.id] || []
     };
   });
-  return c.json({ items: items });
+  return c.json({items,nextCursor:rows.results.length>30?encodeCursor(list.at(-1).created_at,list.at(-1).id):null});
 });
 
-circlesRouter.post("/:id/posts", requireAuth, async (c) => {
+circlesRouter.post("/:id/posts", requireAuth, groupWrite, async (c) => {
   var user = currentUser(c);
   var id2 = c.req.param("id");
-  if (!(await circleMemberRow(c, id2, user.id))) throw notFound("Circle unavailable");
+  await requireCirclePublisher(c,id2,user.id);
   var body = {};
   try { body = await jsonBody(c); } catch (e) { body = {}; }
+  if (body.audience !== undefined && !["public","circle"].includes(body.audience)) throw badRequest("Choose a valid audience");
+  const isPublic = body.audience === "public";
+  if (isPublic && user.isPrivate) throw forbidden("Public Circle posts require a public profile");
   var caption = String(body.caption || "").trim().slice(0, 2200);
-  var mediaIds = Array.isArray(body.mediaIds) ? body.mediaIds.filter(Boolean).slice(0, 6) : [];
+  if(body.mediaIds?.length>10) throw badRequest("Choose up to 10 uploads");
+  var mediaIds = Array.isArray(body.mediaIds) ? body.mediaIds : [];
+  var mediaAlt = parseOrThrow(external_exports.array(external_exports.string().trim().max(240).nullable()).max(10), body.mediaAlt ?? []);
+  await validateCircleMedia(c, user.id, mediaIds);
+  if (isPublic && mediaIds.length) {
+    const slots=mediaIds.map(()=>"?").join(",");
+    const used=await c.env.DB.prepare(`SELECT 1 FROM post_media WHERE media_id IN (${slots}) UNION ALL
+      SELECT 1 FROM circle_groups WHERE avatar_media_id IN (${slots}) LIMIT 1`).bind(...mediaIds,...mediaIds).first();
+    if (used) throw badRequest("Upload fresh media for a public post");
+  }
   if (!caption && !mediaIds.length) throw badRequest("Write something or add a photo");
   var nowMs = Date.now();
   var postId = nextId();
-  var stmts = [c.env.DB.prepare("INSERT INTO posts (id, user_id, caption, circle_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)").bind(postId, user.id, caption, id2, nowMs, nowMs)];
+  var stmts = [c.env.DB.prepare("INSERT INTO posts (id, user_id, caption, circle_id, public_circle_id, created_at, updated_at, visibility) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(postId, user.id, caption, isPublic ? null : id2, isPublic ? id2 : null, nowMs, nowMs, isPublic ? "public" : "private")];
   mediaIds.forEach(function (mid, idx) {
-    stmts.push(c.env.DB.prepare("INSERT INTO post_media (id, post_id, media_id, position) VALUES (?, ?, ?, ?)").bind(nextId() + String(idx).slice(-1), postId, mid, idx));
+    stmts.push(c.env.DB.prepare("INSERT INTO post_media (id, post_id, media_id, position, alt_text) VALUES (?, ?, ?, ?, ?)").bind(nextId(), postId, mid, idx, mediaAlt[idx] || null));
   });
   stmts.push(c.env.DB.prepare("UPDATE circle_groups SET updated_at = ? WHERE id = ?").bind(nowMs, id2));
   await c.env.DB.batch(stmts);
-  return c.json({ post: { id: postId, caption: caption, createdAt: new Date(nowMs).toISOString(), author: { id: user.id, username: user.username, fullName: user.fullName || user.username, avatarUrl: user.avatarUrl || null }, media: [] } }, 201);
+  emitCommunity(c,"circle",id2,"Shared a new post");
+  return c.json({ post: await getPost(c, postId, user.id) }, 201);
 });
 
 circlesRouter.post("/:id/read", requireAuth, async (c) => {
@@ -19260,7 +22443,7 @@ circlesRouter.post("/:id/read", requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 
-circlesRouter.post("/:id/invite", requireAuth, async (c) => {
+circlesRouter.post("/:id/invite", requireAuth, groupWrite, async (c) => {
   var user = currentUser(c);
   var id2 = c.req.param("id");
   var me = await circleMemberRow(c, id2, user.id);
@@ -19273,12 +22456,14 @@ circlesRouter.post("/:id/invite", requireAuth, async (c) => {
   var target = await c.env.DB.prepare("SELECT id, username, full_name FROM users WHERE lower(username) = ?").bind(username).first();
   if (!target) throw notFound("No ALIX user with that username");
   if (target.id === user.id) throw badRequest("You are already in this circle");
+  await checkGroupUsers(c.env.DB,[target.id],user.id);
   var existing = await c.env.DB.prepare("SELECT 1 AS x FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(id2, target.id).first();
   if (existing) throw badRequest("They are already a member");
   var pending = await c.env.DB.prepare("SELECT id FROM circle_invitations WHERE circle_id = ? AND invitee_id = ? AND status = 'pending'").bind(id2, target.id).first();
   if (pending) return c.json({ ok: true, invitation: { id: pending.id, username: target.username, fullName: target.full_name || target.username } });
   var invId = nextId();
   await c.env.DB.prepare("INSERT INTO circle_invitations (id, circle_id, inviter_id, invitee_id, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)").bind(invId, id2, user.id, target.id, Date.now()).run();
+  await circleNotice(c,target.id,"Invited you to a circle");
   return c.json({ ok: true, invitation: { id: invId, username: target.username, fullName: target.full_name || target.username } });
 });
 
@@ -19293,6 +22478,9 @@ circlesRouter.delete("/:id/members/:memberId", requireAuth, async (c) => {
   if (!targetRole) throw notFound("Member not found");
   if (targetRole.role === "owner") throw badRequest("The circle owner cannot be removed");
   await c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(id2, memberId).run();
+  if(!targetRole.muted) await circleNotice(c,memberId,"Removed you from a circle");
+  await alixPublish(c.env,[memberId],{type:"circle",circleId:id2,removed:true});
+  emitCommunity(c,"circle",id2,"Circle membership changed",{managers:[]});
   await c.env.DB.prepare("UPDATE circle_groups SET updated_at = ? WHERE id = ?").bind(Date.now(), id2).run();
   return c.json({ ok: true });
 });
@@ -19305,8 +22493,12 @@ circlesRouter.post("/:id/leave", requireAuth, async (c) => {
   if (me.role === "owner") {
     var another = await c.env.DB.prepare("SELECT user_id FROM circle_members WHERE circle_id = ? AND user_id <> ? ORDER BY joined_at ASC LIMIT 1").bind(id2, user.id).first();
     if (!another) {
-      await c.env.DB.prepare("UPDATE circle_groups SET deleted_at = ? WHERE id = ?").bind(Date.now(), id2).run();
-      await c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ?").bind(id2).run();
+      const now=Date.now();
+      await c.env.DB.batch([
+        c.env.DB.prepare("UPDATE circle_groups SET deleted_at = ? WHERE id = ?").bind(now,id2),
+        c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ?").bind(id2),
+        c.env.DB.prepare("UPDATE posts SET deleted_at = ? WHERE public_circle_id = ? AND deleted_at IS NULL").bind(now,id2)
+      ]);
       return c.json({ ok: true, deleted: true });
     }
     await c.env.DB.batch([
@@ -19314,9 +22506,11 @@ circlesRouter.post("/:id/leave", requireAuth, async (c) => {
       c.env.DB.prepare("UPDATE circle_groups SET owner_id = ?, updated_at = ? WHERE id = ?").bind(another.user_id, Date.now(), id2),
       c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(id2, user.id)
     ]);
+    emitCommunity(c,"circle",id2,"Circle ownership changed",{managers:[another.user_id]});
     return c.json({ ok: true });
   }
   await c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ? AND user_id = ?").bind(id2, user.id).run();
+  emitCommunity(c,"circle",id2,"Circle membership changed",{managers:[]});
   await c.env.DB.prepare("UPDATE circle_groups SET updated_at = ? WHERE id = ?").bind(Date.now(), id2).run();
   return c.json({ ok: true });
 });
@@ -19327,12 +22521,15 @@ circlesRouter.delete("/:id", requireAuth, async (c) => {
   var me = await circleMemberRow(c, id2, user.id);
   if (!me) throw notFound("Circle unavailable");
   if (me.role !== "owner") throw forbidden("Only the circle owner can delete it");
+  const recipients = await c.env.DB.prepare("SELECT user_id FROM circle_members WHERE circle_id=?").bind(id2).all();
   var nowMs = Date.now();
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE circle_groups SET deleted_at = ?, updated_at = ? WHERE id = ?").bind(nowMs, nowMs, id2),
     c.env.DB.prepare("DELETE FROM circle_members WHERE circle_id = ?").bind(id2),
-    c.env.DB.prepare("DELETE FROM circle_invitations WHERE circle_id = ?").bind(id2)
+    c.env.DB.prepare("DELETE FROM circle_invitations WHERE circle_id = ?").bind(id2),
+    c.env.DB.prepare("UPDATE posts SET deleted_at = ? WHERE public_circle_id = ? AND deleted_at IS NULL").bind(nowMs,id2)
   ]);
+  await alixPublish(c.env,recipients.results.map(row=>row.user_id),{type:"circle",circleId:id2,removed:true});
   return c.json({ ok: true });
 });
 
@@ -19342,9 +22539,50 @@ app.route("/api/auth/accounts", alixAccountsRouter);
 
 // <<< alix accounts router <<<
 
+registerSupport(app, { requireAuth, currentUser, isAdminUser, rateLimit, nextId, badRequest, forbidden, notFound, conflict, uploadUnavailable: message => new AppError(503, "upload_unavailable", message), notify, audit, queueEmail });
 app.onError(onApiError);
 app.notFound(notFoundHandler2);
-var index_default = app;
+async function expireRingingCalls(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT id FROM calls WHERE status='ringing' AND created_at < ? ORDER BY created_at LIMIT 60"
+  ).bind(Date.now() - ALIX_RING_TIMEOUT_MS).all();
+  for (let offset = 0; offset < results.length; offset += 6) {
+    await Promise.all(results.slice(offset, offset + 6).map(({ id }) => alixEndCall(env, id, null, "timeout")));
+  }
+}
+async function deliverSystemBrowserPush(env) {
+  const now = Date.now();
+  await env.DB.prepare(`DELETE FROM web_push_announcement_outbox
+    WHERE NOT EXISTS (SELECT 1 FROM notifications n WHERE n.id = notification_id
+      AND n.read_at IS NULL AND n.cleared_at IS NULL)`).run();
+  const candidates = await env.DB.prepare(`SELECT notification_id FROM web_push_announcement_outbox
+    WHERE next_attempt <= ? AND lease_until <= ? ORDER BY created_at LIMIT 30`).bind(now, now).all();
+  for (let offset = 0; offset < (candidates.results || []).length; offset += 5) {
+    await Promise.all(candidates.results.slice(offset, offset + 5).map(async candidate => {
+      const row = await env.DB.prepare(`UPDATE web_push_announcement_outbox SET lease_until = ?
+        WHERE notification_id = ? AND lease_until <= ? RETURNING notification_id,user_id,attempts`)
+        .bind(now + 120000, candidate.notification_id, now).first();
+      if (!row) return;
+      let result;
+      try {
+        result = await sendWebPush(env, [row.user_id], {kind:"notification", id:row.notification_id, category:"system"});
+      } catch { result = {retry:true}; }
+      if (!result.retry) {
+        await env.DB.prepare("DELETE FROM web_push_announcement_outbox WHERE notification_id=?").bind(row.notification_id).run();
+      } else {
+        const delay = Math.min(3600000, 30000 * Math.pow(2, Math.min(row.attempts, 7)));
+        await env.DB.prepare(`UPDATE web_push_announcement_outbox SET attempts=attempts+1,next_attempt=?,lease_until=0
+          WHERE notification_id=?`).bind(Date.now()+delay,row.notification_id).run();
+      }
+    }));
+  }
+}
+var index_default = {
+  fetch(request, env, ctx) { return app.fetch(request, env, ctx); },
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(Promise.all([expireRingingCalls(env), deliverSystemBrowserPush(env)]));
+  }
+};
 export {
   MessengerRoom,
   PresenceHub,

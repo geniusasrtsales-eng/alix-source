@@ -204,9 +204,11 @@
 
   /* ----------------------------------------------------------- blob URLs --- */
 
-  function urlFor(key, blob) {
+  function urlFor(key, blob, reuseCached) {
     var hit = urls.get(key);
-    if (hit && hit.blob === blob) return hit.url;
+    // IndexedDB returns a new Blob object on every read of the same record.
+    // Keep its existing URL alive for media elements already using it.
+    if (hit && (reuseCached || hit.blob === blob)) return hit.url;
     if (hit) { try { URL.revokeObjectURL(hit.url); } catch (e) {} }
     var url = URL.createObjectURL(blob);
     urls.set(key, { url: url, blob: blob });
@@ -485,7 +487,7 @@
     var task = getRecord(id, variant).then(function (rec) {
       if (rec && rec.complete !== 0 && rec.blob) {
         touch(id);
-        return { blob: rec.blob, url: urlFor(rec.key, rec.blob), source: 'cache', record: rec, actualVariant: variant };
+        return { blob: rec.blob, url: urlFor(rec.key, rec.blob, true), source: 'cache', record: rec, actualVariant: variant };
       }
       // If the original is already cached, a preview would add nothing.
       if (variant === 'preview') {
@@ -638,7 +640,7 @@
     return getRecord(mediaIdValue, variant || 'original').then(function (rec) {
       if (!rec || !rec.blob) return null;
       touch(mediaIdValue);
-      return { blob: rec.blob, url: urlFor(rec.key, rec.blob), record: rec };
+      return { blob: rec.blob, url: urlFor(rec.key, rec.blob, true), record: rec };
     });
   }
   function peekUrl(mediaIdValue, variant) {
@@ -709,7 +711,7 @@
     ['thumb', 'preview', 'original'].forEach(function (variant) {
       var blob = parts[variant];
       if (!blob) return;
-      jobs.push(putRecord(id, variant, blob, spec, { pinned: false }).catch(function () {}));
+      jobs.push(putRecord(id, variant, blob, spec, { pinned: false }).then(function () { revokeKey(id + ':' + variant); }).catch(function () {}));
     });
     return Promise.all(jobs).then(function () { emit('seed', { mediaId: id }); });
   }

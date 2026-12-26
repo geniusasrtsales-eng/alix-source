@@ -11,8 +11,8 @@ android {
     applicationId = "com.alix.app"
     minSdk = 24
     targetSdk = 34
-    versionCode = 19
-    versionName = "1.1.17"
+    versionCode = 26
+    versionName = "1.1.24"
   }
 
   // The app predates Gradle: manifest and sources live at the module root.

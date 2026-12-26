@@ -235,6 +235,12 @@ body.route-home .alix-feed-card .alixx-comments::before {
 }
 
 body.route-home .alix-feed-card .alixx-comment {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
   margin: 0 !important;
   padding: 0 !important;
   font-size: 0.8125rem !important;

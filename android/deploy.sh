@@ -39,8 +39,8 @@ case "$TARGET" in
     STAGE="$(mktemp -d)"
     trap 'rm -rf "$STAGE"' EXIT
     mkdir "$STAGE/download"
-    cp "$DOWNLOAD/"{index.html,version.json,*.webp} "$DOWNLOAD/$APK" "$STAGE/download/"
-    sed -E 's#href="/(login|register)?"#href="https://alix.alphaandomegacollege.org/\1"#g' "$DOWNLOAD/index.html" > "$STAGE/index.html"
+    cp "$DOWNLOAD/"{index.html,version.json,*.webp,alix-public-pages.css} "$DOWNLOAD/$APK" "$STAGE/download/"
+    sed -E -e 's#href="/(login|register|privacy|terms)?"#href="https://alix.alphaandomegacollege.org/\1"#g' -e 's#href="/about-alix#href="https://alix.alphaandomegacollege.org/about-alix#g' "$DOWNLOAD/index.html" > "$STAGE/index.html"
     cp "$STAGE/index.html" "$STAGE/download/index.html"
     cp "$APP/public/"{favicon-32.png,logo-192.png} "$STAGE/"
     mkdir "$STAGE/assets"
@@ -48,6 +48,7 @@ case "$TARGET" in
     npx --yes wrangler@4 deploy "${flags[@]}" --config "$ROOT/wrangler.toml" --assets "$STAGE"
     ;;
   app)
+    node "$ROOT/../scripts/check-web-assets.mjs" "$APP/public"
     ( cd "$APP" && exec npx --yes wrangler@4 deploy "${flags[@]}" --config wrangler.jsonc )
     ;;
   *)

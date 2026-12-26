@@ -221,12 +221,15 @@
         event.target &&
         event.target.closest &&
         event.target.closest(
-          'button[aria-label="Unmute video"],button[aria-label="Mute video"],button[aria-label="Mute reel"],button[aria-label="Unmute reel"]'
+          'button[aria-label="Unmute video"],button[aria-label="Mute video"],button[aria-label="Mute reel"],button[aria-label="Unmute reel"],button.alix-player-mute'
         );
       if (!btn) return;
-      var scope = btn.closest('.alix-feed-media') || btn.closest('article') || document;
+      // Feed controls share one sound preference; update the media elements
+      // directly as well as the React state without changing playback or scroll.
+      var isFeedControl = btn.classList.contains('alix-player-mute');
+      var scope = isFeedControl ? document : (btn.closest('.alix-feed-media') || btn.closest('article') || document);
       var willUnmute = /^Unmute/.test(btn.getAttribute('aria-label') || '');
-      var videos = scope.querySelectorAll('video');
+      var videos = scope.querySelectorAll(isFeedControl ? '.alix-feed-player video' : 'video');
       for (var i = 0; i < videos.length; i += 1) {
         videos[i].muted = !willUnmute;
       }
@@ -244,6 +247,11 @@
     function (event) {
       var el = event.target;
       if (!el || el.tagName !== 'VIDEO') return;
+      // A hidden native reel must never pause the visible reels player.
+      if (el.closest && (el.closest('[data-axr-hidden]') || (document.querySelector('.axr-root') && el.closest('.alix-reels-scroll')))) {
+        try { el.pause(); } catch (e) {}
+        return;
+      }
       if (el.closest && el.closest('.axcall-layer')) return;
       var all = document.querySelectorAll('video');
       for (var i = 0; i < all.length; i += 1) {
@@ -366,7 +374,8 @@
     // The home feed keeps its shuffled order (see alix-feed-shuffle.js); only
     // reels are sorted here so the feed/card order stays in sync with it.
     var isFeed = /\/api\/reels(\?|$)/.test(url) && (!init || !init.method || String(init.method).toUpperCase() === 'GET');
-    if (!isFeed) return nativeFetch.apply(this, arguments);
+    // The Home endpoint already returns a stable rotated order and cursor.
+    if (!isFeed || /[?&]mode=home_rotating(?:&|$)/.test(url)) return nativeFetch.apply(this, arguments);
     return nativeFetch.apply(this, arguments).then(function (res) {
       if (!res.ok) return res;
       return res.clone().json().then(function (data) {
@@ -476,6 +485,9 @@
   function apply(video) {
     if (document.hidden) return;
     if (!video || video.dataset.alixPoster === '1' || video.getAttribute('poster')) return;
+    // Feed and reel players already use AlixThumbs; its hidden decoding videos
+    // must not trigger a second unrestricted video download.
+    if (video.getAttribute('aria-hidden') === 'true' || (window.AlixThumbs && video.closest('.alix-feed-player, .alix-reel, .axr-root'))) return;
     var rect = video.getBoundingClientRect();
     if (rect.bottom < -200 || rect.top > window.innerHeight * 1.8) return;
     var src = video.currentSrc || video.getAttribute('src');
@@ -493,7 +505,18 @@
     for (var i = 0; i < videos.length; i += 1) apply(videos[i]);
   }
 
-  new MutationObserver(function () { setTimeout(scan, 300); }).observe(document.documentElement, {
+  // A chat refresh or feed render can add hundreds of nodes at once.
+  // Coalesce those mutations so they schedule one video scan per burst.
+  var posterScanPending = false;
+  function schedulePosterScan() {
+    if (posterScanPending) return;
+    posterScanPending = true;
+    setTimeout(function () {
+      posterScanPending = false;
+      scan();
+    }, 300);
+  }
+  new MutationObserver(schedulePosterScan).observe(document.documentElement, {
     childList: true,
     subtree: true,
   });

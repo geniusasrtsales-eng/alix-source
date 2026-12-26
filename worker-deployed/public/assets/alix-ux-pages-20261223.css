@@ -1,0 +1,16 @@
+/* Page-specific access improvements; leave the shared navigation untouched. */
+html.alix-settings-v2 #alix-ui-back { display: none !important; }
+html.alix-settings-v2 .axs-back { min-width: 44px; min-height: 44px; }
+body.alix-route-search .asp-chip { min-height: 44px; }
+body:is(.alix-route-home,.alix-route-p) button:is([aria-label="Post options"],[aria-label="Reel options"]) { position: relative; }
+body:is(.alix-route-home,.alix-route-p) button:is([aria-label="Post options"],[aria-label="Reel options"])::before { content: ''; position: absolute; inset: -6px; }
+body.alix-route-home .alix-figma-cam { min-width: 44px; min-height: 44px; }
+body.alix-route-p .alix-post-track :is(.alix-post-track-play,.alix-post-track-sound) { min-width: 44px; min-height: 44px; }
+html:not(.dark) body.alix-route-notifications a[href="/settings/history"] { color: #006d4d; }
+html.dark body.alix-route-notifications a[href="/settings/history"] { color: #8ce9bf; }
+:is(#axs-page,.axs-panel,body.alix-route-search,body.alix-route-home,body.alix-route-p,body.alix-route-notifications) :is(button,a,input,select,textarea):focus-visible {
+  outline: 2px solid #006e51; outline-offset: 2px;
+}
+html.dark :is(#axs-page,.axs-panel,body.alix-route-search,body.alix-route-home,body.alix-route-p,body.alix-route-notifications) :is(button,a,input,select,textarea):focus-visible {
+  outline-color: #a4f4d3;
+}

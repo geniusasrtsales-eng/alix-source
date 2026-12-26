@@ -28,7 +28,7 @@
     if (!raw) return null;
     try {
       var u = new URL(raw, location.href);
-      if (u.origin !== location.origin) return null;
+      if (u.origin !== location.origin || u.searchParams.has('groupStory')) return null;
       var m = /^\/(media|api\/chat\/attachment)\/([0-9A-Z]{26})$/.exec(u.pathname);
       if (!m) return null;
       return {
@@ -91,6 +91,7 @@
     if (!video || !window.AlixMedia || !AlixMedia.getCached) return Promise.resolve(false);
     var spec = specForVideo(video);
     if (!spec) return Promise.resolve(false);
+    if (online() && spec.path.startsWith("/media/")) return Promise.resolve(false);
     return AlixMedia.getCached(spec.id, 'original').then(function (rec) {
       if (!rec || !rec.url) return false;
       // Don't interrupt active network playback; swap when paused, on error,
@@ -171,6 +172,7 @@
     if (!spec) return;
     img.setAttribute('data-alix-offline-img', '1');
     img.addEventListener('error', function () {
+      if (online() && spec.path.startsWith('/media/')) return;
       if (!window.AlixMedia || !AlixMedia.getCached) return;
       var tries = ['original', 'preview', 'thumb'];
       var i = 0;

@@ -58,6 +58,8 @@
   select { width: 100%; border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; font: inherit; font-size: 14px; background: var(--card); color: var(--ink); }
   .tpl-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
   .tpl-row a { font-size: 13px; font-weight: 600; color: var(--brand); text-decoration: none; }
+  .failures { margin-top: 18px; overflow-wrap: anywhere; }
+  .failures li { padding: 8px 0; }
   h3 { font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
 </style>
 <link rel="stylesheet" href="/assets/alix-dark-theme.css?v=1">
@@ -104,6 +106,15 @@
       <div class="status" id="templateStatus"></div>
     </section>
   </div>
+  <section class="card failures" aria-labelledby="failureTitle">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="failureTitle">Email failures</h2>
+      <button class="btn secondary" id="refreshFailures" type="button">Refresh</button>
+    </div>
+    <p class="note">Latest 100 recorded failures from this page. Earlier sends and later inbox bounces are not included.</p>
+    <p id="failureStatus" class="note" role="status"></p>
+    <ul id="failureList"></ul>
+  </section>
 </div>
 
 <script>
@@ -127,6 +138,53 @@
     templateStatus: document.getElementById('templateStatus'),
   };
   var templates = [];
+  var failureList = document.getElementById('failureList');
+  var failureStatus = document.getElementById('failureStatus');
+  var refreshFailures = document.getElementById('refreshFailures');
+  var latestFailures = [];
+
+  function recipientName(row) {
+    return row.username ? '@' + row.username : row.email || 'Unavailable account';
+  }
+
+  function loadFailures() {
+    if (refreshFailures.disabled) return;
+    refreshFailures.disabled = true;
+    failureStatus.textContent = 'Loading failures…';
+    fetch('/email/admin/email-failures', { credentials: 'include', cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Failure history unavailable.');
+        return res.json();
+      })
+      .then(function (data) {
+        renderFailures(latestFailures.filter(function (row) { return row.historyUnavailable; }).concat(data.items || []));
+      })
+      .catch(function () {
+        renderFailures(latestFailures);
+        failureStatus.textContent = 'Could not load saved failure history.';
+      })
+      .finally(function () { refreshFailures.disabled = false; });
+  }
+
+  function renderFailures(rows) {
+    failureList.replaceChildren();
+    rows.forEach(function (row) {
+      var item = document.createElement('li');
+      item.textContent = recipientName(row) + ' · ' + row.kind + ' · ' + row.reason +
+        (row.attemptedAt ? ' · ' + new Date(row.attemptedAt).toLocaleString() : '') +
+        (row.historyUnavailable ? ' · Not saved to history' : '');
+      failureList.appendChild(item);
+    });
+    failureStatus.textContent = rows.length ? rows.length + ' failure records shown.' : 'No failures recorded yet.';
+  }
+
+  function showFailures(rows) {
+    latestFailures = rows;
+    if (rows.length) renderFailures(rows);
+    loadFailures();
+    return rows.length ? ' Failed: ' + rows.map(recipientName).join(', ') + '.' : '';
+  }
+  refreshFailures.addEventListener('click', loadFailures);
 
   function say(text, kind) {
     els.status.textContent = text || '';
@@ -240,8 +298,8 @@
     post('/email/admin/send', { all: els.all.checked, userIds: ids, subject: subject, message: message })
       .then(function (data) {
         var text = 'Sent to ' + data.sent + ' of ' + data.total + ' users.';
-        if (data.failed) text += ' ' + data.failed + ' failed.';
-        if (data.total >= 40) text += ' Send again to reach the next batch.';
+        if (data.skipped) text += ' ' + data.skipped + ' skipped.';
+        text += showFailures(data.failures || []);
         say(text, data.failed ? 'err' : 'ok');
       })
       .catch(function (error) { say(error.message, 'err'); })
@@ -258,7 +316,7 @@
         if (!me || !me.id) throw new Error('Sign in again to send a test.');
         return post('/email/admin/send', { userIds: [me.id], subject: 'ALIX test email', message: 'This is a test of the ALIX email design.' });
       })
-      .then(function (data) { say('Test sent (' + data.sent + ').', 'ok'); })
+      .then(function (data) { say((data.sent ? 'Test sent.' : 'Test not sent.') + showFailures(data.failures || []), data.sent ? 'ok' : 'err'); })
       .catch(function (error) { say(error.message, 'err'); })
       .then(function () { els.test.disabled = false; });
   });
@@ -310,25 +368,31 @@
     if (recipients.length > 40) recipients = recipients.slice(0, 40);
     els.sendTemplate.disabled = true;
     templateStatus('Sending ' + recipients.length + '…');
-    var sent = 0, failed = 0;
+    var sent = 0, skipped = 0, failures = [];
     var chain = Promise.resolve();
     recipients.forEach(function (u) {
       chain = chain.then(function () {
-        return post('/email/send', {
-          template: key,
-          to: u.email,
-          data: { name: u.name || '', username: u.username || '', email: u.email || '' },
-        }).then(function () { sent++; }).catch(function () { failed++; });
+        return post('/email/admin/send-template', { template: key, userId: u.id })
+          .then(function (data) {
+            if (data.sent) sent++;
+            else if (data.skipped) skipped++;
+            else if (data.failure) failures.push(data.failure);
+          })
+          .catch(function () {
+            failures.push({ username: u.username, email: u.email, kind: key,
+              reason: 'Send result unavailable', historyUnavailable: true });
+          });
       });
     });
     chain.then(function () {
       els.sendTemplate.disabled = false;
-      templateStatus('Sent ' + sent + (failed ? ', failed ' + failed : '') + '.', failed ? 'err' : 'ok');
+      templateStatus('Sent ' + sent + ', skipped ' + skipped + '.' + showFailures(failures), failures.length ? 'err' : 'ok');
     });
   });
 
   load();
   loadTemplates();
+  loadFailures();
 })();
 </script>
 </body>

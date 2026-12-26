@@ -19,6 +19,8 @@
   var REF_ORIGIN = 'https://alix.alphaandomegacollege.org';
   var page = null;
   var panel = null;
+  var panelFocus = null;
+  var panelInert = null;
   var claimTriedAt = 0;
   var pendingPanel = null;
 
@@ -40,19 +42,32 @@
   };
 
   function req(path, options) {
-    var opts = options || {};
+    var opts = Object.assign({}, options || {});
+    var timeoutMs = opts.timeoutMs;
+    delete opts.timeoutMs;
     opts.credentials = 'include';
     if (opts.body && typeof opts.body !== 'string') {
       opts.body = JSON.stringify(opts.body);
       opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
     }
-    return fetch(path, opts).then(function (res) {
+    var controller = timeoutMs && typeof AbortController !== 'undefined' ? new AbortController() : null;
+    if (controller) opts.signal = controller.signal;
+    var timer;
+    var network = fetch(path, opts).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (body) {
         return { ok: res.ok, status: res.status, body: body || {} };
       });
     }).catch(function () {
       return { ok: false, status: 0, body: {} };
     });
+    if (!timeoutMs) return network;
+    var timeout = new Promise(function (resolve) {
+      timer = setTimeout(function () {
+        if (controller) controller.abort();
+        resolve({ ok: false, status: 0, timedOut: true, body: {} });
+      }, timeoutMs);
+    });
+    return Promise.race([network, timeout]).finally(function () { clearTimeout(timer); });
   }
 
   function el(tag, cls, html) {
@@ -160,11 +175,26 @@
     var node = panel;
     panel = null;
     node.remove();
+    if (panelInert) {
+      panelInert.forEach(function (entry) { entry.node.inert = entry.value; });
+      panelInert = null;
+    }
+    if (panelFocus && panelFocus.isConnected && isSettingsRoute()) panelFocus.focus({ preventScroll: true });
+    panelFocus = null;
   }
 
   function openPanel(title, build) {
     closePanel();
+    panelFocus = document.activeElement;
+    panelInert = [page].filter(Boolean).map(function (node) {
+      var entry = { node: node, value: node.inert };
+      node.inert = true;
+      return entry;
+    });
     var node = el('section', 'axs-panel');
+    node.setAttribute('role', 'dialog');
+    node.setAttribute('aria-modal', 'true');
+    node.setAttribute('aria-label', title);
     var head = el('header', 'axs-panel-head');
     var back = el('button', 'axs-back', ICON.back);
     back.type = 'button';
@@ -181,6 +211,19 @@
     document.body.appendChild(node);
     node.classList.add('on');
     build(body);
+    back.focus({ preventScroll: true });
+    node.addEventListener('keydown', function (event) {
+      if (event.defaultPrevented) return;
+      if (event.key === 'Escape') { event.preventDefault(); closePanel(); return; }
+      if (event.key !== 'Tab') return;
+      var items = Array.from(node.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')).filter(function (item) {
+        return !item.disabled && item.tabIndex >= 0 && item.getClientRects().length;
+      });
+      if (!items.length) { event.preventDefault(); back.focus(); return; }
+      var first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
     return body;
   }
 
@@ -206,7 +249,11 @@
       text.appendChild(d);
     }
     row.appendChild(text);
-    if (control) row.appendChild(control);
+    if (control) {
+      var field = control.matches('input, select, textarea') ? control : control.querySelector('input, select, textarea');
+      if (field && !field.hasAttribute('aria-label') && !field.hasAttribute('aria-labelledby')) field.setAttribute('aria-label', label);
+      row.appendChild(control);
+    }
     return row;
   }
 
@@ -428,69 +475,168 @@
     select('signin');
   }
 
-  function finishAddAccount(msg) {
-    req('/api/auth/accounts/remember', { method: 'POST' }).then(function () {
-      toast(msg || 'Account added');
-      location.assign('/settings');
+  function accountError(result, fallback) {
+    if (!result || result.status === 0) return 'Cannot reach ALIX. Check your connection and try again.';
+    var body = result.body || {};
+    var error = body.error;
+    var fields = error && typeof error === 'object' && error.fields;
+    if (fields) {
+      var keys = Object.keys(fields);
+      if (keys.length && typeof fields[keys[0]] === 'string') return fields[keys[0]];
+    }
+    return (typeof error === 'string' ? error : error && error.message) || body.message || fallback;
+  }
+
+  function showAccountError(status, message) {
+    status.textContent = message;
+    status.setAttribute('data-state', 'error');
+    if (typeof status.scrollIntoView === 'function') status.scrollIntoView({ block: 'nearest' });
+  }
+
+  function rememberAccount() {
+    return req('/api/auth/accounts/remember', { method: 'POST', timeoutMs: 15000 });
+  }
+
+  function addAccount(path, body, btn, status, success) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    var label = btn.textContent;
+    btn.textContent = path === '/api/auth/register' ? 'Creating…' : 'Adding…';
+    status.setAttribute('data-state', 'pending');
+    status.textContent = 'Checking saved accounts…';
+    function fail(message, reason) {
+      if (path === '/api/auth/register' && reason && window.AlixRegistrationDiagnostics) window.AlixRegistrationDiagnostics.record('additional_account', reason, []);
+      showAccountError(status, message);
+    }
+    // Fetch first so expired saved sessions are removed before checking the limit.
+    req('/api/auth/accounts', { timeoutMs: 15000 }).then(function (initial) {
+      if (!initial.ok || !Array.isArray(initial.body.items)) {
+        fail(accountError(initial, 'Could not check saved accounts. Try again.'), 'account_check');
+        return;
+      }
+      return rememberAccount().then(function (previous) {
+        if (!previous.ok) { fail(accountError(previous, 'Could not save your current account'), 'account_check'); return; }
+        return req('/api/auth/accounts', { timeoutMs: 15000 }).then(function (accounts) {
+          if (!accounts.ok || !Array.isArray(accounts.body.items)) {
+            fail(accountError(accounts, 'Could not check saved accounts. Try again.'), 'account_check');
+            return;
+          }
+          var maximum = Number(accounts.body.max) || 5;
+          if (accounts.body.items.length >= maximum) {
+            fail('You have reached the account limit. Sign out of an account on this device first.', 'account_limit');
+            return;
+          }
+          status.textContent = path === '/api/auth/register' ? 'Creating account…' : 'Signing in…';
+          return req(path, {
+            method: 'POST',
+            headers: { 'X-Alix-Add-Account': '1' },
+            body: body,
+            // MFA sign-in can wait for the person to enter a code.
+            timeoutMs: path === '/api/auth/register' ? 20000 : 0
+          }).then(function (result) {
+            if (!result.ok || !result.body.user) {
+              if (path === '/api/auth/register' && result.status === 0) {
+                fail('Could not confirm account creation. Try signing in with the details you entered.', 'connection');
+              } else {
+                fail(accountError(result, 'Could not add account'));
+              }
+              return;
+            }
+            // Authentication already changed the active session. Reload even if
+            // saving it fails, so the page never displays the previous account.
+            return rememberAccount().then(function (saved) {
+              var notice = saved.ok ? success : 'Signed in, but this account could not be saved on this device.';
+              try { sessionStorage.setItem('alix.account.notice', notice); } catch (e) {}
+              location.assign('/settings');
+            });
+          });
+        });
+      });
+    }).catch(function () {
+      fail('Could not add the account. Check your connection and try again.', 'connection');
+    }).finally(function () { btn.disabled = false; btn.textContent = label; });
+  }
+
+  function accountForm(host, label, onSubmit) {
+    var form = el('form', 'axs-account-form');
+    form.noValidate = true;
+    var actions = el('div', 'axs-actions');
+    var button = el('button', 'axs-action is-primary', label);
+    button.type = 'button';
+    var status = el('p', 'axs-note');
+    status.setAttribute('role', 'alert');
+    function submit() {
+      if (!button.disabled) onSubmit(button, status);
+    }
+    button.addEventListener('click', submit);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      submit();
     });
+    form.addEventListener('keydown', function (event) {
+      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+      if (!event.target || event.target.tagName !== 'INPUT') return;
+      event.preventDefault();
+      submit();
+    });
+    host.appendChild(form);
+    return { form: form, actions: actions, button: button, status: status };
   }
 
   function buildSignIn(host) {
+    var form = accountForm(host, 'Add account', function (btn, status) {
+      if (!identifier.input.value.trim() || !password.input.value) { showAccountError(status, 'Enter your email or username and password.'); return; }
+      addAccount('/api/auth/login', { identifier: identifier.input.value.trim(), password: password.input.value, remember: true },
+        btn, status, 'Account added');
+    });
     var identifier = input('Email or username', 'text');
     var password = input('Password', 'password');
-    host.appendChild(identifier.wrap);
-    host.appendChild(password.wrap);
-    var actions = el('div', 'axs-actions');
-    actions.appendChild(action('Add account', function (btn) {
-      if (!identifier.input.value || !password.input.value) { toast('Fill in both fields'); return; }
-      btn.disabled = true;
-      req('/api/auth/login', {
-        method: 'POST',
-        body: { identifier: identifier.input.value.trim(), password: password.input.value },
-      }).then(function (r) {
-        if (r.ok) { finishAddAccount('Signed in'); return; }
-        btn.disabled = false;
-        toast((r.body && (r.body.message || r.body.error)) || 'Could not sign in');
-      });
-    }, { primary: true }));
-    host.appendChild(actions);
+    identifier.input.autocomplete = 'username';
+    password.input.autocomplete = 'current-password';
+    form.form.appendChild(identifier.wrap);
+    form.form.appendChild(password.wrap);
+    form.actions.appendChild(form.button);
+    form.form.appendChild(form.status);
+    form.form.appendChild(form.actions);
   }
 
   function buildCreate(host) {
+    var form = accountForm(host, 'Create and add account', function (btn, status) {
+      if (!fullName.input.value.trim()) { if (window.AlixRegistrationDiagnostics) window.AlixRegistrationDiagnostics.record('additional_account', 'validation', ['fullName'], ['name_required']); showAccountError(status, 'Enter your full name.'); return; }
+      if (!username.input.value.trim()) { if (window.AlixRegistrationDiagnostics) window.AlixRegistrationDiagnostics.record('additional_account', 'validation', ['username'], ['username_invalid']); showAccountError(status, 'Choose a username.'); return; }
+      if (!email.input.value.trim() || !email.input.checkValidity()) { if (window.AlixRegistrationDiagnostics) window.AlixRegistrationDiagnostics.record('additional_account', 'validation', ['email'], ['email_invalid']); showAccountError(status, 'Enter a valid email address.'); return; }
+      if (!password.input.value) { if (window.AlixRegistrationDiagnostics) window.AlixRegistrationDiagnostics.record('additional_account', 'validation', ['password']); showAccountError(status, 'Choose a password.'); return; }
+      if (password.input.value !== confirm.input.value) { if (window.AlixRegistrationDiagnostics) window.AlixRegistrationDiagnostics.record('additional_account', 'validation', ['confirmPassword'], ['password_mismatch']); showAccountError(status, 'Passwords do not match.'); return; }
+      if (!box.checked) { if (window.AlixRegistrationDiagnostics) window.AlixRegistrationDiagnostics.record('additional_account', 'validation', ['acceptTerms'], ['terms_required']); showAccountError(status, 'Accept the terms to continue.'); return; }
+      addAccount('/api/auth/register', {
+        fullName: fullName.input.value.trim(),
+        username: username.input.value.trim().toLowerCase(),
+        email: email.input.value.trim(),
+        password: password.input.value,
+        confirmPassword: confirm.input.value,
+        acceptTerms: true
+      }, btn, status, 'Account created and added');
+    });
     var fullName = input('Full name', 'text');
     var username = input('Username', 'text');
     var email = input('Email', 'email');
     var password = input('Password', 'password');
     var confirm = input('Confirm password', 'password');
-    [fullName, username, email, password, confirm].forEach(function (f) { host.appendChild(f.wrap); });
+    fullName.input.autocomplete = 'name';
+    username.input.autocomplete = 'username';
+    username.input.autocapitalize = 'none';
+    email.input.autocomplete = 'email';
+    password.input.autocomplete = confirm.input.autocomplete = 'new-password';
+    [fullName, username, email, password, confirm].forEach(function (f) { form.form.appendChild(f.wrap); });
     var terms = el('label', 'axs-check');
     var box = document.createElement('input');
     box.type = 'checkbox';
     terms.appendChild(box);
     terms.appendChild(document.createTextNode(' I agree to the Terms of Use'));
-    host.appendChild(terms);
-    var actions = el('div', 'axs-actions');
-    actions.appendChild(action('Create and add account', function (btn) {
-      if (password.input.value !== confirm.input.value) { toast('Passwords do not match'); return; }
-      if (!box.checked) { toast('Accept the terms to continue'); return; }
-      btn.disabled = true;
-      req('/api/auth/register', {
-        method: 'POST',
-        body: {
-          fullName: fullName.input.value.trim(),
-          username: username.input.value.trim().toLowerCase(),
-          email: email.input.value.trim(),
-          password: password.input.value,
-          confirmPassword: confirm.input.value,
-          acceptTerms: true,
-        },
-      }).then(function (r) {
-        if (r.ok) { finishAddAccount('Account created'); return; }
-        btn.disabled = false;
-        toast((r.body && (r.body.message || r.body.error)) || 'Could not create the account');
-      });
-    }, { primary: true }));
-    host.appendChild(actions);
+    form.form.appendChild(terms);
+    form.actions.appendChild(form.button);
+    form.form.appendChild(form.status);
+    form.form.appendChild(form.actions);
   }
 
   /* ------------------------------------------------------------- privacy --- */
@@ -650,6 +796,11 @@
 
   function openNotifications() {
     openPanel('Notifications', function (body) {
+      if (window.AlixPwa) {
+        var browser = group('Install & browser alerts');
+        body.appendChild(browser);
+        window.AlixPwa.render(browser);
+      }
       var host = group();
       body.appendChild(host);
       loading(host);
@@ -1022,16 +1173,17 @@
         host.appendChild(d);
       });
       var actions = el('div', 'axs-actions');
-      var mail = document.createElement('a');
-      mail.className = 'axs-action is-primary';
-      mail.href = 'mailto:geraldmariba@gmail.com?subject=ALIX%20support';
-      mail.textContent = 'Email support';
-      actions.appendChild(mail);
-      var report = document.createElement('a');
-      report.className = 'axs-action';
-      report.href = 'mailto:geraldmariba@gmail.com?subject=ALIX%20problem%20report';
-      report.textContent = 'Report a problem';
-      actions.appendChild(report);
+      var support = document.createElement('a');
+      support.className = 'axs-action is-primary';
+      support.href = '/support/';
+      support.textContent = 'Open Help & Support Centre';
+      actions.appendChild(support);
+      if (window.AlixOnboarding) {
+        var tour = el('button', 'axs-action', 'Replay the Alix tour');
+        tour.type = 'button';
+        tour.addEventListener('click', function () { window.AlixOnboarding.replay(); });
+        actions.appendChild(tour);
+      }
       body.appendChild(actions);
     });
   }
@@ -1270,6 +1422,10 @@
     document.documentElement.classList.toggle('alix-settings-v2', on);
     if (on) {
       ensurePage();
+      try {
+        var accountNotice = sessionStorage.getItem('alix.account.notice');
+        if (accountNotice) { sessionStorage.removeItem('alix.account.notice'); toast(accountNotice); }
+      } catch (e) {}
       syncAdminRow();
       if (pendingPanel) {
         var open = pendingPanel;

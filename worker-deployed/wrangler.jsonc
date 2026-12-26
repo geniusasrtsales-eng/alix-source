@@ -16,11 +16,16 @@
 
   // Frontend worker -> backend API worker
   "services": [
-    { "binding": "API", "service": "alix-api" }
+    { "binding": "API", "service": "alix-api" },
+    { "binding": "CHAT_EMAIL", "service": "alix-email" }
   ],
 
+  "durable_objects": {
+    "bindings": [{ "name": "PRESENCE", "class_name": "PresenceHub", "script_name": "alix-api" }]
+  },
+
   "vars": {
-    "ALIX_LAUNCH_AT": "2026-12-21T13:00:00Z"
+    "ALIX_LAUNCH_AT": "2026-12-21T07:55:00Z"
   },
 
   "d1_databases": [

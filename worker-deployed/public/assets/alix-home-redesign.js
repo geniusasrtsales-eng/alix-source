@@ -19,10 +19,13 @@
   var followingList = [];
   var followingPromise = null;
   var followStates = {};
+  var requiredFollows = {};
   var suggestedCreators = [];
   var suggestionsTried = false;
   var suggestionsLoading = false;
+  var COMMENTS_PREVIEW_LIMIT = 2;
   var commentsCache = {};
+  var commentsPending = {};
   var cardObserver = null;
   var seenModules = {};
   var lastTap = { card: null, at: 0 };
@@ -221,6 +224,8 @@
   /* ---------- feed tabs ---------- */
 
   var TABS_KEY = 'alix.home.tab';
+  var tabRestoredFor = null;
+  function tabKey() { return me && me.id ? TABS_KEY + '.' + me.id : null; }
   function filterButtons() {
     return Array.prototype.slice.call(document.querySelectorAll('.alix-feed-filter'));
   }
@@ -248,44 +253,53 @@
       if (!btn.dataset.alixxBound) {
         btn.dataset.alixxBound = '1';
         btn.addEventListener('click', function () {
-          try { localStorage.setItem(TABS_KEY, /following/i.test(btn.textContent) ? 'following' : 'foryou'); } catch (e) {}
+          try { if (tabKey()) localStorage.setItem(tabKey(), /following/i.test(btn.textContent) ? 'following' : 'foryou'); } catch (e) {}
           setTimeout(enhanceAll, 120);
         });
       }
     });
-    if (!window.__alixTabRestored) {
-      window.__alixTabRestored = true;
+    var key = tabKey();
+    if (key && tabRestoredFor !== key) {
+      tabRestoredFor = key;
       var saved = null;
-      try { saved = localStorage.getItem(TABS_KEY); } catch (e) {}
-      if (saved === 'following' && !/following/i.test(activeFilter())) {
-        setTimeout(function () { setFilter('FOLLOWING'); }, 700);
-      }
+      try { saved = localStorage.getItem(key); } catch (e) {}
+      if (saved === 'following' && !/following/i.test(activeFilter())) setFilter('FOLLOWING');
+      else if (saved !== 'following' && /following/i.test(activeFilter())) setFilter('FOR YOU');
     }
   }
 
   /* ---------- comment previews ---------- */
 
-  function openComments(card) {
-    // Open the sheet directly: the bundle's button label is an implementation
-    // detail and has changed before, which silently broke "View all comments".
+  function openComments(card, trigger) {
     var post = postForCard(card);
     if (post && post.id && window.AlixComments) {
-      window.AlixComments.open(post, card);
+      window.AlixComments.open(post, trigger);
       return;
     }
     var btn = card.querySelector('.alix-post-actions button[aria-label="Comments"]');
     if (btn) btn.click();
   }
 
+  var previewTargets = new WeakMap();
+  var previewObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var task = previewTargets.get(entry.target);
+      if (!task || !entry.target.isConnected) {
+        previewObserver.unobserve(entry.target);
+        return;
+      }
+      if (!entry.isIntersecting) return;
+      previewObserver.unobserve(entry.target);
+      previewTargets.delete(entry.target);
+      loadComments(task.post).then(function () { renderComments(entry.target, task.post); });
+    });
+  }, { rootMargin: '160px 0px' }) : null;
+
   function renderComments(card, post) {
     if (!card.isConnected) return;
     var actions = card.querySelector('.alix-post-actions');
     if (!actions || !actions.isConnected || !post) return;
     var existing = card.querySelector('.alixx-comments');
-    if (!post.commentCount) {
-      if (existing) existing.remove();
-      return;
-    }
     var box = existing;
     if (!box) {
       box = document.createElement('div');
@@ -293,19 +307,34 @@
       if (!actions.parentNode) return;
       actions.insertAdjacentElement('afterend', box);
     }
-    var cached = commentsCache[post.id];
-    if (!cached) {
-      box.innerHTML = '<button type="button" class="alixx-comments-more">View all ' + post.commentCount + ' comments</button>';
+    if (!post.commentCount) {
+      var prompt = '<button type="button" class="alixx-comments-more">Add a comment</button>';
+      if (box.innerHTML !== prompt) box.innerHTML = prompt;
       bindCommentsMore(box, card, post);
-      loadComments(post).then(function () { renderComments(card, post); });
       return;
     }
-    var rows = cached.slice(0, 2).map(function (c) {
+    var cached = commentsCache[post.id];
+    if (!cached) {
+      var loading = '<button type="button" class="alixx-comments-more">View all ' + post.commentCount + ' comments</button>';
+      if (box.innerHTML !== loading) box.innerHTML = loading;
+      bindCommentsMore(box, card, post);
+      if (!commentsPending[post.id]) {
+        if (previewObserver) {
+          previewTargets.set(card, { post: post });
+          previewObserver.observe(card);
+        } else if (card.getBoundingClientRect().top < innerHeight + 160) {
+          loadComments(post).then(function () { renderComments(card, post); });
+        }
+      }
+      return;
+    }
+    var rows = cached.slice(0, COMMENTS_PREVIEW_LIMIT).map(function (c) {
       var who = (c.author && (c.author.username || c.author.fullName)) || 'someone';
-      return '<p class="alixx-comment"><strong>' + esc(who) + '</strong> ' + esc(c.body) + '</p>';
+      var text = typeof window.AlixExpressions?.previewText === 'function' ? window.AlixExpressions.previewText(c.body) : c.body;
+      return '<p class="alixx-comment"><strong>' + esc(who) + '</strong> ' + esc(text) + '</p>';
     }).join('');
     var html = rows + '<button type="button" class="alixx-comments-more">' +
-      (post.commentCount > 2 ? 'View all ' + post.commentCount + ' comments' : 'Add a comment') + '</button>';
+      ('View all ' + post.commentCount + (post.commentCount === 1 ? ' comment' : ' comments')) + '</button>';
     if (box.innerHTML !== html) box.innerHTML = html;
     bindCommentsMore(box, card, post);
   }
@@ -313,15 +342,16 @@
   function bindCommentsMore(box, card, post) {
     var btn = box.querySelector('.alixx-comments-more');
     if (!btn) return;
-    btn.addEventListener('click', function (event) {
+    btn.onclick = function (event) {
       event.preventDefault();
-      openComments(card);
-    });
+      openComments(card, btn);
+    };
   }
 
   function loadComments(post) {
     if (commentsCache[post.id]) return Promise.resolve(commentsCache[post.id]);
-    return api('/api/posts/' + encodeURIComponent(post.id) + '/comments?limit=2')
+    if (commentsPending[post.id]) return commentsPending[post.id];
+    commentsPending[post.id] = api('/api/posts/' + encodeURIComponent(post.id) + '/comments?limit=' + COMMENTS_PREVIEW_LIMIT)
       .then(function (res) { return res.ok ? res.json() : { items: [] }; })
       .then(function (data) {
         commentsCache[post.id] = (data && data.items) || [];
@@ -330,7 +360,8 @@
       .catch(function () {
         commentsCache[post.id] = [];
         return [];
-      });
+      }).finally(function () { delete commentsPending[post.id]; });
+    return commentsPending[post.id];
   }
 
   /* ---------- double-tap like ---------- */
@@ -363,8 +394,16 @@
     card.dataset.alixxTap = '1';
     var media = card.querySelector('.alix-feed-media, .alix-feed-reel-media');
     if (!media) return;
+    function cancelForControl(event) {
+      var target = event.target && event.target.closest ? event.target : null;
+      if (!target || !target.closest('button, [role="button"]')) return false;
+      cancelPendingNav();
+      lastTap.card = null;
+      lastTap.at = 0;
+      return true;
+    }
     var handler = function (event) {
-      if (event.target.closest('button')) return;
+      if (cancelForControl(event)) return;
       var now = Date.now();
       var anchor = event.target.closest('a[href]');
       if (lastTap.card === card && now - lastTap.at < 320) {
@@ -394,6 +433,11 @@
         }, 300);
       }
     };
+    // A new control gesture cancels a previously queued reel navigation
+    // before the click arrives on touch devices.
+    media.addEventListener('pointerdown', cancelForControl, { passive: true });
+    media.addEventListener('touchstart', cancelForControl, { passive: true });
+    media.addEventListener('click', cancelForControl, true);
     media.addEventListener('click', handler);
   }
 
@@ -439,7 +483,7 @@
     ).then(function (list) {
       followingIds = {};
       followingList = list || [];
-      list.forEach(function (u) { followingIds[u.id] = u; });
+      list.forEach(function (u) { followingIds[u.id] = u; if (u.requiredFollow) requiredFollows[u.id] = true; });
       return list;
     });
     return followingPromise;
@@ -462,6 +506,7 @@
         (data.items || []).forEach(function (u) {
           if (!u || !u.id || seen[u.id]) return;
           seen[u.id] = true;
+          if (u.requiredFollow) requiredFollows[u.id] = true;
           suggestedCreators.push(u);
         });
       });
@@ -518,6 +563,7 @@
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-follow');
         var active = followStates[id] === 'following' || followStates[id] === 'requested';
+        if (active && requiredFollows[id]) return;
         btn.disabled = true;
         api('/api/users/' + encodeURIComponent(id) + '/follow', { method: active ? 'DELETE' : 'POST' })
           .then(function (res) {
@@ -527,11 +573,12 @@
           .then(function (data) {
             var state = (data && data.followState) || (active ? 'none' : 'following');
             followStates[id] = state;
+            if (data && data.requiredFollow) requiredFollows[id] = true;
             btn.textContent = state === 'following' ? 'Following' : state === 'requested' ? 'Requested' : 'Follow';
             btn.classList.toggle('is-on', state === 'following' || state === 'requested');
           })
           .catch(function () { btn.textContent = 'Try again'; })
-          .then(function () { btn.disabled = false; });
+          .then(function () { btn.disabled = !!requiredFollows[id] && followStates[id] === 'following'; btn.title = btn.disabled ? 'Following official ALIX accounts is required' : ''; });
       });
     });
     return el;
@@ -590,52 +637,6 @@
     }).then(function () { modulePlacing = false; });
   }
 
-  /* ---------- skeletons + empty states ---------- */
-
-  // The placeholders hold the feed's footprint from the first paint, so the
-  // cards land where the grey blocks were instead of the page jumping.
-  function showSkeletons() {
-    var posts = document.querySelector('.alix-home-posts');
-    if (!posts || posts.querySelector('.alix-feed-card') || posts.querySelector('.alixx-skeleton')) return;
-    for (var i = 0; i < 2; i += 1) {
-      var sk = document.createElement('div');
-      sk.className = 'alixx-skeleton';
-      sk.innerHTML = '<div class="alixx-sk-row"><span class="alixx-sk-avatar"></span><span class="alixx-sk-lines"><i></i><i></i></span></div>' +
-        '<div class="alixx-sk-media"></div><div class="alixx-sk-line"></div><div class="alixx-sk-line short"></div>';
-      posts.appendChild(sk);
-    }
-  }
-
-  function clearSkeletons() {
-    document.querySelectorAll('.alixx-skeleton').forEach(function (el) { el.remove(); });
-  }
-
-  function emptyState() {
-    var posts = document.querySelector('.alix-home-posts');
-    if (!posts) return;
-    var following = /following/i.test(activeFilter());
-    var hasCards = posts.querySelector('.alix-feed-card');
-    var existing = posts.querySelector('.alixx-empty');
-    if (!following || hasCards) {
-      if (existing) existing.remove();
-      return;
-    }
-    if (existing) return;
-    var el = document.createElement('div');
-    el.className = 'alixx-empty';
-    el.innerHTML = '<svg viewBox="0 0 120 90" width="120" height="90" aria-hidden="true">' +
-      '<circle cx="60" cy="45" r="34" fill="none" stroke="currentColor" stroke-width="2" opacity=".25"/>' +
-      '<circle cx="46" cy="40" r="7" fill="currentColor" opacity=".35"/>' +
-      '<circle cx="74" cy="40" r="7" fill="currentColor" opacity=".35"/>' +
-      '<path d="M46 58c4 4 8 6 14 6s10-2 14-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".5"/></svg>' +
-      '<h3>Your Following feed is quiet</h3>' +
-      '<p>Follow people you care about and their new moments will appear here.</p>' +
-      '<button type="button" class="alixx-empty-cta">Explore For You</button>';
-    el.querySelector('.alixx-empty-cta').addEventListener('click', function () { setFilter('FOR YOU'); });
-    posts.appendChild(el);
-    clearSkeletons();
-  }
-
   /* ---------- orchestration ---------- */
 
   var lastSession = 0;
@@ -644,14 +645,19 @@
     lastSession = Date.now();
     api('/api/auth/session')
       .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) { me = (data && data.user) || null; })
+      .then(function (data) { me = (data && data.user) || null; if (me && isHome()) enhanceTabs(); })
       .catch(function () {});
   }
 
   function enhanceCard(card) {
     if (!card.isConnected) return;
     bindDoubleTap(card);
-    addWatchReel(card);
+    var identity = cardIdentity(card);
+    if (identity && identity.kind === 'reel') {
+      var stale = card.querySelector('.alixx-comments');
+      if (stale) stale.remove();
+      return;
+    }
     var post = postForCard(card);
     if (!post) return;
     renderComments(card, post);
@@ -690,51 +696,6 @@
     return post && post.id ? { kind: 'post', id: post.id } : null;
   }
 
-  function addWatchReel(card) {
-    var media = card.querySelector('.alix-feed-media');
-    if (!media || !card.querySelector('video')) return;
-    var identity = cardIdentity(card);
-    if (!identity || !identity.id) return;
-    var id = identity.id;
-
-    function openPin(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      // The app strips the hash on its own route rewrite, so remember the pin
-      // for the reels viewer which reads it once on mount.
-      try { sessionStorage.setItem('alix.reel.pin', JSON.stringify({ id: id, at: Date.now() })); } catch (err) {}
-      location.href = '/reels/' + encodeURIComponent(id);
-    }
-
-    // Reel cards already paint a "Watch reel" pill: make it the button.
-    var pill = null;
-    Array.prototype.forEach.call(media.querySelectorAll('span'), function (node) {
-      if (!pill && /watch reel/i.test(node.textContent || '')) pill = node;
-    });
-    if (pill) {
-      if (pill.dataset.alixWatch) return;
-      pill.dataset.alixWatch = '1';
-      pill.classList.remove('pointer-events-none');
-      pill.classList.add('alixx-watch-reel', 'is-inline');
-      pill.setAttribute('role', 'button');
-      pill.setAttribute('tabindex', '0');
-      pill.setAttribute('aria-label', 'Watch this reel');
-      pill.addEventListener('click', openPin);
-      pill.addEventListener('keydown', function (event) {
-        if (event.key === 'Enter' || event.key === ' ') openPin(event);
-      });
-      return;
-    }
-    if (media.querySelector('.alixx-watch-reel')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'alixx-watch-reel';
-    btn.setAttribute('aria-label', 'Watch this reel');
-    btn.innerHTML = '<span class="alixx-watch-reel-icon" aria-hidden="true">&#9654;</span> Watch reel';
-    btn.addEventListener('click', openPin);
-    media.appendChild(btn);
-  }
-
   // Media posts carry their own author over the media frame, the way reels
   // do. Video posts additionally get the full reel treatment.
   function markMediaCards() {
@@ -750,6 +711,10 @@
       // above the video, so the author line must start below it.
       var top = Math.round(media.getBoundingClientRect().top - card.getBoundingClientRect().top);
       header.style.top = Math.max(0, top) + 'px';
+      if (video && media.querySelector('.alix-feed-player')) {
+        var clearance = getComputedStyle(header).position === 'absolute' ? header.offsetHeight : 0;
+        media.style.setProperty('--alix-player-header-clearance', clearance + 'px');
+      }
     });
   }
 
@@ -757,6 +722,9 @@
     document.querySelectorAll('.alixx-follow[data-follow]').forEach(function (btn) {
       var state = followStates[btn.getAttribute('data-follow')];
       var following = state === 'following' || state === 'requested';
+      var required = !!requiredFollows[btn.getAttribute('data-follow')] && state === 'following';
+      btn.disabled = required;
+      btn.title = required ? 'Following official ALIX accounts is required' : '';
       var label = state === 'following' ? 'Following' : state === 'requested' ? 'Requested' : 'Follow';
       if (btn.textContent !== label) btn.textContent = label;
       btn.classList.toggle('is-on', following);
@@ -776,11 +744,9 @@
     enhanceGreeting();
     enhanceTabs();
     var cards = document.querySelectorAll('.alix-home-posts .alix-feed-card');
-    if (cards.length) clearSkeletons();
     markMediaCards();
     Array.prototype.forEach.call(cards, enhanceCard);
     syncFollowButtons();
-    emptyState();
     if (cards.length >= 3) placeModules();
     ensureModuleOrder();
   }
@@ -834,11 +800,18 @@
     node.style.opacity = '1';
     node.style.transform = 'translate(-50%, 6px)';
     if (label) label.textContent = 'Refreshing…';
-    // Poking the in-app refresh control only re-renders what is already
-    // cached, so a deliberate pull reloads the feed from the server.
-    setTimeout(function () {
-      try { location.reload(); } catch (err) {}
-    }, 420);
+    var timeout;
+    function complete() {
+      clearTimeout(timeout);
+      PULL.busy = false;
+      node.classList.remove('is-busy');
+      resetPull();
+    }
+    timeout = setTimeout(complete, 15000);
+    if (window.dispatchEvent(new CustomEvent('alix:home-refresh', {
+      cancelable: true,
+      detail: { complete: complete }
+    }))) complete();
   }
 
   function bindPullToRefresh() {
@@ -846,13 +819,14 @@
     PULL.bound = true;
     document.addEventListener('touchstart', function (event) {
       if (!isHome() || PULL.busy || event.touches.length !== 1) { PULL.start = null; return; }
-      if (window.scrollY > 0 || window.__alixStoryOpen) { PULL.start = null; return; }
+      if (window.scrollY > 0 || window.__alixStoryOpen || document.documentElement.classList.contains('axc-open')) { PULL.start = null; return; }
       PULL.start = event.touches[0].clientY;
       PULL.dist = 0;
     }, { passive: true });
 
     document.addEventListener('touchmove', function (event) {
       if (PULL.start === null || PULL.busy) return;
+      if (document.documentElement.classList.contains('axc-open')) { resetPull(); return; }
       var dy = event.touches[0].clientY - PULL.start;
       if (dy <= 0 || window.scrollY > 0) { resetPull(); return; }
       // Exponential damping: most of the finger travel is swallowed, so the
@@ -881,7 +855,6 @@
       removeModules();
       return;
     }
-    showSkeletons();
     bindPullToRefresh();
     setTimeout(enhanceAll, 250);
     setTimeout(enhanceAll, 900);
@@ -901,6 +874,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
   window.addEventListener('popstate', function () { setTimeout(start, 300); });
+
+  window.addEventListener('resize', function () { if (isHome()) markMediaCards(); });
 
   var mo = new MutationObserver(schedule);
   mo.observe(document.body, { childList: true, subtree: true });

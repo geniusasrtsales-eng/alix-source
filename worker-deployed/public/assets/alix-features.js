@@ -223,13 +223,15 @@ function Empty(props) {
 }
 function Avatar(props) {
   const size = props.size || 44;
-  if (props.src) {
+  const [failed, setFailed] = useState(null);
+  if (props.src && failed !== props.src) {
     return ALIX.jsx("img", {
       src: props.src,
       alt: "",
       className: cx("ax-avatar", props.rounded === false ? "ax-circle-avatar" : "", props.className),
       style: { width: size, height: size },
-      loading: "lazy"
+      loading: "lazy",
+      onError: () => setFailed(props.src)
     });
   }
   return ALIX.jsx("span", {
@@ -308,7 +310,8 @@ function useAction() {
       setError("");
       try {
         const result = await task();
-        await client.invalidateQueries();
+        if (opts?.keys) await Promise.all(opts.keys.map(key => client.invalidateQueries({ queryKey: [key] })));
+        else await client.invalidateQueries();
         if (opts?.toast) ALIX.toast(opts.toast);
         if (opts?.after) opts.after(result);
         return result;
@@ -340,6 +343,9 @@ function MediaPicker(props) {
   async function pick(file) {
     if (!file) return;
     setBusy(true);
+    props.onBusy?.(true);
+    props.onReady(null);
+    props.onError?.("");
     try {
       const local = URL.createObjectURL(file);
       setPreview({ src: local, kind: file.type.startsWith("video/") ? "video" : "image", name: file.name });
@@ -350,6 +356,7 @@ function MediaPicker(props) {
       setPreview(null);
     } finally {
       setBusy(false);
+      props.onBusy?.(false);
     }
   }
   return ALIX.jsxs("div", {
@@ -360,7 +367,7 @@ function MediaPicker(props) {
         type: "file",
         accept: props.accept || "image/*,video/*",
         hidden: true,
-        onChange: (event) => pick(event.target.files?.[0])
+        onChange: (event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!busy) pick(file); }
       }),
       preview ? ALIX.jsxs("div", {
         className: "ax-row",
@@ -376,6 +383,7 @@ function MediaPicker(props) {
           ALIX.jsx(IconButton, {
             icon: IconTrash,
             label: "Remove media",
+            disabled: busy,
             onClick: () => {
               setPreview(null);
               props.onReady(null);
@@ -389,7 +397,7 @@ function MediaPicker(props) {
         pending: busy,
         children: [
           ALIX.jsx(IconImage, { size: 15, key: "i" }),
-          ALIX.jsx("span", { children: "Add photo or video", key: "t" })
+          ALIX.jsx("span", { children: props.accept === "image/*" ? "Add photo" : "Add photo or video", key: "t" })
         ]
       })
     ]
@@ -417,7 +425,10 @@ function CircleCard(props) {
           ALIX.jsxs("div", {
             className: "ax-row",
             children: [
-              ALIX.jsx("strong", { className: "ax-body ax-truncate", children: circle.name }),
+              ALIX.jsxs("span", { className: "ax-row ax-grow", style: { minWidth: 0, gap: 5 }, children: [
+                ALIX.jsx("strong", { className: "ax-body ax-truncate", children: circle.name }),
+                circle.isVerified && ALIX.jsx(ALIX.Verified, { size: 14, label: "Verified Circle" })
+              ] }),
               circle.unreadCount > 0 ? ALIX.jsx("span", { className: "ax-badge-count", children: circle.unreadCount > 9 ? "9+" : circle.unreadCount }) : null
             ]
           }),
@@ -434,7 +445,32 @@ function CircleCard(props) {
     ]
   });
 }
+function CircleOptions({value,set}) {
+  return ALIX.jsx("div",{className:"ax-stack",children:[
+    ["hideMembers","Only managers can see the member list"],
+    ["ownerPosts","Only the owner can publish posts and stories"],
+    ["discussion","Allow discussion on posts"]
+  ].map(([key,label])=>ALIX.jsxs("label",{className:"ax-row",children:[
+    ALIX.jsx("input",{type:"checkbox",checked:!!value[key],onChange:e=>set({...value,[key]:e.target.checked})}),label
+  ]},key))});
+}
+function useCircleEvents(id) {
+  const client=ALIX.useQueryClient();
+  useEffect(()=>window.AlixRealtime?.subscribe(event=>{
+    if(event.type!=="circle" && event.type!=="reconnect")return;
+    if(id && event.circleId && id!==event.circleId)return;
+    for(const key of id?["circle","circle-posts"]:["circles"]){
+      if(event.removed)client.removeQueries({queryKey:[key]});
+      client.invalidateQueries({queryKey:[key]});
+    }
+    if(id && event.removed)location.replace("/circles");
+  }),[id,client]);
+}
 function CirclesPage() {
+  useCircleEvents();
+  const [filter,setFilter]=useState("");
+  const [options,setOptions]=useState({discussion:true});
+  const [invitees,setInvitees]=useState("");
   const query = useApi("circles", "/api/circles");
   const [creating, setCreating] = useState(false);
   const [invitesOpen, setInvitesOpen] = useState(false);
@@ -442,17 +478,19 @@ function CirclesPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [avatar, setAvatar] = useState(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const data = query.data || {};
-  const circles = data.items || [];
+  const circles = (data.items||[]).filter(c=>(c.name+" "+c.description).toLowerCase().includes(filter.trim().toLowerCase()));
   const invitations = data.invitations || [];
   async function create() {
-    if (!name.trim()) return;
+    if (!name.trim() || avatarBusy) return;
     await action.run(
-      () => ALIX.post("/api/circles", { name, description, avatarMediaId: avatar?.id }),
+      () => ALIX.post("/api/circles", { name, description, ...options, invitees:invitees.split(/[,\s]+/), avatarMediaId: avatar?.id }),
       {
         toast: "Circle created",
+        keys: ["circles"],
         after: () => {
-          setCreating(false);
+          setCreating(false);setOptions({discussion:true});setInvitees("");
           setName("");
           setDescription("");
           setAvatar(null);
@@ -476,6 +514,7 @@ function CirclesPage() {
           "New"
         ] })
       }),
+      ALIX.jsx("input",{type:"search",className:"ax-input",placeholder:"Search circles and descriptions",value:filter,onChange:e=>setFilter(e.target.value)}),
       invitations.length > 0 ? ALIX.jsxs("div", {
         className: "ax-card",
         children: [
@@ -497,7 +536,7 @@ function CirclesPage() {
                   ALIX.jsxs("div", {
                     className: "ax-grow",
                     children: [
-                      ALIX.jsx("p", { className: "ax-body", style: { margin: 0, fontWeight: 600 }, children: invite.circle.name }),
+                      ALIX.jsxs("p", { className: "ax-body ax-row", style: { margin: 0, fontWeight: 600, gap: 5 }, children: [invite.circle.name, invite.circle.isVerified && ALIX.jsx(ALIX.Verified, { size: 14, label: "Verified Circle" })] }),
                       ALIX.jsxs("p", { className: "ax-hint", children: [`${invite.circle.memberCount} members \xB7 @`, invite.invitedBy?.username] })
                     ]
                   }),
@@ -511,7 +550,7 @@ function CirclesPage() {
       }) : null,
       query.isPending ? ALIX.jsx(SkeletonList, { rows: 3 }) : query.isError && !query.data ? ALIX.jsx(QueryFailure, { query: query }) : circles.length === 0 ? ALIX.jsx(Empty, {
         icon: IconUsers,
-        title: "No circles yet",
+        title: filter?"No matching circles":"No circles yet",
         description: "Create a circle for family, your team, or the group chat that never sleeps.",
         action: ALIX.jsx(Button, { variant: "primary", onClick: () => setCreating(true), children: "Create a circle" })
       }) : ALIX.jsx("div", {
@@ -543,12 +582,16 @@ function CirclesPage() {
               onChange: (event) => setDescription(event.target.value)
             })
           }),
+          ALIX.jsx(Field,{label:"Invite members",children:ALIX.jsx("input",{className:"ax-input",placeholder:"@username, @username",value:invitees,onChange:e=>setInvitees(e.target.value)})}),
+          ALIX.jsx(CircleOptions,{value:options,set:setOptions}),
+          ErrorLine({error:action.error}),
           ALIX.jsx(Field, {
             label: "Cover image",
             children: ALIX.jsx(MediaPicker, {
               accept: "image/*",
               purpose: "post",
               onReady: setAvatar,
+              onBusy: setAvatarBusy,
               onError: action.setError
             })
           }),
@@ -557,7 +600,7 @@ function CirclesPage() {
             block: true,
             onClick: create,
             pending: action.pending,
-            disabled: !name.trim(),
+            disabled: !name.trim() || avatarBusy,
             children: "Create circle"
           })
         ]
@@ -568,21 +611,35 @@ function CirclesPage() {
 function CircleDetail() {
   const params = ALIX.useParams();
   const circleId = params.id;
+  useCircleEvents(circleId);
+  const [editing,setEditing]=useState(null);
+  const [memberSearch,setMemberSearch]=useState("");
+  const [search,setSearch]=useState("");
+  const [older,setOlder]=useState([]);
+  useEffect(()=>{setOlder([]);setEditing(null);setSearch("");setCaption("");setMedia(null);setMembersOpen(false);setInviteOpen(false);setPhotoOpen(false);},[circleId]);
   const navigate = ALIX.useNavigate();
   const query = useApi("circle", `/api/circles/${circleId}`, { enabled: !!circleId });
   const postsQuery = useApi("circle-posts", `/api/circles/${circleId}/posts`, { enabled: !!circleId });
   const action = useAction();
   const [caption, setCaption] = useState("");
+  const [audience, setAudience] = useState("circle");
   const [media, setMedia] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [pickerVersion, setPickerVersion] = useState(0);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [photo, setPhoto] = useState(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [username, setUsername] = useState("");
-  const circle = query.data?.circle;
-  const posts = postsQuery.data?.items || [];
+  const circle = query.isError?null:query.data?.circle;
+  const pages=[postsQuery.data,...older].filter(Boolean);
+  const posts=[...new Map(pages.flatMap(p=>p.items).map(p=>[p.id,p])).values()].filter(p=>(p.caption+" "+p.author.username).toLowerCase().includes(search.toLowerCase()));
+  const preference=body=>action.run(()=>ALIX.post("/api/circles/"+circleId+"/preferences",body),{keys:["circle","circles"],toast:"Preferences updated"});
   useEffect(() => {
     if (circle) ALIX.post(`/api/circles/${circleId}/read`).catch(() => {
     });
-  }, [circleId, circle]);
+  }, [circleId, circle?.id]);
   if (query.isPending) return ALIX.jsx("div", { className: "ax-page", children: ALIX.jsx(SkeletonList, { rows: 4 }) });
   if (!circle) {
     return ALIX.jsxs("div", {
@@ -595,13 +652,23 @@ function CircleDetail() {
   }
   async function publish() {
     const body = caption.trim();
-    if (!body && !media) return;
-    await action.run(() => ALIX.post(`/api/circles/${circleId}/posts`, { caption: body, mediaIds: media ? [media.id] : [] }), {
-      toast: "Shared with the circle",
+    if (uploading || (!body && !media)) return;
+    await action.run(() => ALIX.post(`/api/circles/${circleId}/posts`, { caption: body, mediaIds: media ? [media.id] : [], audience }), {
+      toast: audience === "public" ? "Published publicly" : "Shared with the circle",
+      keys: ["circle-posts", "circles"],
       after: () => {
         setCaption("");
+        setAudience("circle");
         setMedia(null);
+        setPickerVersion(value => value + 1);
       }
+    });
+  }
+  async function savePhoto() {
+    if (!photo || photoBusy) return;
+    await action.run(() => ALIX.api(`/api/circles/${circleId}/photo`, { method: "PATCH", body: { avatarMediaId: photo.id } }), {
+      toast: "Circle photo updated", keys: ["circle", "circles"],
+      after: () => { setPhoto(null); setPhotoOpen(false); }
     });
   }
   async function invite() {
@@ -629,13 +696,13 @@ function CircleDetail() {
     if (result) navigate("/circles");
   }
   return ALIX.jsxs("div", {
-    className: "ax-page",
+    className: "ax-page ax-circle-enter",
     children: [
       ALIX.jsx(TopBar, {
-        title: circle.name,
+        title: ALIX.jsxs("span", { className: "ax-row", style: { gap: 5 }, children: [circle.name, circle.isVerified && ALIX.jsx(ALIX.Verified, { size: 16, label: "Verified Circle" })] }),
         subtitle: `${circle.memberCount} ${circle.memberCount === 1 ? "member" : "members"}`,
         back: () => navigate("/circles"),
-        actions: ALIX.jsx(IconButton, { icon: IconUserPlus, label: "Invite someone", onClick: () => setInviteOpen(true) })
+        actions: circle.isAdmin && ALIX.jsx(IconButton, { icon: IconUserPlus, label: "Invite someone", onClick: () => setInviteOpen(true) })
       }),
       ALIX.jsxs("div", {
         className: "ax-card ax-row",
@@ -651,19 +718,39 @@ function CircleDetail() {
                 children: [
                   ALIX.jsx("button", {
                     className: "ax-btn ax-btn--sm",
-                    onClick: () => setMembersOpen(true),
+                    disabled: circle.hideMembers && !circle.isAdmin,onClick: () => setMembersOpen(true),
                     children: `${circle.members?.length || circle.memberCount} members`
                   }),
-                  circle.isAdmin ? ALIX.jsx("span", { className: "ax-chip", children: "Admin" }) : null
+                  circle.isAdmin ? ALIX.jsx(Button, { size: "sm", variant: "ghost", onClick: () => {
+                    action.setError(""); setPhoto(null); setPhotoOpen(true);
+                  }, children: circle.avatarUrl ? "Change circle photo" : "Add circle photo" }) : null
                 ]
               })
             ]
           })
         ]
       }),
-      ALIX.jsxs("div", {
+      ALIX.jsxs("div",{className:"ax-row",style:{flexWrap:"wrap"},children:[
+        circle.role==="owner" && ALIX.jsx(Button,{size:"sm",onClick:()=>setEditing(circle),children:"Settings"}),
+        ALIX.jsx(Button,{size:"sm",onClick:()=>preference({muted:!circle.muted}),children:circle.muted?"Unmute":"Mute"}),
+        ALIX.jsx(Button,{size:"sm",onClick:()=>preference({first:true}),children:"Move to top"})
+      ]}),
+      editing && ALIX.jsx(Sheet,{title:"Circle settings",onClose:()=>setEditing(null),children:[
+        ...["name","description"].map(key=>ALIX.jsx(Field,{label:key==="name"?"Name":"Description",children:ALIX.jsx("input",{className:"ax-input",value:editing[key],maxLength:key==="name"?60:300,onChange:e=>setEditing({...editing,[key]:e.target.value})})},key)),
+        ALIX.jsx(CircleOptions,{value:editing,set:setEditing}),
+        ErrorLine({error:action.error}),
+        ALIX.jsx(Button,{variant:"primary",pending:action.pending,onClick:()=>action.run(()=>ALIX.api("/api/circles/"+circleId,{method:"PATCH",body:{name:editing.name,description:editing.description,ownerPosts:editing.ownerPosts,discussion:editing.discussion,hideMembers:editing.hideMembers}}),{keys:["circle","circles"],after:()=>setEditing(null)}),children:"Save changes"})
+      ]}),
+      circle.canPost && ALIX.jsxs("div", {
         className: "ax-card ax-stack",
         children: [
+          ALIX.jsxs("label", { className:"ax-stack", children:[
+            "Audience",
+            ALIX.jsxs("select",{className:"ax-input",value:audience,onChange:event=>setAudience(event.target.value),children:[
+              ALIX.jsx("option",{value:"circle",children:"Circle members"}),
+              ALIX.jsx("option",{value:"public",children:"Public feed"})
+            ]})
+          ]}),
           ALIX.jsx("textarea", {
             className: "ax-textarea",
             placeholder: `Share something with ${circle.name}\u2026`,
@@ -671,17 +758,17 @@ function CircleDetail() {
             maxLength: 2200,
             onChange: (event) => setCaption(event.target.value)
           }),
-          ALIX.jsx(MediaPicker, { purpose: "post", onReady: setMedia, onError: action.setError }),
+          ALIX.jsx(MediaPicker, { purpose: "post", onReady: setMedia, onBusy: setUploading, onError: action.setError }, `media-${circleId}-${pickerVersion}`),
           ALIX.jsxs("div", {
             className: "ax-row",
             children: [
-              ALIX.jsx("span", { className: "ax-hint ax-grow", children: "Only circle members can see this." }),
+              ALIX.jsx("span", { className: "ax-hint ax-grow", children: audience === "public" ? "Non-members can see this in the public feed." : "Only circle members can see this." }),
               ALIX.jsx(Button, {
                 variant: "primary",
                 size: "sm",
                 onClick: publish,
                 pending: action.pending,
-                disabled: !caption.trim() && !media,
+                disabled: uploading || (!caption.trim() && !media),
                 children: "Post"
               })
             ]
@@ -689,6 +776,15 @@ function CircleDetail() {
           ErrorLine({ error: action.error })
         ]
       }),
+      photoOpen && ALIX.jsx(Sheet, { title: "Circle photo",
+        onClose: () => { if (!photoBusy && !action.pending) setPhotoOpen(false); },
+        children: ALIX.jsxs("div", { className: "ax-stack", children: [
+          ALIX.jsx(MediaPicker, { accept: "image/*", purpose: "post", onBusy: setPhotoBusy, onReady: setPhoto, onError: action.setError }),
+          ALIX.jsx(Button, { variant: "primary", disabled: photoBusy || !photo, pending: action.pending, onClick: savePhoto, children: "Save circle photo" }),
+          ErrorLine({ error: action.error })
+        ] })
+      }),
+      ALIX.jsx("input",{className:"ax-input",type:"search",placeholder:"Search loaded posts and creators",value:search,onChange:e=>setSearch(e.target.value)}),
       postsQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : postsQuery.isError && !postsQuery.data ? ALIX.jsx(QueryFailure, { query: postsQuery }) : posts.length === 0 ? ALIX.jsx(Empty, { icon: IconNote, title: "Nothing here yet", description: "Be the first to share something in this circle." }) : ALIX.jsx("div", {
         className: "ax-stack",
         children: posts.map(
@@ -698,15 +794,16 @@ function CircleDetail() {
               ALIX.jsxs("div", {
                 className: "ax-row",
                 children: [
-                  ALIX.jsx(Avatar, { src: post.author.avatarUrl, name: post.author.fullName, size: 34 }),
+                  ALIX.jsx(Avatar, { src: circle.avatarUrl, name: circle.name, size: 38 }),
                   ALIX.jsxs("div", {
                     className: "ax-grow",
                     children: [
-                      ALIX.jsx("strong", { className: "ax-body", children: post.author.fullName }),
-                      ALIX.jsx("p", { className: "ax-hint", children: timeAgo(post.createdAt) })
+                      ALIX.jsx("strong", { className: "ax-body", children: circle.name }),
+                      ALIX.jsx(ALIX.Link, { to: "/u/" + encodeURIComponent(post.author.username), className: "ax-hint", style: {display:"block"}, children: "Posted by " + post.author.fullName }),
+                      ALIX.jsx("p", { className: "ax-hint", children: timeAgo(post.createdAt) + (post.isPublic ? " · Public" : "") })
                     ]
                   }),
-                  ALIX.jsx(ALIX.Link, { to: `/p/${post.id}`, className: "ax-btn ax-btn--sm ax-btn--ghost", children: "Open" })
+                  ALIX.jsx(ALIX.Link, { to: `/p/${post.id}${circle.discussion?"?comments=1":""}`, className: "ax-btn ax-btn--sm ax-btn--ghost", children: circle.discussion?"Discuss":"Open" })
                 ]
               }),
               post.caption ? ALIX.jsx("p", { className: "ax-body", style: { margin: 0, whiteSpace: "pre-line" }, children: post.caption }) : null,
@@ -764,12 +861,13 @@ function CircleDetail() {
           }) : null
         ]
       }) : null,
+      pages.at(-1)?.nextCursor && ALIX.jsx(Button,{disabled:action.pending,onClick:()=>action.run(()=>ALIX.api("/api/circles/"+circleId+"/posts?cursor="+encodeURIComponent(pages.at(-1).nextCursor)),{keys:[],after:page=>setOlder([...older,page])}),children:"Load older posts"}),
       membersOpen ? ALIX.jsx(Sheet, {
         title: "Members",
         onClose: () => setMembersOpen(false),
         children: ALIX.jsx("div", {
           className: "ax-list",
-          children: (circle.members || []).map(
+          children: [ALIX.jsx("input",{type:"search",className:"ax-input",placeholder:"Find members",value:memberSearch,onChange:e=>setMemberSearch(e.target.value)},"search")].concat((circle.members||[]).filter(m=>(m.username+" "+m.fullName).toLowerCase().includes(memberSearch.toLowerCase())).map(
             (member) => ALIX.jsxs("div", {
               className: "ax-item",
               children: [
@@ -784,7 +882,7 @@ function CircleDetail() {
                 circle.isAdmin && member.role !== "owner" ? ALIX.jsx(IconButton, { icon: IconTrash, label: `Remove ${member.username}`, onClick: () => removeMember(member) }) : null
               ]
             }, member.id)
-          )
+          ))
         })
       }) : null
     ]
@@ -1037,10 +1135,25 @@ function NotesPage() {
     ]
   });
 }
+function SavedThumb({ media, caption, coverUrl, video }) {
+  const [failed, setFailed] = useState(false);
+  const source = coverUrl || media?.thumbUrl || media?.url;
+  const useVideo = !coverUrl && !media?.thumbUrl && (video || media?.kind === "video");
+  return ALIX.jsxs("span", { className: "ax-saved-thumb", children: [
+    ALIX.jsx(video ? IconVideo : IconBookmark, { size: 24 }),
+    !failed && source ? (useVideo
+      ? ALIX.jsx("video", { src: source + (source.includes("#") ? "" : "#t=0.1"), muted: true, playsInline: true, preload: "metadata", onError: () => setFailed(true) })
+      : ALIX.jsx("img", { src: source, alt: "", loading: "lazy", onError: () => setFailed(true) }))
+      : caption ? ALIX.jsx("span", { className: "ax-saved-caption", children: caption }) : null
+  ] });
+}
+function savedCount(items, cap, noun) {
+  return items == null ? "Loading…" : `${items.length}${items.length >= cap ? "+" : ""} ${noun}${items.length === 1 ? "" : "s"}`;
+}
 function SavedPage() {
   const collectionsQuery = useApi("collections", "/api/collections");
-  const savedQuery = useApi("saved-posts", "/api/posts/saved/me");
-  const savedVideosQuery = useApi("saved-reels", "/api/reels/saved/me");
+  const savedQuery = useApi("saved-posts", "/api/posts/saved/me?limit=50");
+  const savedVideosQuery = useApi("saved-reels", "/api/reels/saved/me?limit=100");
   const savedVideos = savedVideosQuery.data?.items || [];
   const [openId, setOpenId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -1053,7 +1166,12 @@ function SavedPage() {
   const addPostId = new URLSearchParams(location2.search).get("add");
   const [addOpen, setAddOpen] = useState(Boolean(addPostId));
   const [addName, setAddName] = useState("");
-  const allSaved = collectionsQuery.data?.allSaved || { count: savedQuery.data?.items?.length, coverUrl: null };
+  const allSaved = collectionsQuery.data?.allSaved;
+  const savedPosts = savedQuery.data?.items;
+  const firstPost = savedPosts?.find((post) => post.media?.[0]) || savedPosts?.[0];
+  const postCount = allSaved?.count == null ? (savedQuery.isError && !savedPosts ? "Unavailable" : savedCount(savedPosts, 50, "post"))
+    : `${allSaved.count} ${allSaved.count === 1 ? "post" : "posts"}`;
+  const videoCount = savedVideosQuery.isError && !savedVideosQuery.data ? "Unavailable" : savedCount(savedVideosQuery.data?.items, 100, "video");
   const collections = collectionsQuery.data?.items || [];
   const openCollection = collections.find((item) => item.id === openId);
   const detailQuery = useApi("collection", `/api/collections/${openId}`, { enabled: Boolean(openId) && openId !== "all" && openId !== "videos" });
@@ -1083,13 +1201,13 @@ function SavedPage() {
       children: [
         ALIX.jsx(TopBar, {
           title: "Saved videos",
-          subtitle: `${savedVideos.length} ${savedVideos.length === 1 ? "video" : "videos"}`,
+          subtitle: videoCount,
           back: () => setOpenId(null)
         }),
         savedVideosQuery.isPending ? ALIX.jsx(SkeletonList, { rows: 2 }) : savedVideosQuery.isError && !savedVideosQuery.data ? ALIX.jsx(QueryFailure, { query: savedVideosQuery }) : savedVideos.length === 0 ? ALIX.jsx(Empty, { icon: IconVideo, title: "No saved videos yet", description: "Save a reel or video from its menu to keep it here." }) : ALIX.jsx("div", {
           className: "ax-grid",
           children: savedVideos.map((video) => ALIX.jsxs("div", { className: "ax-cell", children: [
-            ALIX.jsx(ALIX.Link, { to: `/reels/${video.id}`, children: ALIX.jsx(MediaThumb, { media: video.media }) }),
+            ALIX.jsx(ALIX.Link, { to: `/reels/${video.id}`, children: ALIX.jsx(SavedThumb, { media: video.media, caption: video.caption, video: true }) }),
             ALIX.jsx("button", {
               type: "button",
               className: "ax-cell-badge",
@@ -1113,7 +1231,7 @@ function SavedPage() {
       children: [
         ALIX.jsx(TopBar, {
           title: openId === "all" ? "All saved" : openCollection?.name || "Collection",
-          subtitle: `${posts.length} ${posts.length === 1 ? "post" : "posts"}`,
+          subtitle: openId === "all" ? postCount : savedCount(postsQuery.data?.items, Infinity, "post"),
           back: () => setOpenId(null),
           actions: openId !== "all" ? ALIX.jsx(IconButton, { icon: IconMore, label: "Collection options", onClick: () => {
             setManage(openCollection);
@@ -1124,7 +1242,7 @@ function SavedPage() {
           className: "ax-grid",
           children: posts.map(
             (post) => ALIX.jsxs("div", { className: "ax-cell", children: [
-              ALIX.jsx(ALIX.Link, { to: `/p/${post.id}`, children: ALIX.jsx(MediaThumb, { media: post.media?.[0] }) }),
+              ALIX.jsx(ALIX.Link, { to: `/p/${post.id}`, children: ALIX.jsx(SavedThumb, { media: post.media?.[0], caption: post.caption }) }),
               ALIX.jsx("button", {
                 type: "button",
                 className: "ax-cell-badge",
@@ -1194,18 +1312,10 @@ function SavedPage() {
             style: { padding: 0, overflow: "hidden", textAlign: "left", cursor: "pointer", color: "inherit" },
             onClick: () => setOpenId("all"),
             children: [
-              ALIX.jsx("span", {
-                style: { display: "block", aspectRatio: "4 / 3", background: "var(--surface-2)", overflow: "hidden" },
-                children: ALIX.jsxs("span", { style: { position: "relative", display: "grid", placeItems: "center", height: "100%", color: "var(--text-subtle)" }, children: [
-                  ALIX.jsx(IconBookmark, { size: 26 }),
-                  allSaved.coverUrl ? ALIX.jsx("img", { src: allSaved.coverUrl, alt: "", style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }, onError: (event) => {
-                    event.currentTarget.style.display = "none";
-                  } }) : null
-                ] })
-              }),
+              ALIX.jsx(SavedThumb, { key: allSaved?.coverUrl || firstPost?.id, coverUrl: allSaved?.coverUrl, media: firstPost?.media?.[0], caption: firstPost?.caption }),
               ALIX.jsxs("span", { style: { display: "block", padding: "9px 11px" }, children: [
                 ALIX.jsx("span", { className: "ax-body", style: { display: "block", fontWeight: 600 }, children: "All saved" }),
-                ALIX.jsx("span", { className: "ax-hint", children: allSaved.count == null ? "View posts" : `${allSaved.count} ${allSaved.count === 1 ? "post" : "posts"}` })
+                ALIX.jsx("span", { className: "ax-hint", children: postCount })
               ] })
             ]
           }),
@@ -1215,16 +1325,10 @@ function SavedPage() {
             style: { padding: 0, overflow: "hidden", textAlign: "left", cursor: "pointer", color: "inherit", border: "none" },
             onClick: () => setOpenId("videos"),
             children: [
-              ALIX.jsx("span", {
-                style: { display: "block", aspectRatio: "4 / 3", background: "var(--surface-2)", overflow: "hidden" },
-                children: ALIX.jsxs("span", { style: { position: "relative", display: "grid", placeItems: "center", height: "100%", color: "var(--text-subtle)" }, children: [
-                  ALIX.jsx(IconVideo, { size: 26 }),
-                  savedVideos[0]?.media ? ALIX.jsx("img", { src: savedVideos[0].media.thumbUrl || savedVideos[0].media.url, alt: "", style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }, onError: (event) => { event.currentTarget.style.display = "none"; } }) : null
-                ] })
-              }),
+              ALIX.jsx(SavedThumb, { key: savedVideos[0]?.id, media: savedVideos[0]?.media, caption: savedVideos[0]?.caption, video: true }),
               ALIX.jsxs("span", { style: { display: "block", padding: "9px 11px" }, children: [
                 ALIX.jsx("span", { className: "ax-body", style: { display: "block", fontWeight: 600 }, children: "Saved videos" }),
-                ALIX.jsx("span", { className: "ax-hint", children: `${savedVideos.length} ${savedVideos.length === 1 ? "video" : "videos"}` })
+                ALIX.jsx("span", { className: "ax-hint", children: videoCount })
               ] })
             ]
           }),
@@ -2150,7 +2254,12 @@ function ProfileExtras(props) {
   const query = useApi("profile", `/api/profile/${props.username}`);
   const data = query.data;
   const customization = data?.customization;
-  const links = customization?.links || [];
+  const canonicalLink = (value) => {
+    try { const url = new URL(value); return url.hostname.toLowerCase().replace(/^www\./, "") + url.pathname.replace(/\/+$/, "") + url.search + url.hash; }
+    catch { return ""; }
+  };
+  const website = canonicalLink(props.website);
+  const links = (customization?.links || []).filter((link) => !website || canonicalLink(link.url) !== website);
   const badges = customization?.badges || [];
   const accent = customization?.accent;
   return ALIX.jsxs(ALIX.Fragment, {

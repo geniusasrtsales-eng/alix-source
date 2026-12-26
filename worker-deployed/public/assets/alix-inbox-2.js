@@ -33,7 +33,7 @@
   }
 
   function api(path, options) {
-    return fetch(path, Object.assign({ credentials: 'include', headers: { accept: 'application/json' } }, options || {}))
+    return fetch(path, Object.assign({ credentials: 'include', signal: AbortSignal.timeout(10000), headers: { accept: 'application/json' } }, options || {}))
       .then(function (res) { return res.ok ? res.json().catch(function () { return {}; }) : null; })
       .catch(function () { return null; });
   }
@@ -124,9 +124,10 @@
     });
   }
 
-  function pollTyping() {
+  function pollTyping(conversationId) {
     if (!isInbox() || document.hidden || state.typingBusy || !state.meId) return;
     var ids = typingIds();
+    if (conversationId) ids = ids.filter(function (id) { return id === conversationId; });
     if (!ids.length) return;
     state.typingBusy = true;
     Promise.all(ids.map(function (id) {
@@ -148,7 +149,7 @@
       });
       // Clear stale indicators for conversations no longer on screen.
       Object.keys(state.typing).forEach(function (id) {
-        if (!live[id] && state.typing[id]) applyTyping(id, false);
+        if (!conversationId && !live[id] && state.typing[id]) applyTyping(id, false);
       });
     }).then(function () { state.typingBusy = false; });
   }
@@ -166,12 +167,13 @@
 
   function isGroup(id) {
     var c = state.conversations[id];
-    return !!(c && (c.isGroup || c.title));
+    return !!(c && c.isGroup);
   }
 
   function pref(id) { return state.prefs[id] || {}; }
 
   function matches(id) {
+    if (pref(id).archived) return false;
     if (state.filter === 'unread') return unreadOf(id) > 0;
     if (state.filter === 'groups') return isGroup(id);
     if (state.filter === 'pinned') return !!pref(id).pinned;
@@ -197,10 +199,11 @@
         empty.className = 'amx-filter-empty';
         host.appendChild(empty);
       }
-      empty.textContent = state.filter === 'unread' ? 'You are all caught up.' :
+      var message = state.filter === 'unread' ? 'You are all caught up.' :
         state.filter === 'groups' ? 'No group conversations yet.' :
         state.filter === 'pinned' ? 'No pinned conversations.' :
         'No favourites yet. Tap a chat’s ⋯ menu to add one.';
+      if (empty.textContent !== message) empty.textContent = message;
       empty.hidden = false;
     } else if (empty) {
       empty.hidden = true;
@@ -210,40 +213,11 @@
     var filters = document.querySelector('.amx-filters');
     if (filters) {
       filters.querySelectorAll('[data-filter]').forEach(function (chip) {
-        chip.classList.toggle('is-on', chip.getAttribute('data-filter') === state.filter);
+        var active = chip.getAttribute('data-filter') === state.filter;
+        chip.classList.toggle('is-on', active);
+        chip.setAttribute('aria-selected', String(active));
       });
     }
-  }
-
-  function filterChips() {
-    var wrap = document.createElement('div');
-    wrap.className = 'amx-filters';
-    wrap.setAttribute('role', 'tablist');
-    wrap.setAttribute('aria-label', 'Filter conversations');
-    var defs = [
-      { id: 'all', label: 'All' },
-      { id: 'unread', label: 'Unread' },
-      { id: 'groups', label: 'Groups' },
-      { id: 'pinned', label: 'Pinned' },
-      { id: 'favourites', label: 'Favourites' },
-    ];
-    defs.forEach(function (def) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'amx-filter';
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', def.id === state.filter ? 'true' : 'false');
-      b.setAttribute('data-filter', def.id);
-      b.textContent = def.label;
-      b.addEventListener('click', function () {
-        // Re-tapping Calls refreshes the list in place.
-        if (def.id === 'calls' && state.filter === 'calls') state.callsLoadedAt = 0;
-        state.filter = def.id;
-        applyFilter();
-      });
-      wrap.appendChild(b);
-    });
-    return wrap;
   }
 
   /* ---------- previous calls tab ---------- */
@@ -284,11 +258,12 @@
 
   function callsSection(ms) {
     var now = new Date();
-    var startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    var day = 86400000;
-    if (ms >= startOfToday) return 'Today';
-    if (ms >= startOfToday - day) return 'Yesterday';
-    if (ms >= startOfToday - 7 * day) return 'This week';
+    var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (ms >= start.getTime()) return 'Today';
+    start.setDate(start.getDate() - 1);
+    if (ms >= start.getTime()) return 'Yesterday';
+    start.setDate(start.getDate() - 6);
+    if (ms >= start.getTime()) return 'This week';
     return 'Earlier';
   }
 
@@ -302,7 +277,7 @@
   }
 
   function callsDir(item) {
-    var missed = item.direction === 'incoming' && item.myStatus === 'invited' && !item.durationSeconds;
+    var missed = item.status === 'ended' && item.direction === 'incoming' && item.myStatus === 'invited';
     if (item.myStatus === 'declined') return 'Declined';
     if (missed) return 'Missed';
     var line = item.direction === 'outgoing' ? 'Outgoing' : 'Incoming';
@@ -327,7 +302,7 @@
         var others = (item.participants || []).filter(function (p) { return !state.meId || p.userId !== state.meId; });
         var user = (others[0] || (item.participants || [])[0] || {}).user || {};
         var name = user.fullName || user.username || 'ALIX user';
-        var missed = item.direction === 'incoming' && item.myStatus === 'invited' && !item.durationSeconds;
+        var missed = item.status === 'ended' && item.direction === 'incoming' && item.myStatus === 'invited';
         var avatar = user.avatarUrl
           ? '<span class="amx-ct-av"><img src="' + esc(user.avatarUrl) + '" alt=""></span>'
           : '<span class="amx-ct-av">' + esc(String(name).slice(0, 1).toUpperCase()) + '</span>';
@@ -405,13 +380,6 @@
     if (!input) return;
     var wrapper = input.closest('div.px-4') || input.parentElement.parentElement;
     if (!wrapper) return;
-    if (!document.querySelector('.amx-filters')) {
-      var chips = filterChips();
-      var divider = document.querySelector('.amx-rail-divider');
-      var parent = wrapper.parentElement;
-      if (divider && divider.parentElement === parent) parent.insertBefore(chips, divider.nextSibling);
-      else parent.insertBefore(chips, wrapper.nextSibling);
-    }
     var actions = document.querySelector('main header div');
     // Call shortcuts live inside individual conversations, not in the inbox
     // overview, so no calls button is injected into the header here.
@@ -525,7 +493,15 @@
       b.type = 'button';
       b.className = 'amx-sheet-action' + (on ? ' is-on' : '') + (danger ? ' is-danger' : '');
       b.textContent = label;
-      b.addEventListener('click', handler);
+      b.addEventListener('click', async function () {
+        if (card.getAttribute('aria-busy') === 'true') return;
+        card.setAttribute('aria-busy', 'true');
+        b.disabled = true;
+        try { await handler(); } finally {
+          b.disabled = false;
+          card.removeAttribute('aria-busy');
+        }
+      });
       card.appendChild(b);
       return b;
     }
@@ -538,7 +514,7 @@
     }, isFav(id));
 
     action(p.pinned ? 'Unpin conversation' : 'Pin conversation', function () {
-      savePref(id, { pinned: !p.pinned }).then(function (ok) {
+      return savePref(id, { pinned: !p.pinned }).then(function (ok) {
         if (!ok) { toast('Could not update pin'); return; }
         closeSheet();
         var li = rowLi(a);
@@ -549,7 +525,7 @@
     }, !!p.pinned);
 
     action(p.muted ? 'Unmute notifications' : 'Mute notifications', function () {
-      savePref(id, { muted: !p.muted }).then(function (ok) {
+      return savePref(id, { muted: !p.muted }).then(function (ok) {
         if (!ok) { toast('Could not update notifications'); return; }
         closeSheet();
         toast(p.muted ? 'Notifications unmuted' : 'Notifications muted');
@@ -558,7 +534,7 @@
 
     if (c.unreadCount) {
       action('Mark as read', function () {
-        api('/api/conversations/' + encodeURIComponent(id) + '/read', { method: 'POST' }).then(function (res) {
+        return api('/api/conversations/' + encodeURIComponent(id) + '/read', { method: 'POST' }).then(function (res) {
           if (res === null) { toast('Could not mark read'); return; }
           c.unreadCount = 0;
           var badge = a.querySelector('.amx-unread-dot, span[class*="bg-accent"]');
@@ -570,13 +546,15 @@
       });
     }
 
-    action('Archive conversation', function () {
-      savePref(id, { archived: true }).then(function (ok) {
-        if (!ok) { toast('Could not archive'); return; }
+    action('Remove from inbox', function () {
+      return savePref(id, { archived: true }).then(function (ok) {
+        if (!ok) { toast('Could not remove from inbox'); return; }
         closeSheet();
         var li = rowLi(a);
         if (li) li.hidden = true;
-        toast('Archived');
+        window.AlixMsgList?.refresh();
+        refreshPreviews();
+        toast('Removed from inbox. Find it in Archived.');
       });
     }, false, true);
 
@@ -782,6 +760,7 @@
   // message straight into each row so a message lands in the inbox the moment
   // it is sent, without waiting for a reload.
   var previewBusy = false;
+  var previewQueued = false;
   var previewTimer = null;
 
   function previewText(conversation) {
@@ -789,15 +768,16 @@
     if (!last) return '';
     var body = String(last.body || '').trim();
     if (!body) return '';
-    return (String(last.senderId) === String(state.meId) ? 'You: ' : '') + body;
+    return (String(last.senderId) === String(state.meId) ? 'You: ' : conversation.isGroup?(last.senderName||'Member')+': ':'') + body;
   }
 
-  function refreshPreviews() {
-    if (!isInbox() || document.hidden || previewBusy) return;
+  function refreshPreviews(urgent) {
+    if (!isInbox() || document.hidden) return;
+    if (previewBusy) { if (urgent === true) previewQueued = true; return; }
     previewBusy = true;
-    api('/api/conversations').then(function (data) {
-      previewBusy = false;
-      if (!data || !Array.isArray(data.items)) return;
+    api('/api/conversations', { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then(function (data) {
+      if (!isInbox() || !data || !Array.isArray(data.items)) return;
+      window.dispatchEvent(new CustomEvent('alix:inbox-snapshot', { detail: data }));
       var map = {};
       data.items.forEach(function (c) { map[c.id] = c; });
       state.conversations = map;
@@ -807,6 +787,10 @@
         var conversation = map[id];
         if (!conversation || state.typing[id]) return;
         var box = a.querySelector('.min-w-0.flex-1');
+        if (!conversation.isGroup && !conversation.participants?.length && conversation.title && box) {
+          var nameLine = box.querySelector('p:first-of-type');
+          if (nameLine && nameLine.textContent !== conversation.title) nameLine.textContent = conversation.title;
+        }
         var p = box && box.querySelector('p:last-of-type');
         if (!p) return;
         if (window.AlixPreview && window.AlixPreview.paint) {
@@ -819,7 +803,10 @@
         }
       });
       applyFilter();
-    }).catch(function () { previewBusy = false; });
+    }).finally(function () {
+      previewBusy = false;
+      if (previewQueued) { previewQueued = false; refreshPreviews(true); }
+    });
   }
 
   /* One socket for the whole app: a new message, a read receipt or a presence
@@ -828,21 +815,25 @@
   function connectLive() {
     if (liveBound || !window.AlixRealtime) return;
     liveBound = true;
-    window.AlixRealtime.subscribe(function () {
-      refreshPreviews();
-      try { window.dispatchEvent(new Event('focus')); } catch (e) {}
+    window.AlixRealtime.subscribe(function (event) {
+      if (!isInbox() || document.hidden) return;
+      if (event.type === 'typing') { pollTyping(event.conversationId); return; }
+      if (event.type === 'chat-update' && !['edit', 'delete'].includes(event.action)) return;
+      if (!['message', 'read', 'resync', 'chat-update'].includes(event.type)) return;
+      refreshPreviews(true);
     });
   }
 
   function startPreviewPoll() {
     if (previewTimer) return;
     connectLive();
+    refreshPreviews(true);
     previewTimer = setInterval(refreshPreviews, 2500);
     // Ask the app to refetch its own queries periodically as well, so ordering,
     // unread badges and timestamps stay in step with the previews.
     setInterval(function () {
       if (!isInbox() || document.hidden) return;
-      try { window.dispatchEvent(new Event('focus')); } catch (e) {}
+      window.dispatchEvent(new Event('alix:inbox-refresh'));
     }, 9000);
   }
 

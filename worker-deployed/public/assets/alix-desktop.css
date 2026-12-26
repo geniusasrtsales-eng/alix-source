@@ -1,0 +1,95 @@
+/* Keep desktop navigation legible while leaving room for the content. */
+@media (min-width: 768px) {
+  aside:has(> nav .alix-app-navlink) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: 1px solid var(--border, #e4eaf1);
+  }
+
+  aside .alix-app-navlink.is-active {
+    background: var(--accent-soft, rgba(22, 199, 132, 0.12));
+    color: var(--accent-strong, #087f5b);
+  }
+
+  aside .alix-app-navlink:hover {
+    background: var(--surface-2, #f1f5f9);
+  }
+
+  aside .alix-app-navlink:focus-visible,
+  body.alix-route-messages .amx-filter:focus-visible {
+    outline: 2px solid var(--accent-strong, #087f5b);
+    outline-offset: -2px;
+  }
+
+  /* Search is a full-screen surface on phones; leave the desktop rail usable. */
+  #alix-search-page { left: 76px; }
+
+  /* The inbox column is wide enough to show every filter on two lines. */
+  body.alix-route-messages .amx-filters {
+    flex-wrap: wrap;
+    overflow: visible !important;
+    flex-shrink: 0;
+    gap: 6px !important;
+  }
+
+  body.alix-route-messages .amx-filter { padding-inline: 10px !important; }
+}
+
+@media (min-width: 1280px) {
+  #alix-search-page { left: 212px; }
+
+  aside:has(> nav .alix-app-navlink) {
+    width: 212px;
+    padding-inline: 12px;
+  }
+
+  aside:has(> nav .alix-app-navlink) + div {
+    padding-left: 212px;
+  }
+
+  aside:has(> nav .alix-app-navlink) > div:first-child {
+    justify-content: flex-start;
+    padding-left: 12px;
+  }
+
+  aside:has(> nav .alix-app-navlink) > div:first-child a::after {
+    content: 'ALIX';
+    margin-left: 10px;
+    color: var(--text);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  aside .alix-app-navlink {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 13px;
+    padding: 0 12px;
+    font-size: 14px;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  aside .alix-app-navlink span:not([class]) {
+    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  aside .alix-app-navlink svg { width: 22px; height: 22px; }
+  aside .alix-app-railtool::after { content: attr(aria-label); }
+
+  /* Avatar spans are not notification badges. */
+  aside .alix-app-railtool > span[class] {
+    position: static;
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    font-size: 12px;
+    line-height: normal;
+    background: #1d4e89 !important;
+    box-shadow: none;
+  }
+}

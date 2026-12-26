@@ -1,0 +1,48 @@
+.alix-expression-burst,.ase-reaction-row,.alix-story-picker .ase-picker-grid,.alix-notification-emoji {
+  font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif;
+}
+.alix-expression-burst {
+  position: fixed; z-index: 2147483000; translate: -50% -50%; pointer-events: none;
+  display: grid; place-items: center; font-size: clamp(42px, 8vw, 68px); line-height: 1.1;
+}
+.alix-expression-burst b { display: block; font-weight: normal; animation: alix-expr-float 680ms cubic-bezier(.22,1,.36,1) both; }
+.alix-expression-burst[data-effect="heart"] b,.alix-expression-burst[data-effect="love"] b { animation-name: alix-expr-heart; }
+.alix-expression-burst[data-effect="laugh"] b { animation-name: alix-expr-laugh; }
+.alix-expression-burst[data-effect="fire"] b { animation-name: alix-expr-fire; }
+.alix-expression-burst[data-effect="cry"] b { animation-name: alix-expr-cry; }
+.alix-expression-burst[data-effect="surprise"] b { animation-name: alix-expr-surprise; }
+.alix-expression-burst[data-effect="clap"] b { animation-name: alix-expr-clap; }
+.alix-expression-burst[data-effect="party"] b { animation-name: alix-expr-party; }
+.alix-expression-burst i {
+  position: absolute; width: 7px; height: 7px; border-radius: 35%; background: #f59e78;
+  animation: alix-expr-spark 640ms cubic-bezier(.22,1,.36,1) both; --dx: -40px; --dy: -53px;
+}
+.alix-expression-burst i:nth-of-type(2) { --dx: 40px; --dy: -39px; background: #fbaac3; }
+.alix-expression-burst i:nth-of-type(3) { --dx: -29px; --dy: 34px; background: #62d2ad; }
+.alix-expression-burst i:nth-of-type(4) { --dx: 46px; --dy: 25px; background: #69aef2; }
+@keyframes alix-expr-float { 0% { opacity: 0; transform: scale(.44) } 31% { opacity: 1; transform: scale(1.08) } 100% { opacity: 0; transform: translateY(-58px) scale(.86) } }
+@keyframes alix-expr-heart { 0% { opacity: 0; transform: scale(.38) } 33% { opacity: 1; transform: translateY(-12px) scale(1.23) } 100% { opacity: 0; transform: translateY(-65px) scale(.94) } }
+@keyframes alix-expr-laugh { 0% { opacity: 0; transform: scale(.55) rotate(-14deg) } 30% { opacity: 1; transform: translateY(-29px) rotate(11deg) scale(1.12) } 57% { opacity: 1; transform: translateY(-18px) rotate(-7deg) } 100% { opacity: 0; transform: translateY(-52px) rotate(3deg) } }
+@keyframes alix-expr-fire { 0% { opacity: 0; transform: scale(.48,.64) } 43% { opacity: 1; transform: translateY(-29px) scale(.91,1.21) } 100% { opacity: 0; transform: translateY(-92px) scale(.79,1.07) } }
+@keyframes alix-expr-cry { 0% { opacity: 0; transform: translateY(-15px) scale(.7) } 39% { opacity: 1; transform: translateY(-20px) rotate(-6deg) } 100% { opacity: 0; transform: translateY(14px) rotate(5deg) scale(.89) } }
+@keyframes alix-expr-surprise { 0% { opacity: 0; transform: scale(.3) } 26% { opacity: 1; transform: translateY(-7px) scale(1.32) } 63% { transform: translateY(-14px) scale(1.02) } 100% { opacity: 0; transform: translateY(-34px) scale(.94) } }
+@keyframes alix-expr-clap { 0% { opacity: 0; transform: scale(.63) rotate(-14deg) } 25%,55% { opacity: 1; transform: translateY(-10px) rotate(8deg) scale(1.12) } 40% { transform: translateY(-15px) rotate(-8deg) } 100% { opacity: 0; transform: translateY(-42px) scale(.92) } }
+@keyframes alix-expr-party { 0% { opacity: 0; transform: scale(.47) rotate(-13deg) } 34% { opacity: 1; transform: translateY(-17px) rotate(6deg) scale(1.23) } 100% { opacity: 0; transform: translateY(-67px) scale(.87) } }
+@keyframes alix-expr-spark { 0% { opacity: 0; transform: scale(.2) } 22% { opacity: .95 } 100% { opacity: 0; transform: translate(var(--dx),var(--dy)) rotate(100deg) scale(.55) } }
+.alix-story-like[aria-pressed="true"] { color: #ff7398; }
+.alix-story-like[aria-pressed="true"] svg { fill: currentColor; }
+.ase-reaction-row button { transition: transform 140ms ease, background-color 140ms ease; touch-action: manipulation; }
+.ase-reaction-row button:active { transform: scale(.88); }
+.ase-reaction-picker { animation: alix-expr-picker 180ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes alix-expr-picker { from { opacity: 0; transform: translateY(7px) scale(.98) } to { opacity: 1; transform: none } }
+.alix-notification-row { border-inline-start: 2px solid transparent; }
+.alix-notification-row.is-unread { border-inline-start-color: var(--accent); }
+.alix-notification-new { animation: alix-notify-arrive 470ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes alix-notify-arrive { from { opacity: .38; transform: translateY(-4px); background: color-mix(in srgb,var(--accent) 20%,transparent) } }
+.alix-notification-emoji { font-size: .8rem; line-height: 1; }
+[data-alix-like-button] { touch-action: manipulation; }
+@media (prefers-reduced-motion: reduce) {
+  .alix-expression-burst { display: none; }
+  .ase-reaction-picker,.alix-notification-new { animation: none; }
+  .ase-reaction-row button { transition: none; }
+}

@@ -603,3 +603,19 @@ html.alix-settings-v2 .alix-topbar {
   cursor: pointer;
 }
 .axs-offline-remove:disabled { opacity: 0.5; }
+
+
+/* Keep account creation errors readable in both light and dark themes. */
+.alix-register-errors,
+.axs-account-form .axs-note[data-state="error"] {
+  background: #fff1f2;
+  border: 1px solid #fda4af;
+  border-radius: 12px;
+  color: #881337;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 12px 14px;
+}
+.alix-register-errors ul { margin: 6px 0 0; padding-left: 19px; list-style: disc; }
+.alix-register-errors button { color: inherit; text-align: left; text-decoration: underline; }
+.alix-register-errors:focus { outline: 2px solid #be123c; outline-offset: 2px; }

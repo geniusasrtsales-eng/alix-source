@@ -1,0 +1,13 @@
+.alix-install-prompt { position: fixed; z-index: 9900; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-width: 480px; margin: auto; display: flex; align-items: flex-start; gap: 12px; padding: 14px; color: #102045; background: #fff; border: 1px solid #d9e6f4; border-radius: 16px; box-shadow: 0 12px 32px #0b274d40; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.alix-install-prompt img { width: 44px; height: 44px; flex: 0 0 44px; object-fit: contain; }
+.alix-install-copy { flex: 1; min-width: 0; }
+.alix-install-copy strong { display: block; font-size: 14px; line-height: 1.3; }
+.alix-install-copy p { margin: 3px 0 9px; color: #526380; font-size: 12px; line-height: 1.4; }
+.alix-install-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.alix-install-actions a { display: inline-block; border-radius: 9px; padding: 7px 11px; background: #0753e8; color: #fff !important; font-size: 12px; font-weight: 700; line-height: 1.2; text-decoration: none; }
+.alix-install-actions a[hidden] { display: none; }
+.alix-install-actions .alix-install-get { background: #e7f8f2; color: #087856 !important; }
+.alix-install-prompt button { border: 0; padding: 0 4px; background: transparent; color: #596b86; font-size: 24px; line-height: 24px; cursor: pointer; }
+.alix-install-prompt a:focus-visible, .alix-install-prompt button:focus-visible { outline: 2px solid #0753e8; outline-offset: 3px; }
+html.dark .alix-install-prompt { background: #1a2231; color: #f6f9ff; border-color: #3b4a61; }
+html.dark .alix-install-copy p { color: #c0cde0; }

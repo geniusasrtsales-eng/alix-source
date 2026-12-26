@@ -1,0 +1,5 @@
+FFmpeg.wasm wrapper @ffmpeg/ffmpeg 0.12.15: MIT, see LICENSE-wrapper.txt.
+FFmpeg.wasm single-thread core @ffmpeg/core 0.12.10: GPL-2.0-or-later, see LICENSE-core.txt.
+Upstream source and build scripts for these package versions:
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v12.15
+The core WASM is distributed in numbered chunks; concatenate them in numeric order to recover the original npm package file.

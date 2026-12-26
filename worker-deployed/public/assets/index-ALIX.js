@@ -1,3 +1,5 @@
+import { musicCatalog as alixStudioMusic } from "./alix-studio-music-cc0-20261223.mjs";
+import { createStoryTools } from "./alix-story-editor-sections-music-20261223.mjs";
 (function () {
   const s = document.createElement("link").relList;
   if (s && s.supports && s.supports("modulepreload")) return;
@@ -18778,8 +18780,13 @@ async function Ii(n, s = {}) {
       : new Qu(0, null, "Cannot reach ALIX right now. Check your connection.");
   }
   if (g.status === 204) return;
-  const b = await g.text(),
-    v = b ? JSON.parse(b) : null;
+  const b = await g.text();
+  let v = null;
+  try { v = b ? JSON.parse(b) : null; } catch (_) {
+    throw new Qu(g.status, null, g.ok ? "Unexpected response from ALIX. Please try again." :
+      g.status === 429 ? "Too many attempts. Please wait and try again." :
+      "Cannot reach ALIX right now. Please try again.");
+  }
   if (!g.ok) throw new Qu(g.status, v);
   return v;
 }
@@ -18788,18 +18795,51 @@ const Fe = (n, s) => Ii(n, { signal: s }),
   pv = (n, s) => Ii(n, { method: "PATCH", body: s }),
   Bl = (n) => Ii(n, { method: "DELETE" }),
   tc = ["session"];
+async function alixReadSession({ signal }) {
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal.aborted) cancel();
+  else signal.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(cancel, 12000);
+  try {
+    const session = await Fe("/api/auth/session", controller.signal);
+    const user = session?.user;
+    if (user === null || (typeof user?.id === "string" && typeof user.username === "string")) return user;
+    throw new Qu(0, null, "Unexpected session response from ALIX.");
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
+  }
+}
 function Et() {
   return lt({
     queryKey: tc,
-    queryFn: async () => (await Fe("/api/auth/session")).user,
+    queryFn: alixReadSession,
     staleTime: 6e4,
     retry: !1,
+    networkMode: "always",
+    refetchOnReconnect: !0,
   });
+}
+async function alixRegisterAccount(data) {
+  const controller = new AbortController();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Qu(0, null, "We could not confirm account creation. Try signing in with the details you entered."));
+    }, 20000);
+  });
+  try {
+    return await Promise.race([Ii("/api/auth/register", { method: "POST", body: data, signal: controller.signal }), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 function EN() {
   const n = Te();
   return Qe({
-    mutationFn: (s) => Ve("/api/auth/register", s),
+    mutationFn: alixRegisterAccount,
     onSuccess: (s) => n.setQueryData(tc, s.user),
   });
 }
@@ -18827,15 +18867,17 @@ function xv() {
     },
   });
 }
-function RN(n) {
+function RN(n, current) {
   return lt({
     queryKey: ["username-available", n],
-    enabled: n.length >= 3,
+    enabled: n === current && n.length >= vn.min && n.length <= vn.max && vn.pattern.test(n) && !vn.reserved.includes(n),
     staleTime: 3e4,
-    queryFn: async () =>
+    retry: !1,
+    queryFn: async ({ signal }) =>
       (
         await Fe(
           `/api/auth/username-available?username=${encodeURIComponent(n)}`,
+          signal,
         )
       ).available,
   });
@@ -19599,26 +19641,37 @@ function alixBadgeColor(color) {
   if (/^#[0-9a-f]{6}$/.test(raw)) return raw;
   return alixBadgePalette[raw] || alixBadgePalette.blue;
 }
-function nt({ size: n = 14, color: s = "blue", className: u }) {
+function alixBadgeInk(hex) {
+  const rgb = hex.slice(1).match(/../g).map((pair) => parseInt(pair, 16) / 255);
+  const light = rgb.map((n) => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
+  return .2126 * light[0] + .7152 * light[1] + .0722 * light[2] > .179 ? "#0b1526" : "#fff";
+}
+const alixBadgeSeal = "M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81C14.67 2.63 13.43 1.75 12 1.75s-2.67.88-3.34 2.19c-1.39-.46-2.9-.2-3.91.81s-1.27 2.52-.81 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.27 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.67-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34Z",
+  alixBadgeTick = "m10.59 15.58-3.09-3.09 1.41-1.41 1.68 1.68 4.56-4.56 1.41 1.41-5.97 5.97Z";
+window.AlixBadge = { color: alixBadgeColor, ink: alixBadgeInk, seal: alixBadgeSeal, tick: alixBadgeTick };
+function nt({ size: n = 14, color: s = "blue", className: u, label = "Verified account" }) {
   return i.jsx("span", {
     role: "img",
-    "aria-label": "Verified account",
-    title: "Verified account",
+    "aria-label": label,
+    title: label,
     className: ae("alix-verified inline-flex shrink-0", u),
-    style: { color: alixBadgeColor(s) },
+    style: { color: alixBadgeColor(s), verticalAlign: "middle", width: n, height: n, lineHeight: 0, alignItems: "center", justifyContent: "center" },
     children: i.jsxs("svg", {
       width: n,
       height: n,
+      style: { display: "block", width: "100%", height: "100%", flexShrink: 0 },
       viewBox: "0 0 24 24",
       "aria-hidden": "true",
       children: [
         i.jsx("path", {
-          fill: "currentColor",
-          d: "M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81C14.67 2.63 13.43 1.75 12 1.75s-2.67.88-3.34 2.19c-1.39-.46-2.9-.2-3.91.81s-1.27 2.52-.81 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.27 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.67-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34Z",
+          fill: alixBadgeColor(s),
+          stroke: "rgba(255,255,255,.62)",
+          strokeWidth: .85,
+          d: alixBadgeSeal,
         }),
         i.jsx("path", {
-          fill: "#fff",
-          d: "m10.59 15.58-3.09-3.09 1.41-1.41 1.68 1.68 4.56-4.56 1.41 1.41-5.97 5.97Z",
+          fill: alixBadgeInk(alixBadgeColor(s)),
+          d: alixBadgeTick,
         }),
       ],
     }),
@@ -19691,12 +19744,15 @@ function zv() {
   return Qe({
     mutationFn: ({ userId: s, following: u }) =>
       u ? Bl(`/api/users/${s}/follow`) : Ve(`/api/users/${s}/follow`),
-    onSuccess: (s) => {
+    onSuccess: (s, { userId }) => {
       const u = s.followState;
       n.setQueriesData({ queryKey: ["profile"] }, (c) =>
-        c && c.id === s.id ? { ...c, followState: u } : c,
-      ),
-        n.invalidateQueries({ queryKey: ["profile"] }),
+        c && c.id === userId ? { ...c, followState: u, requiredFollow: s.requiredFollow ?? c.requiredFollow } : c,
+      );
+      n.setQueriesData({ queryKey: ["suggestions"] }, (data) => data?.items ? {
+        ...data, items: data.items.map((item) => item.id === userId ? { ...item, followState: u, requiredFollow: s.requiredFollow ?? item.requiredFollow } : item),
+      } : data);
+      n.invalidateQueries({ queryKey: ["profile"] }),
         n.invalidateQueries({ queryKey: ["feed"] }),
         n.invalidateQueries({ queryKey: ["suggestions"] });
     },
@@ -19727,7 +19783,25 @@ function xw() {
     },
   });
 }
+const alixNotificationListeners = new WeakMap();
 function er() {
+  const query = Te();
+  j.useEffect(() => {
+    let listener = alixNotificationListeners.get(query);
+    if (!listener) {
+      const update = () => query.invalidateQueries({ queryKey: ["notifications"] }, { cancelRefetch: false });
+      listener = { update, count: 0 };
+      window.addEventListener("alix:notification-arrived", update);
+      alixNotificationListeners.set(query, listener);
+    }
+    listener.count += 1;
+    return () => {
+      if (--listener.count === 0) {
+        window.removeEventListener("alix:notification-arrived", listener.update);
+        alixNotificationListeners.delete(query);
+      }
+    };
+  }, [query]);
   return lt({
     queryKey: ["notifications"],
     queryFn: () => Fe("/api/notifications"),
@@ -19793,6 +19867,27 @@ function ww() {
   });
 }
 function Av(n = !0) {
+  const queryClient = Te();
+  j.useEffect(() => {
+    if (!n) return;
+    const apply = ({ detail }) => queryClient.setQueryData(["conversations"], data => data?.items
+      ? { ...data, items: data.items.map(item => item.id === detail?.id ? { ...item, avatarUrl: detail.avatarUrl } : item) }
+      : data);
+    const refresh = () => {
+      queryClient.invalidateQueries({queryKey:["conversations"]});
+      queryClient.invalidateQueries({queryKey:["conversation"]});
+    };
+    const stop = window.AlixRealtime?.subscribe(event => {
+      if (event.type==="group" || event.type==="message") refresh();
+    });
+    window.addEventListener("alix:group-photo", apply);
+    window.addEventListener("alix:groups", refresh);
+    return () => {
+      stop?.();
+      window.removeEventListener("alix:groups",refresh);
+      window.removeEventListener("alix:group-photo", apply);
+    };
+  }, [n, queryClient]);
   return lt({
     queryKey: ["conversations"],
     queryFn: () => Fe("/api/conversations"),
@@ -19863,6 +19958,27 @@ function ly(n, s) {
       ? `${u.toLocaleDateString(void 0, { timeZone: ALIX_TZ, weekday: "short" })} ${c}`
       : `${u.toLocaleDateString(void 0, { timeZone: ALIX_TZ, month: "short", day: "numeric" })} ${c}`;
 }
+function GroupInvitation({group}) {
+  const client=Te(), [pending,setPending]=j.useState(false);
+  async function respond(accept){
+    if(pending)return;
+    setPending(true);
+    try {
+      await Ve("/api/chat/groups/respond",{id:group.id,accept});
+      await client.invalidateQueries({queryKey:["conversations"]});
+      nav_toast(accept?"Joined "+group.title:"Invitation declined");
+    } catch(err){nav_toast(err.message);}
+    finally{setPending(false);}
+  }
+  return i.jsxs("div",{className:"ag-invite",children:[
+    i.jsx("span",{className:"ag-avatar",ref:node=>node && window.AlixGroups?.avatar(node,group)}),
+    i.jsxs("div",{className:"min-w-0 flex-1",children:[
+      i.jsxs("strong",{className:"inline-flex items-center gap-1",children:[group.title,!!group.isVerified && i.jsx(nt,{size:13,label:"Verified group"})]}),i.jsx("p",{children:"Invited by @"+group.username}),
+      i.jsx("button",{disabled:pending,onClick:()=>respond(true),children:"Join"}),
+      i.jsx("button",{disabled:pending,onClick:()=>respond(false),children:"Decline"})
+    ]})
+  ]});
+}
 function pf({ activeId: n, onSelect: s, onClose: u }) {
   const { data: c } = Et(),
     d = Av(),
@@ -19871,11 +19987,12 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
     p = Xt(),
     [g, b] = j.useState(""),
     [v, y] = j.useState(!1),
+    [newChatError, setNewChatError] = j.useState(""),
     w = d.data?.items ?? [],
     E = g.trim().toLowerCase(),
     D = E
       ? w.filter((q) =>
-          q.participants.some(
+          (q.isGroup && [q.title,q.description,q.lastMessage?.body].some(text=>text?.toLowerCase().includes(E))) || q.participants.some(
             (V) =>
               V.username.toLowerCase().includes(E) ||
               V.fullName.toLowerCase().includes(E),
@@ -19889,15 +20006,20 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
         q.fullName.toLowerCase().includes(E),
     );
   async function _(q) {
-    const V = await f.mutateAsync(q);
-    y(!1), b(""), s ? s(V.id) : p(`/messages/${V.id}`);
+    setNewChatError("");
+    try {
+      const V = await f.mutateAsync(q);
+      y(!1), b(""), s ? s(V.id) : p(`/messages/${V.id}`);
+    } catch (error) {
+      setNewChatError(error?.message || "Could not start the conversation. Try again.");
+    }
   }
   return i.jsxs("div", {
-    className: "flex h-full flex-col",
+    className: "alix-inbox-panel flex h-full min-h-0 flex-col",
     children: [
       i.jsxs("header", {
         className:
-          "flex items-center justify-between gap-3 px-4 pb-3 pt-4 md:px-2",
+          "flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-4 md:px-2",
         children: [
           i.jsx("h1", {
             className: "text-[1.375rem] font-bold tracking-[-0.03em] text-ink",
@@ -19954,33 +20076,58 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
         ],
       }),
       i.jsx("div", {
-        className: "px-4 pb-3 md:px-2",
+        className: "shrink-0 px-4 pb-3 md:px-2",
         children: i.jsxs("div", {
-          className: "relative",
+          className: "alix-inbox-search-row",
           children: [
-            i.jsx(Rl, {
-              size: 15,
-              className:
-                "absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle",
+            i.jsxs("div", {
+              className: "relative alix-inbox-search-field",
+              children: [
+                i.jsx(Rl, {
+                  size: 15,
+                  className:
+                    "absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle",
+                }),
+                i.jsx("input", {
+                  value: g,
+                  onChange: (q) => b(q.target.value),
+                  placeholder: "Search messages",
+                  "aria-label": "Search messages",
+                  className:
+                    "h-10 w-full rounded-xl bg-surface-2 pl-9 pr-3 text-[0.8125rem] text-ink outline-none placeholder:text-subtle focus:bg-surface",
+                }),
+              ],
             }),
-            i.jsx("input", {
-              value: g,
-              onChange: (q) => b(q.target.value),
-              placeholder: "Search messages",
-              "aria-label": "Search messages",
-              className:
-                "h-10 w-full rounded-xl bg-surface-2 pl-9 pr-3 text-[0.8125rem] text-ink outline-none placeholder:text-subtle focus:bg-surface",
+            !n && /^\/messages\/?$/.test(location.pathname) && i.jsxs(ee, {
+              to: "/circles",
+              className: "alix-inbox-circles",
+              "aria-label": "Open Circles",
+              children: [
+                i.jsxs("svg", {
+                  width: 19, height: 19, viewBox: "0 0 24 24", fill: "none",
+                  stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round",
+                  "aria-hidden": "true",
+                  children: [
+                    i.jsx("circle", { cx: 9, cy: 12, r: 6 }),
+                    i.jsx("circle", { cx: 15, cy: 12, r: 6 }),
+                  ],
+                }),
+                i.jsx("span", { children: "Circles" }),
+              ],
             }),
           ],
         }),
       }),
       i.jsxs("div", {
-        className: "flex-1 overflow-y-auto px-2 pb-4 md:px-1",
+        className: "min-h-0 flex-1 overflow-y-auto px-2 pb-4 md:px-1",
+        "data-inbox-state": d.isPending ? "loading" : d.isError && !w.length ? "error" : w.length ? "ready" : "empty",
         children: [
+          d.data?.invitations?.map(group=>i.jsx(GroupInvitation,{group},group.id)),
           v &&
             i.jsxs("section", {
               className: "mb-3 rounded-2xl bg-surface p-2",
               children: [
+                newChatError && i.jsx("p", { role: "alert", className: "px-2 py-2 text-sm text-danger", children: newChatError }),
                 i.jsx("h2", {
                   className:
                     "px-2 pb-1 pt-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-subtle",
@@ -20044,6 +20191,7 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
           d.isPending &&
             i.jsx("ul", {
               className: "flex flex-col gap-1",
+              role: "status", "aria-label": "Loading conversations",
               children: [0, 1, 2, 3].map((q) =>
                 i.jsxs(
                   "li",
@@ -20064,7 +20212,12 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
                 ),
               ),
             }),
+          d.isError && !w.length && i.jsx(Ff, {
+            message: "Could not load your conversations.",
+            onRetry: () => d.refetch(),
+          }),
           !d.isPending &&
+            !d.isError &&
             w.length === 0 &&
             !v &&
             i.jsx("div", {
@@ -20095,10 +20248,11 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
                 ),
                 J = i.jsxs(i.Fragment, {
                   children: [
-                    i.jsx(Ke, {
+                    q.isGroup ? i.jsx("span",{className:"ag-avatar","data-story-group":q.id,ref:node=>node && window.AlixGroups?.avatar(node,q)}) : i.jsx(Ke, {
                       src: V?.avatarUrl,
-                      name: V?.fullName ?? "ALIX",
+                      name: q.isGroup ? q.title || "Group" : V?.fullName ?? "ALIX",
                       size: 52,
+                      storyUser: V?.username,
                     }),
                     i.jsxs("div", {
                       className: "min-w-0 flex-1",
@@ -20109,9 +20263,10 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
                           children: [
                             i.jsx("span", {
                               className: "truncate",
-                              children: V?.username,
+                              children: q.isGroup ? q.title || "Group" : V?.username,
                             }),
-                            V?.isVerified &&
+                            q.isGroup && !!q.isVerified && i.jsx(nt, { size: 13, label: "Verified group" }),
+                            !q.isGroup && V?.isVerified &&
                               i.jsx(nt, { size: 13, color: V.badgeColor }),
                           ],
                         }),
@@ -20124,7 +20279,7 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
                               : "text-muted",
                           ),
                           children: q.lastMessage
-                            ? alixMessageText(`${G ? "You: " : ""}${q.lastMessage.body}`)
+                            ? alixMessageText(`${G ? "You: " : q.isGroup ? (q.lastMessage.senderName || "Member")+": " : ""}${q.lastMessage.body || "Attachment"}`)
                             : "Start the conversation",
                         }),
                       ],
@@ -20135,22 +20290,24 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
                       children: [
                         i.jsx("span", {
                           className: "text-[0.6875rem] text-subtle",
-                          children: da(q.lastMessage?.createdAt ?? q.updatedAt),
+                          children: [q.pinned?"Pinned · ":"",q.isMuted?"Muted · ":"",da(q.lastMessage?.createdAt ?? q.updatedAt)],
                         }),
                         q.unreadCount > 0 &&
                           i.jsx("span", {
                             className:
                               "grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[0.625rem] font-bold text-accent-contrast",
+                            "data-alix-count":q.unreadCount,
                             children: q.unreadCount,
                           }),
                       ],
                     }),
                   ],
                 });
-              return i.jsx(
+              return i.jsxs(
                 "li",
                 {
-                  children: s
+                  style: { position: "relative" },
+                  children: [s
                     ? i.jsx("button", {
                         onClick: () => s(q.id),
                         className: Z,
@@ -20161,6 +20318,19 @@ function pf({ activeId: n, onSelect: s, onClose: u }) {
                         className: Z,
                         children: J,
                       }),
+                    q.isGroup && i.jsx("button",{
+                      type:"button", className:"alix-pp-trigger alix-pp-inbox-trigger", "data-alix-message-group-story":q.id, "data-alix-group-name":q.title || "Group",
+                      "aria-label":"Preview group "+q.title, "aria-haspopup":"dialog",
+                      onClick:event=>window.AlixGroups?.open(event.currentTarget,q,false,s?()=>s(q.id):undefined)
+                    }),
+                    c?.id && V?.id && V.id !== c.id && !q.isGroup && i.jsx("button", {
+                      type: "button",
+                      className: "alix-pp-trigger alix-pp-inbox-trigger",
+                      "data-alix-message-story": V.username,
+                      "aria-label": "Preview profile of " + V.username,
+                      "aria-haspopup": "dialog",
+                      onClick: event => window.AlixProfilePreview?.open(event.currentTarget, V, q.id, false, s ? () => s(q.id) : undefined),
+                    })],
                 },
                 q.id,
               );
@@ -20213,12 +20383,27 @@ function Zu({ conversationId: n, onBack: s, onClose: u }) {
                 className: T,
                 children: i.jsx(nl, { size: 19 }),
               }),
-          y
+          y && !d.data?.conversation.isGroup && i.jsx("button", {
+            type: "button",
+            className: "alix-pp-trigger",
+            "data-alix-message-story": y.username,
+            "aria-label": "Preview profile of " + y.username,
+            "aria-haspopup": "dialog",
+            onClick: event => window.AlixProfilePreview?.open(event.currentTarget, y, n, true),
+            children: i.jsx(Ke, { src: y.avatarUrl, name: y.fullName, size: 46, storyUser: y.username }),
+          }),
+          d.data?.conversation.isGroup ? i.jsxs("button",{
+            type:"button",className:"flex min-w-0 items-center gap-3",
+            onClick:e=>window.AlixGroups?.open(e.currentTarget,d.data.conversation,true),
+            children:[i.jsx("span",{className:"ag-avatar",ref:node=>node && window.AlixGroups?.avatar(node,d.data.conversation)}),
+              i.jsx("strong",{className:"truncate",children:d.data.conversation.title}),
+              d.data.conversation.isVerified && i.jsx(nt,{size:14,label:"Verified group"})]
+          }) : y
             ? i.jsxs(ee, {
                 to: `/u/${y.username}`,
                 className: "flex min-w-0 items-center gap-3",
                 children: [
-                  i.jsx(Ke, { src: y.avatarUrl, name: y.fullName, size: 46 }),
+
                   i.jsxs("span", {
                     className: "min-w-0",
                     children: [
@@ -20247,24 +20432,20 @@ function Zu({ conversationId: n, onBack: s, onClose: u }) {
             className: "ml-auto flex items-center gap-1",
             children: [
               i.jsx("button", {
-                disabled: !0,
-                title: "Voice calls are not available yet",
-                "aria-label": "Voice calls are not available yet",
+                onClick:()=>window.AlixCalls.start(n,"voice"), "aria-label":"Voice call",
                 className:
-                  "hidden h-10 w-10 cursor-not-allowed place-items-center rounded-full text-ink opacity-40 sm:grid",
+                  "hidden h-10 w-10 place-items-center rounded-full text-ink sm:grid",
                 children: i.jsx(FN, { size: 21, strokeWidth: 1.8 }),
               }),
               i.jsx("button", {
-                disabled: !0,
-                title: "Video calls are not available yet",
-                "aria-label": "Video calls are not available yet",
+                onClick:()=>window.AlixCalls.start(n,"video"), "aria-label":"Video call",
                 className:
-                  "hidden h-10 w-10 cursor-not-allowed place-items-center rounded-full text-ink opacity-40 sm:grid",
+                  "hidden h-10 w-10 place-items-center rounded-full text-ink sm:grid",
                 children: i.jsx(lw, { size: 22, strokeWidth: 1.8 }),
               }),
               i.jsx(AlixSlot, { name: "ChatGallery", props: { conversationId: n } }),
               i.jsx(AlixSlot, { name: "ChatAppearance", props: { conversationId: n } }),
-              i.jsx(ee, {
+              !d.data?.conversation.isGroup && i.jsx(ee, {
                 to: y ? `/u/${y.username}` : "/messages",
                 "aria-label": "View profile",
                 className:
@@ -20314,8 +20495,9 @@ function Zu({ conversationId: n, onBack: s, onClose: u }) {
                 const V = q > 0 ? E[q - 1] : void 0,
                   G = q < E.length - 1 ? E[q + 1] : void 0,
                   Z = ly(_, V),
-                  J = !!(V && !Z && V.isMine === _.isMine),
-                  X = !!(G && !ly(G, _) && G.isMine === _.isMine),
+                  sender = d.data?.conversation.participants.find(p=>p.id===_.senderId),
+                  J = !!(V && !Z && V.senderId === _.senderId),
+                  X = !!(G && !ly(G, _) && G.senderId === _.senderId),
                   U = _.isMine;
                 return i.jsxs(
                   "div",
@@ -20340,8 +20522,8 @@ function Zu({ conversationId: n, onBack: s, onClose: u }) {
                               children:
                                 !X &&
                                 i.jsx(Ke, {
-                                  src: y?.avatarUrl,
-                                  name: y?.fullName ?? "ALIX",
+                                  src: sender?.avatarUrl,
+                                  name: sender?.fullName ?? "ALIX",
                                   size: 28,
                                 }),
                             }),
@@ -20376,6 +20558,8 @@ function Zu({ conversationId: n, onBack: s, onClose: u }) {
                               U ? "rounded-l-[1.15rem]" : "rounded-r-[1.15rem]",
                             ),
                             children: [
+                              d.data?.conversation.isGroup && !U && !J && i.jsxs("strong",{className:"ag-sender",children:[sender?.username||"Former member",sender?.isVerified && i.jsx(nt,{size:14,color:sender.badgeColor})]}),
+                              _.announcement && i.jsx("strong",{className:"ag-announcement",children:"Announcement"}),
                               _.story &&
                                 i.jsxs(ee, {
                                   to: `/stories/${_.story.id}`,
@@ -20765,6 +20949,7 @@ function Aw({ mode: n = "normal" }) {
                                       v > 0 &&
                                         i.jsx("span", {
                                           className: "alix-bottom-nav-badge",
+                                          "data-alix-unread-pulse": g === "Notifications" ? "" : undefined,
                                           children: v > 9 ? "9+" : v,
                                         }),
                                     ],
@@ -20831,7 +21016,7 @@ function Aw({ mode: n = "normal" }) {
   );
 }
 function Ow({ mode: n = "normal" }) {
-  const { data: s } = Et(),
+  const { pathname: path } = Zt(),
     c = er().data?.unread ?? 0,
     d = $f(n === "scroll" ? 40 : Number.MAX_SAFE_INTEGER);
   return n === "hidden"
@@ -20840,9 +21025,16 @@ function Ow({ mode: n = "normal" }) {
         className: ae(
           "alix-topbar sticky top-0 z-30 flex h-[3.625rem] items-center justify-between bg-bg/90 px-3.5 pt-[env(safe-area-inset-top)] backdrop-blur-xl transition-transform duration-300 ease-out md:hidden",
           d ? "-translate-y-[120%]" : "translate-y-0",
-          window.location.pathname === "/" && "alix-home-header",
+          path === "/" && "alix-home-header",
         ),
         children: [
+          path === "/" && i.jsx("button", {
+            type: "button",
+            onClick: () => window.AlixNav ? window.AlixNav("/create") : window.location.assign("/create"),
+            "aria-label": "Create a post",
+            className: "alix-figma-cam",
+            children: i.jsx(Gf, { size: 24, strokeWidth: 2.2, "aria-hidden": true }),
+          }),
           i.jsxs(Wa, {
             to: "/",
             "aria-label": "ALIX home",
@@ -20924,11 +21116,15 @@ function Mw({ user: n }) {
       i.jsx(
         "button",
         {
+          disabled: s.isPending || (n.requiredFollow && n.followState === "following"),
+          title: n.requiredFollow && n.followState === "following" ? "Following official ALIX accounts is required" : undefined,
+          "aria-busy": s.isPending,
+          "aria-pressed": n.followState === "following" || n.followState === "requested",
           onClick: () =>
             s.mutate({
               userId: n.id,
               following: n.followState === "following" || n.followState === "requested",
-            }),
+            }, { onError: () => nav_toast("Could not update follow status. Try again.") }),
           className:
             n.followState === "following" || n.followState === "requested"
               ? "rounded-full border border-line px-3 py-1 text-[0.6875rem] font-bold text-muted hover:bg-surface-2"
@@ -21368,14 +21564,14 @@ function Qw({ collapsed: n, onToggle: s }) {
   });
 }
 function Yw() {
-  const n = Xt(),
+  const n = Xt(), { pathname: path } = Zt(),
     { data: s } = Et(),
     u = er(),
     [c, d] = j.useState(""),
     f = $f(),
     h = u.data?.unread ?? 0;
   return i.jsxs("header", {
-    className: `sticky top-0 z-30 hidden h-[70px] items-center gap-4 bg-bg/85 px-6 backdrop-blur-md transition-[transform,opacity] duration-300 ease-out md:flex ${f ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"}${window.location.pathname === "/" ? " alix-home-header" : ""}`,
+    className: `sticky top-0 z-30 hidden h-[70px] items-center gap-4 bg-bg/85 px-6 backdrop-blur-md transition-[transform,opacity] duration-300 ease-out md:flex ${f ? "-translate-y-full opacity-0" : "translate-y-0 opacity-100"}${path === "/" ? " alix-home-header" : ""}`,
     children: [
       i.jsxs("form", {
         onSubmit: (p) => {
@@ -21405,7 +21601,7 @@ function Yw() {
       i.jsxs("div", {
         className: "ml-auto flex items-center gap-1",
         children: [
-          i.jsx("button", {
+          path === "/" && i.jsx("button", {
             onClick: () => n("/create"),
             "aria-label": "Create",
             className:
@@ -21429,8 +21625,11 @@ function Yw() {
               i.jsx(Sa, { size: 19, strokeWidth: 1.8 }),
               h > 0 &&
                 i.jsx("span", {
+                  "data-alix-unread-pulse": "",
+                  "aria-hidden": true,
                   className:
-                    "absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-[var(--surface)]",
+                    "absolute right-0.5 top-0.5 inline-grid min-w-4 place-items-center rounded-full bg-danger px-0.5 text-[9px] font-bold leading-4 text-white ring-2 ring-[var(--surface)]",
+                  children: h > 99 ? "99+" : h,
                 }),
             ],
           }),
@@ -21457,27 +21656,32 @@ function Yw() {
 }
 function Zw() {
   const { pathname: n } = Zt(),
-    s = n === "/reels" ? "hidden" : n === "/" ? "scroll" : "normal",
+    { data: viewer } = Et(),
+    profile = n.match(/^\/(?:u|profile)\/([^/]+)\/?$/i),
+    ownProfile = !!profile && profile[1].toLowerCase() === viewer?.username.toLowerCase(),
+    s = n === "/reels" || profile ? "hidden" : n === "/" ? "scroll" : "normal",
+    inbox = /^\/messages\/?$/.test(n),
     u = n.startsWith("/messages"),
     c = n.startsWith("/reels"),
     d = u || c,
     f =
-      s === "hidden" ? "pb-0" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]",
+      inbox || (s === "hidden" && !profile) ? "pb-0" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))]",
     h = M2({ mutationKey: ["logout"] }) > 0,
     [p, g] = j.useState(!0);
   return i.jsxs("div", {
-    className: `min-h-full bg-bg ${f} md:pb-0${n === "/" ? " alix-home-shell" : ""}`,
+    className: `min-h-full bg-bg ${f} md:pb-0${n === "/" ? " alix-home-shell" : ""}${inbox ? " alix-inbox-shell" : ""}`,
     children: [
       i.jsx(Qw, { collapsed: p, onToggle: () => g((b) => !b) }),
       i.jsxs("div", {
         className: p ? "md:pl-[76px]" : "md:pl-[256px]",
         children: [
-          i.jsx(Ow, { mode: s }),
-          !u && !c && i.jsx(Yw, {}),
+          !inbox && i.jsx(Ow, { mode: s }),
+          !u && !c && (!profile || ownProfile) && i.jsx(Yw, {}),
           i.jsxs("div", {
             className: `mx-auto flex w-full justify-center ${d ? "max-w-[1500px]" : "max-w-[1240px] gap-7 px-0 md:px-6"}`,
             children: [
               i.jsx("main", {
+                "data-alix-path": n,
                 className: `min-w-0 flex-1 ${u ? "pb-0" : c ? "pb-0 md:max-w-none" : "pb-4 md:max-w-[720px]"}`,
                 children: i.jsx(dv, {}),
               }),
@@ -21493,6 +21697,7 @@ function Zw() {
   });
 }
 function Xw() {
+  const alixLoginPage = /^\/login\/?$/.test(Zt().pathname);
   return i.jsxs("div", {
     className: "grid min-h-full lg:grid-cols-[1.05fr_1fr]",
     children: [
@@ -21501,7 +21706,7 @@ function Xw() {
           "relative hidden flex-col justify-between overflow-hidden bg-navy p-10 text-white lg:flex",
         children: [
           i.jsx("img", {
-            src: "/auth-hero.jpg",
+            src: alixLoginPage ? "/assets/alix-login-urban.webp" : "/auth-hero.jpg",
             alt: "",
             "aria-hidden": !0,
             className:
@@ -21603,6 +21808,14 @@ function Xw() {
               className: "mb-7 flex items-center gap-2.5 lg:hidden",
               children: i.jsx(Ol, { height: 34, withWordmark: !0 }),
             }),
+            alixLoginPage && i.jsx("img", {
+              src: "/assets/alix-login-urban.webp",
+              alt: "",
+              "aria-hidden": !0,
+              width: 1672,
+              height: 941,
+              className: "mb-6 block h-36 w-full rounded-2xl object-cover object-center lg:hidden",
+            }),
             i.jsx(dv, {}),
           ],
         }),
@@ -21647,86 +21860,7 @@ const In = {
       "moderator",
     ],
   },
-  Gw = [
-    {
-      id: "hip-hop-02",
-      title: "Hip Hop 02",
-      artist: "Lily J",
-      src: "/music/hip-hop-02.mp3",
-      durationSeconds: 115,
-      genre: "Hip hop",
-      mood: "Confident",
-      license: {
-        name: "Mixkit Stock Music Free License",
-        url: "https://mixkit.co/license/#musicFree",
-      },
-    },
-    {
-      id: "hazy-after-hours",
-      title: "Hazy After Hours",
-      artist: "Alejandro Magaña (A. M.)",
-      src: "/music/hazy-after-hours.mp3",
-      durationSeconds: 127,
-      genre: "Electronic",
-      mood: "Late night",
-      license: {
-        name: "Mixkit Stock Music Free License",
-        url: "https://mixkit.co/license/#musicFree",
-      },
-    },
-    {
-      id: "driving-ambition",
-      title: "Driving Ambition",
-      artist: "Ahjay Stelino",
-      src: "/music/driving-ambition.mp3",
-      durationSeconds: 102,
-      genre: "Cinematic",
-      mood: "Uplifting",
-      license: {
-        name: "Mixkit Stock Music Free License",
-        url: "https://mixkit.co/license/#musicFree",
-      },
-    },
-    {
-      id: "serene-view",
-      title: "Serene View",
-      artist: "Arulo",
-      src: "/music/serene-view.mp3",
-      durationSeconds: 114,
-      genre: "Chill",
-      mood: "Calm",
-      license: {
-        name: "Mixkit Stock Music Free License",
-        url: "https://mixkit.co/license/#musicFree",
-      },
-    },
-    {
-      id: "gimme-that-groove",
-      title: "Gimme that Groove!",
-      artist: "Michael Ramir C.",
-      src: "/music/gimme-that-groove.mp3",
-      durationSeconds: 88,
-      genre: "Funk",
-      mood: "Upbeat",
-      license: {
-        name: "Mixkit Stock Music Free License",
-        url: "https://mixkit.co/license/#musicFree",
-      },
-    },
-    {
-      id: "cat-walk",
-      title: "Cat Walk",
-      artist: "Arulo",
-      src: "/music/cat-walk.mp3",
-      durationSeconds: 124,
-      genre: "House",
-      mood: "Energetic",
-      license: {
-        name: "Mixkit Stock Music Free License",
-        url: "https://mixkit.co/license/#musicFree",
-      },
-    },
-  ];
+  Gw = alixStudioMusic;
 var qe;
 (function (n) {
   n.assertEqual = (d) => {};
@@ -24820,10 +24954,14 @@ function _S({ state: n }) {
 function ES(n) {
   return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
 }
-function kS({ value: n, onChange: s }) {
+function kS({ value: n, onChange: s, variant = "default" }) {
   const u = j.useRef(null),
-    [c, d] = j.useState(null);
-  j.useEffect(() => () => u.current?.pause(), []);
+    [c, d] = j.useState(null), [search, setSearch] = j.useState(""), [genre, setGenre] = j.useState("All");
+  const tracks = Gw.filter(track => (variant !== "story" || genre === "All" || track.genre === genre) && (track.title + " " + track.artist + " " + track.genre).toLowerCase().includes(search.trim().toLowerCase()));
+  j.useLayoutEffect(() => {
+    const preview = u.current;
+    return () => preview?.pause();
+  }, []);
   function f(h, p) {
     const g = u.current;
     if (g) {
@@ -24835,7 +24973,7 @@ function kS({ value: n, onChange: s }) {
     }
   }
   return i.jsxs("section", {
-    className: "overflow-hidden rounded-xl border border-line bg-surface-2",
+    className: "overflow-hidden rounded-xl border border-line bg-surface-2" + (variant === "story" ? " ase-music-library" : ""),
     children: [
       i.jsxs("header", {
         className: "flex items-center gap-2 border-b border-line px-3.5 py-3",
@@ -24862,9 +25000,12 @@ function kS({ value: n, onChange: s }) {
             }),
         ],
       }),
+      i.jsx("input", {type:"search",value:search,onChange:event=>setSearch(event.target.value),placeholder:"Search songs, artists or genres","aria-label":"Search music",className:"w-full px-3 py-2"}),
+      variant === "story" && i.jsx("div", { className: "ase-music-genres", "aria-label": "Music genres", children: ["All", ...new Set(Gw.map(track => track.genre))].map(name => i.jsx("button", { type: "button", "aria-pressed": genre === name, onClick: () => setGenre(name), children: name }, name)) }),
+      !tracks.length && i.jsx("p",{className:"px-3 py-2 text-sm",children:"No matching tracks"}),
       i.jsx("ul", {
         className: "max-h-64 overflow-y-auto",
-        children: Gw.map((h) => {
+        children: tracks.map((h) => {
           const p = n === h.id;
           return i.jsxs(
             "li",
@@ -24917,6 +25058,10 @@ function kS({ value: n, onChange: s }) {
                       ? i.jsx(Yu, { size: 14 })
                       : i.jsx(Vl, { size: 14, className: "ml-0.5" }),
                 }),
+                variant === "story" && i.jsx("button", {
+                  type: "button", className: "ase-music-add", "aria-label": (p ? "Remove " : "Add ") + h.title,
+                  "aria-pressed": p, onClick: () => s(p ? null : h.id), children: p ? "✓" : "+"
+                }),
               ],
             },
             h.id,
@@ -24927,7 +25072,7 @@ function kS({ value: n, onChange: s }) {
         className:
           "border-t border-line px-3.5 py-2 text-[0.625rem] leading-relaxed text-subtle",
         children: [
-          "Music by Mixkit under the",
+          "Music is available under the",
           " ",
           i.jsx("a", {
             href: "https://mixkit.co/license/#musicFree",
@@ -24936,22 +25081,47 @@ function kS({ value: n, onChange: s }) {
             className: "underline hover:text-ink",
             children: "Stock Music Free License",
           }),
-          ". No attribution required.",
+          " or ",
+          i.jsx("a", {
+            href: "https://creativecommons.org/publicdomain/zero/1.0/",
+            target: "_blank",
+            rel: "noreferrer",
+            className: "underline hover:text-ink",
+            children: "CC0 1.0",
+          }),
+          ".",
         ],
       }),
       i.jsx("audio", { ref: u, onEnded: () => d(null) }),
     ],
   });
 }
+function alixPreviousFeedTop(mode, kind) {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem("alix.feed.recent." + mode + "." + kind) || "[]");
+    const ids = Array.isArray(stored) ? stored.filter((id) => typeof id === "string").slice(0, 40) : [];
+    const last = sessionStorage.getItem("alix.feed.last." + mode) || "";
+    if (last.startsWith(kind + ":") && !ids.includes(last.slice(kind.length + 1))) ids.unshift(last.slice(kind.length + 1));
+    return ids.slice(0, 40).join(",");
+  } catch { return ""; }
+}
+async function alixLoadHomePage(url, signal, first) {
+  const data = await Fe(url, signal);
+  if (first && window.AlixHomePreload) {
+    try { await window.AlixHomePreload.prepare(data?.items, signal); } catch (_) {}
+  }
+  return data;
+}
 const TS = (n) => ["feed", n];
+function alixHomePostsUrl(n, s) {
+  return `/api/posts/feed?mode=${n === "newest" ? "home" : n === "recommended" ? "rotate" : n === "following" ? "rotate_following" : n}${n === "recommended" ? "&rank=personalized&fresh=1" : ""}${s ? `&cursor=${encodeURIComponent(s)}` : `&previous=${encodeURIComponent(alixPreviousFeedTop(n, "post"))}`}`;
+}
 function RS(n = "following") {
   return Af({
     queryKey: TS(n),
+    refetchOnWindowFocus: false,
     initialPageParam: "",
-    queryFn: ({ pageParam: s }) =>
-      Fe(
-        `/api/posts/feed?mode=${n}${s ? `&cursor=${encodeURIComponent(s)}` : ""}`,
-      ),
+    queryFn: ({ pageParam: s, signal }) => alixLoadHomePage(alixHomePostsUrl(n, s), signal, !s),
     getNextPageParam: (s) => s.nextCursor ?? void 0,
   });
 }
@@ -24961,75 +25131,97 @@ function zS(n) {
     queryFn: async () => (await Fe(`/api/posts/${n}`)).post,
   });
 }
-function AS() {
-  const n = Te();
-  return Qe({
-    mutationFn: ({ postId: s, liked: u }) =>
-      u ? Bl(`/api/posts/${s}/like`) : Ve(`/api/posts/${s}/like`),
-    onMutate: async ({ postId: s, liked: u }) => {
-      await n.cancelQueries({ queryKey: ["feed"] });
-      const c = n.getQueriesData({ queryKey: ["feed"] });
-      return (
-        n.setQueriesData(
-          { queryKey: ["feed"] },
-          (d) =>
-            d && {
-              ...d,
-              pages: d.pages.map((f) => ({
-                ...f,
-                items: f.items.map((h) =>
-                  h.id === s
-                    ? {
-                        ...h,
-                        likedByMe: !u,
-                        likeCount: Math.max(0, h.likeCount + (u ? -1 : 1)),
-                      }
-                    : h,
-                ),
-              })),
-            },
-        ),
-        { snapshot: c }
-      );
+function alixEngagementQueries(kind, id) {
+  const roots = kind === "post"
+    ? ["feed", "profile-posts", "saved-posts"]
+    : ["reels", "profile-reels"];
+  return { predicate: ({ queryKey: key }) => roots.includes(key[0]) ||
+    (kind === "post" && key[0] === "post" && (id == null || key[1] === id)) };
+}
+function alixMapEngagement(data, id, update) {
+  const map = (item) => item?.id === id ? update(item) : item;
+  if (Array.isArray(data)) return data.map(map);
+  if (data?.pages) return { ...data, pages: data.pages.map((page) => alixMapEngagement(page, id, update)) };
+  if (Array.isArray(data?.items)) return { ...data, items: data.items.map(map) };
+  return map(data);
+}
+function alixUpdateEngagement(client, kind, id, update) {
+  client.setQueriesData(alixEngagementQueries(kind, id), (data) => alixMapEngagement(data, id, update));
+}
+function alixRefreshEngagementQueries(client, kind) {
+  const matches = alixEngagementQueries(kind).predicate;
+  const isLiveFeed = (query) => query.queryKey[0] === "feed" || query.queryKey[0] === "reels";
+  // The displayed feed must keep its current pages while media is playing.
+  client.invalidateQueries({ predicate: (query) => matches(query) && !isLiveFeed(query) });
+  client.invalidateQueries({ predicate: (query) => matches(query) && isLiveFeed(query), refetchType: "none" });
+}
+function useAlixEngagement(kind, action, field, count) {
+  const client = Te(), key = ["alix-engagement", kind, action];
+  const toggle = (item, active) => ({
+    ...item, [field]: active,
+    ...(count && { [count]: Math.max(0, (item[count] || 0) + Number(active) - Number(!!item[field])) }),
+  });
+  const mutation = Qe({
+    mutationKey: key,
+    mutationFn: ({ id, active }) => {
+      const path = `/api/${kind}s/${id}/${action}`;
+      return kind === "reel" || active ? Ve(path) : Bl(path);
     },
-    onError: (s, u, c) => {
-      for (const [d, f] of c?.snapshot ?? []) n.setQueryData(d, f);
+    onMutate: async ({ id, active }) => {
+      const queries = alixEngagementQueries(kind, id);
+      await client.cancelQueries(queries);
+      const previous = [];
+      for (const [queryKey, data] of client.getQueriesData(queries)) {
+        client.setQueryData(queryKey, alixMapEngagement(data, id, (item) => {
+          previous.push([queryKey, item[field], count && item[count]]);
+          return toggle(item, active);
+        }));
+      }
+      return previous;
+    },
+    onSuccess: (result, { id }) => {
+      const active = result?.[action === "like" ? "liked" : action === "save" ? "saved" : "reposted"];
+      if (typeof active !== "boolean") return;
+      alixUpdateEngagement(client, kind, id, (item) => ({
+        ...toggle(item, active),
+        ...(action === "repost" && Number.isFinite(result.repostCount) && { repostCount: result.repostCount }),
+        ...(action === "like" && Number.isFinite(result.likeCount) && { likeCount: result.likeCount }),
+      }));
+    },
+    onError: (_error, { id }, previous) => {
+      for (const [queryKey, active, total] of previous ?? []) {
+        client.setQueryData(queryKey, (data) => alixMapEngagement(data, id, (item) => ({
+          ...item, [field]: active, ...(count && { [count]: total }),
+        })));
+      }
+      nav_toast("Could not update " + action + ". Try again.");
     },
     onSettled: () => {
-      n.invalidateQueries({ queryKey: ["post"] });
-      n.invalidateQueries({ queryKey: ["feed"] });
-      n.invalidateQueries({ queryKey: ["saved-posts"] });
+      // A refetch from one mutation must not overwrite another pending reaction.
+      if (client.isMutating({ mutationKey: key.slice(0, 2) }) === 1) {
+        alixRefreshEngagementQueries(client, kind);
+      }
     },
   });
+  return (item, active = !item[field]) => {
+    if (!client.isMutating({ mutationKey: key, exact: true, predicate: (m) => m.state.variables?.id === item.id })) {
+      mutation.mutate({ id: item.id, active });
+    }
+  };
 }
-function OS() {
-  const n = Te();
-  return Qe({
-    mutationFn: ({ postId: s, saved: u }) =>
-      u ? Bl(`/api/posts/${s}/save`) : Ve(`/api/posts/${s}/save`),
-    onMutate: async ({ postId: s, saved: u }) => {
-      const c = n.getQueriesData({ queryKey: ["feed"] });
-      return (
-        n.setQueriesData(
-          { queryKey: ["feed"] },
-          (d) =>
-            d && {
-              ...d,
-              pages: d.pages.map((f) => ({
-                ...f,
-                items: f.items.map((h) =>
-                  h.id === s ? { ...h, savedByMe: !u } : h,
-                ),
-              })),
-            },
-        ),
-        { snapshot: c }
-      );
-    },
-    onError: (s, u, c) => {
-      for (const [d, f] of c?.snapshot ?? []) n.setQueryData(d, f);
-    },
-  });
+function alixAnimateAction(event) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const button = event.target.closest("button");
+  if (button?.matches("[data-alix-like-button]") && window.AlixEngagement) {
+    const like = button.getAttribute("aria-pressed") !== "true";
+    window.AlixEngagement.press(button, like);
+    if (like) window.AlixEngagement.burst("❤️", { currentTarget: button });
+    return;
+  }
+  const icon = button?.querySelector("svg");
+  if (!icon?.animate) return;
+  icon.getAnimations().forEach((animation) => animation.cancel());
+  icon.animate([{ scale: ".85" }, { scale: "1.22", offset: .55 }, { scale: "1" }], { duration: 240, easing: "ease-out" });
 }
 function MS() {
   const n = Te();
@@ -25115,7 +25307,10 @@ function Vv(n, s, u, c) {
       window.AlixThumbs.extractFromFile
     )
       try {
-        const thumb = await window.AlixThumbs.extractFromFile(n);
+        const thumb = await Promise.race([
+          window.AlixThumbs.extractFromFile(n),
+          new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+        ]);
         thumb && h.append("thumbnail", thumb, "thumbnail.jpg");
       } catch (e) {}
     const p = new XMLHttpRequest();
@@ -25151,11 +25346,17 @@ function HS() {
     },
   });
 }
-function Qv() {
+function alixHomeReelsUrl(homeMode, n) {
+  return `/api/reels?limit=6${homeMode === "newest" ? "&mode=home_latest" : homeMode ? "&mode=home_rotating" + (homeMode === "recommended" ? "&scope=all&rank=personalized&fresh=1" : "") : ""}${n ? `&cursor=${encodeURIComponent(n)}` : homeMode ? `&previous=${encodeURIComponent(alixPreviousFeedTop(homeMode, "reel"))}` : ""}`;
+}
+function Qv(homeMode) {
   return Af({
-    queryKey: ["reels"],
-    queryFn: ({ pageParam: n }) =>
-      Fe(`/api/reels?limit=6${n ? `&cursor=${encodeURIComponent(n)}` : ""}`),
+    queryKey: homeMode ? ["reels", "home", homeMode] : ["reels"],
+    refetchOnWindowFocus: !homeMode,
+    queryFn: ({ pageParam: n, signal }) => {
+      const url = alixHomeReelsUrl(homeMode, n);
+      return homeMode ? alixLoadHomePage(url, signal, !n) : Fe(url, signal);
+    },
     initialPageParam: "",
     getNextPageParam: (n) => n.nextCursor ?? void 0,
   });
@@ -25164,49 +25365,6 @@ function BS() {
   const n = Te();
   return Qe({
     mutationFn: (s) => Ve("/api/reels", s),
-    onSuccess: () => n.invalidateQueries({ queryKey: ["reels"] }),
-  });
-}
-function Yv() {
-  const n = Te();
-  return Qe({
-    mutationFn: ({ reelId: s }) => Ve(`/api/reels/${s}/like`),
-    onMutate: async ({ reelId: s }) => {
-      await n.cancelQueries({ queryKey: ["reels"] });
-      const u = n.getQueryData(["reels"]);
-      return (
-        n.setQueryData(
-          ["reels"],
-          (c) =>
-            c && {
-              ...c,
-              pages: c.pages.map((d) => ({
-                ...d,
-                items: d.items.map((f) =>
-                  f.id === s
-                    ? {
-                        ...f,
-                        likedByMe: !f.likedByMe,
-                        likeCount: f.likeCount + (f.likedByMe ? -1 : 1),
-                      }
-                    : f,
-                ),
-              })),
-            },
-        ),
-        { snapshot: u }
-      );
-    },
-    onError: (s, u, c) => {
-      c?.snapshot && n.setQueryData(["reels"], c.snapshot);
-    },
-    onSettled: () => n.invalidateQueries({ queryKey: ["reels"] }),
-  });
-}
-function Zv() {
-  const n = Te();
-  return Qe({
-    mutationFn: ({ reelId: s }) => Ve(`/api/reels/${s}/save`),
     onSuccess: () => n.invalidateQueries({ queryKey: ["reels"] }),
   });
 }
@@ -25231,7 +25389,10 @@ function Xv() {
   const n = Te();
   return Qe({
     mutationFn: (s) => Ve(`/api/reels/${s}/view`),
-    onSuccess: () => n.invalidateQueries({ queryKey: ["reel-history"] }),
+    onSuccess: (data, id) => {
+      if (Number.isFinite(data?.viewCount)) alixUpdateEngagement(n, "reel", id, (item) => ({ ...item, viewCount: data.viewCount }));
+      n.invalidateQueries({ queryKey: ["reel-history"] });
+    },
   });
 }
 function YS() {
@@ -25680,294 +25841,170 @@ function alixPlainCaption(t) {
     ? t.replace(/\u200B\u200Bmus:[^\u200B]*\u200B\u200B/g, "").trim()
     : t;
 }
+function alixStoryTextShade(color) {
+  const rgb = alixTextPostColor(color) === "#000000" ? "0,0,0" : "255,255,255";
+  return `linear-gradient(to bottom, rgba(${rgb},0), rgba(${rgb},.96) 3rem, rgba(${rgb},.96) calc(100% - 3rem), rgba(${rgb},0))`;
+}
 function musicFromCaption(t) {
   const m = /\u200B\u200Bmus:([^\u200B]+)\u200B\u200B/.exec(t || "");
   if (!m) return null;
   const tr = Gw.find((x) => x.id === m[1]);
   return tr ? { ...tr } : null;
 }
-function WS({ onClose: n, onCreated: s }) {
-  const u = GS(),
-    c = j.useRef(null),
-    [d, f] = j.useState(null),
-    [h, p] = j.useState(null),
-    [g, b] = j.useState(""),
-    [v, y] = j.useState(wy[0]),
-    [w, E] = j.useState(""),
-    [D, T] = j.useState(!1),
-    [_, q] = j.useState(null),
-    [musicPick, setMusicPick] = j.useState(null),
-    [musicOpen, setMusicOpen] = j.useState(!1);
-  function V(Z) {
-    f(Z), h && URL.revokeObjectURL(h), p(Z ? URL.createObjectURL(Z) : null);
-  }
-  async function G() {
-    if (!(!d || D)) {
-      T(!0), q(null);
-      try {
-        const Z = new FormData();
-        Z.set("file", d), Z.set("purpose", "story");
-        const J = await Ii("/api/media/upload", { method: "POST", raw: Z });
-        await u.mutateAsync({
-          mediaId: J.media.id,
-          caption:
-            (musicPick ? w.trim() + alixTagMusic(musicPick) : w.trim()) ||
-            void 0,
-          musicId: musicPick ?? void 0,
-          overlay: g.trim()
-            ? { text: g.trim(), x: 0.5, y: 0.35, color: v, size: 1.5 }
-            : void 0,
-        }),
-          s();
-      } catch (Z) {
-        q(Z.message);
-      } finally {
-        T(!1);
-      }
-    }
-  }
-  return i.jsxs("div", {
-    className:
-      "fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4",
-    role: "dialog",
-    "aria-modal": "true",
+const alixStoryTools = createStoryTools(j, Ii);
+function WS({ onClose, onCreated }) {
+  const mutation = GS();
+  const { data: user } = Et();
+  return H2().createPortal(i.jsx(alixStoryTools.Editor, {
+    onClose, onCreated, account: user?.id,
+    publish: mutation.mutateAsync,
+    Music: kS,
+    withMusic: (caption, music) => caption.trim() + (music ? alixTagMusic(music) : "")
+  }), document.body);
+}
+const Sy = 5e3;
+function AlixStoryProfileAvatar({ src, name, size }) {
+  return i.jsxs("span", {
+    className: "alix-story-profile-avatar",
+    style: { width: size, height: size },
+    "aria-hidden": "true",
     children: [
-      i.jsx("button", {
-        className: "absolute inset-0",
-        "aria-label": "Close",
-        onClick: n,
-      }),
-      i.jsxs("div", {
-        className:
-          "relative z-10 w-full max-w-[420px] overflow-hidden rounded-2xl bg-elevated shadow-2xl",
-        children: [
-          i.jsxs("header", {
-            className: "flex items-center justify-between px-4 py-3",
-            children: [
-              i.jsx("h2", {
-                className: "text-sm font-bold text-ink",
-                children: "New story",
-              }),
-              i.jsx("button", {
-                onClick: n,
-                "aria-label": "Close",
-                className:
-                  "grid h-8 w-8 place-items-center rounded-lg hover:bg-surface-2",
-                children: i.jsx(Yt, { size: 17 }),
-              }),
-            ],
-          }),
-          i.jsxs("div", {
-            className: "px-4 pb-4",
-            children: [
-              h
-                ? i.jsxs("div", {
-                    className:
-                      "relative mx-auto aspect-[9/16] max-h-[46vh] w-fit overflow-hidden rounded-xl bg-black",
-                    children: [
-                      d?.type.startsWith("video/")
-                        ? i.jsx("video", {
-                            src: h,
-                            className: "h-full w-full object-contain",
-                            autoPlay: !0,
-                            muted: !0,
-                            loop: !0,
-                            playsInline: !0,
-                          })
-                        : i.jsx("img", {
-                            src: h,
-                            alt: "Story preview",
-                            className: "h-full w-full object-contain",
-                          }),
-                      g.trim() &&
-                        i.jsx("span", {
-                          className:
-                            "pointer-events-none absolute left-1/2 top-[35%] max-w-[80%] -translate-x-1/2 -translate-y-1/2 text-center text-xl font-bold leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]",
-                          style: { color: v },
-                          children: g,
-                        }),
-                    ],
-                  })
-                : i.jsx("button", {
-                    onClick: () => c.current?.click(),
-                    className:
-                      "grid h-44 w-full place-items-center rounded-xl bg-surface-2 text-sm font-semibold text-muted hover:bg-[var(--surface-3)]",
-                    children: i.jsxs("span", {
-                      className: "flex flex-col items-center gap-2",
-                      children: [
-                        i.jsx(Gf, { size: 22 }),
-                        "Choose a photo or video",
-                      ],
-                    }),
-                  }),
-              i.jsx("input", {
-                ref: c,
-                type: "file",
-                accept: "image/*,video/*",
-                hidden: !0,
-                onChange: (Z) => V(Z.target.files?.[0] ?? null),
-              }),
-              i.jsxs("div", {
-                className: "mt-3 flex flex-col gap-2.5",
-                children: [
-                  i.jsx("input", {
-                    value: g,
-                    onChange: (Z) => b(Z.target.value),
-                    maxLength: 200,
-                    placeholder: "Add text over the photo (optional)",
-                    className:
-                      "h-10 w-full rounded-xl bg-surface-2 px-3.5 text-sm outline-none focus:bg-surface",
-                  }),
-                  g.trim() &&
-                    i.jsx("div", {
-                      className: "flex items-center gap-2",
-                      children: wy.map((Z) =>
-                        i.jsx(
-                          "button",
-                          {
-                            onClick: () => y(Z),
-                            "aria-label": `Text colour ${Z}`,
-                            className: `h-6 w-6 rounded-full ring-2 ring-offset-2 ring-offset-[var(--elevated)] ${v === Z ? "ring-accent" : "ring-transparent"}`,
-                            style: {
-                              background: Z,
-                              boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.12)",
-                            },
-                          },
-                          Z,
-                        ),
-                      ),
-                    }),
-                  i.jsx("input", {
-                    value: w,
-                    onChange: (Z) => E(Z.target.value),
-                    maxLength: 200,
-                    placeholder: "Caption (optional)",
-                    className:
-                      "h-10 w-full rounded-xl bg-surface-2 px-3.5 text-sm outline-none focus:bg-surface",
-                  }),
-                  _ &&
-                    i.jsx("p", {
-                      className: "text-xs text-danger",
-                      children: _,
-                    }),
-                  i.jsxs("div", {
-                    className: "overflow-hidden rounded-xl bg-surface-2",
-                    children: [
-                      i.jsxs("div", {
-                        className: "flex items-center gap-2 px-3 py-2",
-                        children: [
-                          i.jsx(Ki, { size: 15, className: "text-accent" }),
-                          i.jsx("button", {
-                            type: "button",
-                            onClick: () => setMusicOpen((O) => !O),
-                            className:
-                              "min-w-0 flex-1 truncate text-left text-sm font-semibold text-ink",
-                            children: musicPick
-                              ? (Gw.find((O) => O.id === musicPick)?.title ??
-                                "Music selected")
-                              : "Add music to your story",
-                          }),
-                          musicPick &&
-                            i.jsx("button", {
-                              type: "button",
-                              onClick: () => setMusicPick(null),
-                              className: "text-xs font-semibold text-accent",
-                              children: "Remove",
-                            }),
-                        ],
-                      }),
-                      musicOpen &&
-                        i.jsx("div", {
-                          className: "border-t border-line",
-                          children: i.jsx(kS, {
-                            value: musicPick,
-                            onChange: setMusicPick,
-                          }),
-                        }),
-                    ],
-                  }),
-                  i.jsxs("div", {
-                    className: "flex gap-2",
-                    children: [
-                      h &&
-                        i.jsx(Ae, {
-                          variant: "secondary",
-                          onClick: () => c.current?.click(),
-                          fullWidth: !0,
-                          children: "Change",
-                        }),
-                      i.jsx(Ae, {
-                        onClick: G,
-                        disabled: !d,
-                        loading: D,
-                        fullWidth: !0,
-                        children: "Share story",
-                      }),
-                    ],
-                  }),
-                  i.jsx("p", {
-                    className: "text-center text-[0.6875rem] text-subtle",
-                    children: "Stories disappear after 24 hours.",
-                  }),
-                ],
-              }),
-            ],
-          }),
-        ],
+      i.jsx("span", { children: iw(name) }),
+      src && i.jsx("img", {
+        src,
+        alt: "",
+        onError: (event) => { event.currentTarget.hidden = true; },
       }),
     ],
   });
 }
-const Sy = 5e3;
+function AlixStoryLike({ id }) {
+  const [liked, setLiked] = j.useState(false), [ready, setReady] = j.useState(false);
+  const [loadFailed, setLoadFailed] = j.useState(false), [attempt, retry] = j.useState(0);
+  const busy = j.useRef(false);
+  j.useEffect(() => {
+    const request = new AbortController();
+    Fe(`/api/stories/${id}/like`, request.signal).then(result => {
+      if (!request.signal.aborted) { setLiked(result.liked); setReady(true); }
+    }).catch(() => { if (!request.signal.aborted) setLoadFailed(true); });
+    return () => request.abort();
+  }, [id, attempt]);
+  async function toggle(event) {
+    if (busy.current) return;
+    busy.current = true;
+    const next = !liked;
+    setLiked(next);
+    window.AlixEngagement?.press(event.currentTarget, next);
+    if (next) window.AlixEngagement?.burst("❤️", event);
+    try { const result = await Ve(`/api/stories/${id}/like`, { liked: next }); setLiked(result.liked); }
+    catch (error) { setLiked(liked); nav_toast(error.message || "Could not update your story like"); }
+    finally { busy.current = false; }
+  }
+  return i.jsx("button", { type: "button", className: "alix-story-bottom-action alix-story-like",
+    "aria-label": loadFailed ? "Retry loading story like" : liked ? "Unlike story" : "Like story",
+    "aria-pressed": ready ? liked : undefined,
+    onClick: loadFailed ? () => { setLoadFailed(false); retry(value => value + 1); } : toggle,
+    disabled: !ready && !loadFailed,
+    children: i.jsx(Sa, { size: 22 }) });
+}
 function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClose: c }) {
-  const { data: d } = Et(),
+  const storyLocation = Zt(),
+    openedLocation = j.useRef(storyLocation.pathname + storyLocation.search + storyLocation.hash),
+    { data: d } = Et(),
     [f, h] = j.useState(s),
     [p, g] = j.useState(ss),
     [b, v] = j.useState(0),
-    [y, w] = j.useState(!1),
-    [E, D] = j.useState(!0),
+    [manualPause, w] = j.useState(false),
+    [profileOpen, setProfileOpen] = j.useState(false),
+    [reactionPickerOpen, setReactionPickerOpen] = j.useState(false),
+    [E, D] = j.useState(false),
     [T, _] = j.useState(!1),
     [q, V] = j.useState(""),
     [G, Z] = j.useState(!1),
-    [J, X] = j.useState(!1),
+    [J, X] = j.useState(""),
+    [replyError, setReplyError] = j.useState(""),
+    [interrupted, setInterrupted] = j.useState(document.hidden),
+    [holding, setHolding] = j.useState(false),
+    gesture = j.useRef(null),
+    skipTap = j.useRef(false),
+    imageElapsed = j.useRef(0),
+    y = manualPause || holding || interrupted || profileOpen || reactionPickerOpen || G || T || !!J || !!replyError,
+    [activeSticker, setActiveSticker] = j.useState(null),
+    [storyMenu, setStoryMenu] = j.useState(false),
+    storyMenuWasPaused = j.useRef(false),
+    replyLock = j.useRef(false),
+    replyTimer = j.useRef(null),
     [videoLoading, setVideoLoading] = j.useState(!1),
     [videoError, setVideoError] = j.useState(!1),
     U = n[f],
     B = U?.stories[p],
     Bm = B?.music ?? musicFromCaption(B?.caption),
-    fe = d?.id === U?.author.id,
+    fe = d?.id === B?.author?.id,
     pe = KS(),
     Re = FS(),
     Je = PS(T && fe && B ? B.id : null),
     Ut = j.useRef(null),
     musicRef = j.useRef(null),
     ht = j.useCallback(() => {
+      if (replyLock.current) return;
       if ((v(0), !U)) return c();
       if (p < U.stories.length - 1) return g((ue) => ue + 1);
       if (f < n.length - 1) return h((ue) => ue + 1), g(0);
       c();
     }, [U, f, n.length, c, p]),
     Me = j.useCallback(() => {
+      if (replyLock.current) return;
       if ((v(0), p > 0)) return g((ue) => ue - 1);
       if (f > 0) {
-        h((ue) => ue - 1), g(0);
+        h((ue) => ue - 1), g(n[f - 1].stories.length - 1);
         return;
       }
+      imageElapsed.current = 0;
       v(0);
-    }, [f, p]);
+    }, [f, p, n]);
+  j.useEffect(() => () => clearTimeout(replyTimer.current), []);
+  j.useEffect(() => {
+    const visibility = () => setInterrupted(document.hidden);
+    document.addEventListener("visibilitychange",visibility);
+    return () => document.removeEventListener("visibilitychange",visibility);
+  }, []);
+  j.useLayoutEffect(() => {
+    if (openedLocation.current !== storyLocation.pathname + storyLocation.search + storyLocation.hash) {
+      Ut.current?.pause();
+      musicRef.current?.pause();
+      c();
+    }
+  }, [storyLocation.pathname, storyLocation.search, storyLocation.hash, c]);
   j.useEffect(() => {
     !B || fe || B.viewedByMe || pe.mutate(B.id);
   }, [B?.id]),
-    j.useEffect(() => {
+    j.useLayoutEffect(() => {
       const rootEl = document.documentElement;
       rootEl.classList.add("alix-story-viewing");
-      return () => {
-        rootEl.classList.remove("alix-story-viewing");
-        stopStoryPlayback();
-      };
+      window.dispatchEvent(new CustomEvent("alix-feed-video", { detail: "story-viewer" }));
+      return () => rootEl.classList.remove("alix-story-viewing");
     }, []),
+    j.useLayoutEffect(() => {
+      const video = Ut.current, music = musicRef.current;
+      // Capture this story's nodes; the refs may already point to the next story on cleanup.
+      return () => {
+        video?.pause();
+        music?.pause();
+      };
+    }, [B?.id, B?.media?.url, Bm?.src]),
     j.useEffect(() => {
-      stopStoryPlayback();
+      imageElapsed.current = 0;
+      gesture.current = null;
+      setHolding(false);
+      setActiveSticker(null);
+      setStoryMenu(false);
+      _(!1);
+      setReplyError("");
+      V("");
+      clearTimeout(replyTimer.current);
+      X("");
+      setReactionPickerOpen(false);
+      w(false);
       if (B && B.media && B.media.kind === "video") {
         setVideoLoading(true);
         setVideoError(false);
@@ -25978,54 +26015,63 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
     }, [B?.id]),
     j.useEffect(() => {
       if (!B || B.media.kind === "video" || y) return;
-      const ue = Date.now(),
-        Ie = window.setInterval(() => {
-          const ma = Date.now() - ue;
-          v(Math.min(ma / Sy, 1)), ma >= Sy && (window.clearInterval(Ie), ht());
-        }, 60);
-      return () => window.clearInterval(Ie);
+      let previous = performance.now();
+      const timer = window.setInterval(() => {
+        const now = performance.now();
+        imageElapsed.current += now - previous;
+        previous = now;
+        v(Math.min(imageElapsed.current / Sy, 1));
+        if (imageElapsed.current >= Sy) { window.clearInterval(timer); imageElapsed.current = 0; ht(); }
+      }, 60);
+      return () => window.clearInterval(timer);
     }, [B?.id, y, ht]),
     j.useEffect(() => {
-      const ue = Ut.current;
-      ue && (y ? ue.pause() : ue.play().catch(() => {}));
+      const video = Ut.current;
+      if (!video) return;
+      if (y) { video.pause(); return; }
+      let blocked = false, active = true;
+      const retry = () => {
+        if (!active || !video.paused || document.hidden || window.AlixCalls?.hasMediaFocus?.()) return;
+        video.play().then(() => { blocked = false; }).catch(error => { blocked = error?.name === "NotAllowedError"; });
+      };
+      const unlock = () => { if (blocked) retry(); };
+      retry();
+      document.addEventListener("pointerup", unlock);
+      document.addEventListener("keydown", unlock);
+      return () => {
+        active = false;
+        document.removeEventListener("pointerup", unlock);
+        document.removeEventListener("keydown", unlock);
+      };
     }, [y, B?.id]),
     j.useEffect(() => {
-      const a = musicRef.current;
-      if (!a) return;
-      const mu = Bm;
-      if (!mu?.src) {
-        a.removeAttribute("src");
+      const music = musicRef.current;
+      if (!music) return;
+      if (y) {
+        music.pause();
         return;
       }
-      (a.src = mu.src),
-        (a.currentTime = 0),
-        (a.loop = !0),
-        a.play().catch(() => {});
-      return () => {
-        a.pause();
-      };
-    }, [B?.id]),
-    j.useEffect(() => {
-      const a = musicRef.current;
-      a && (y ? a.pause() : a.play().catch(() => {}));
-    }, [y]),
-    j.useEffect(() => {
-      if (!Bm?.src) return;
       const retry = () => {
-        const a = musicRef.current;
-        if (a && !y && a.paused)
-          a.play()
-            .then(() => document.removeEventListener("pointerdown", retry))
-            .catch(() => {});
+        if (musicRef.current === music && music.paused && !document.hidden && !window.AlixCalls?.hasMediaFocus?.()) {
+          music.play().catch(() => {});
+        }
       };
-      document.addEventListener("pointerdown", retry);
-      return () => document.removeEventListener("pointerdown", retry);
-    }, [Bm?.src, y]),
+      document.addEventListener("pointerup", retry);
+      retry();
+      return () => document.removeEventListener("pointerup", retry);
+    }, [B?.id, Bm?.src, y]),
     j.useEffect(() => {
       const ue = (Ie) => {
-        Ie.key === "Escape" && (stopStoryPlayback(), c()),
-          Ie.key === "ArrowRight" && ht(),
-          Ie.key === "ArrowLeft" && Me();
+        if (profileOpen || Ie.defaultPrevented) return;
+        if (Ie.key === "Escape" && storyMenu) {
+          Ie.preventDefault(); closeStoryMenu();
+          document.querySelector('.alix-story-viewer [aria-label="Story options"]')?.focus();
+          return;
+        }
+        if (Ie.key === "Escape") { stopStoryPlayback(); c(); return; }
+        if (Ie.target?.closest?.("input, textarea, select, [contenteditable]") || storyMenu) return;
+        if (Ie.key === "ArrowRight") ht();
+        if (Ie.key === "ArrowLeft") Me();
       };
       return (
         document.addEventListener("keydown", ue),
@@ -26035,14 +26081,17 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
             (document.body.style.overflow = "");
         }
       );
-    }, [ht, Me, c]);
+    }, [ht, Me, c, storyMenu, profileOpen]);
   const P = j.useMemo(() => {
     const ue = B?.overlay;
+    const color = /^#[0-9a-f]{6}$/i.test(ue?.color || "") ? ue.color : "#ffffff";
     return ue?.text
       ? {
           left: `${Math.min(Math.max((ue.x ?? 0.5) * 100, 6), 94)}%`,
           top: `${Math.min(Math.max((ue.y ?? 0.5) * 100, 8), 92)}%`,
-          color: ue.color ?? "#ffffff",
+          color,
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
           fontSize: `${(ue.size ?? 1.4) * 1.1}rem`,
         }
       : null;
@@ -26050,156 +26099,91 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
   if (!U || !B) return null;
   const ce = p > 0 || f > 0,
     de = p < U.stories.length - 1 || f < n.length - 1;
-  async function Ye(ue) {
-    ue.preventDefault();
-    const Ie = q.trim();
-    if (!(!Ie || G || !U || !B)) {
-      Z(!0);
-      try {
-        const ma = await Ve("/api/conversations", { userId: U.author.id });
-        await Ve(`/api/conversations/${ma.id}/messages`, {
-          body: Ie,
-          storyId: B.id,
-        }),
-          V(""),
-          w(!1),
-          X(!0),
-          window.setTimeout(() => X(!1), 2200);
-      } catch {
-      } finally {
-        Z(!1);
+  function Ye(event) {
+    event.preventDefault();
+    return sendStoryReply(q.trim(), false);
+  }
+  async function sendStoryReply(body, reaction, file, reactionVisual, event) {
+    if ((!body && !file) || replyLock.current) return false;
+    clearTimeout(replyTimer.current);
+    X("");
+    const audioReply = file?.type.startsWith("audio/");
+    if (file && (!["image/gif", "image/png", "image/webp", "image/jpeg","audio/webm","audio/mp4"].includes(file.type) || file.size > 10 * 1024 * 1024)) {
+      setReplyError("Choose a supported image, GIF or voice note under 10 MB.");
+      return false;
+    }
+    replyLock.current = true;
+    if (reaction) window.AlixEngagement?.burst(file ? "✨" : (reactionVisual || body || "✨"), event);
+    Z(true); setReplyError("");
+    const storyId = B.id;
+    try {
+      const conversation = await Ve("/api/conversations", { userId: B.author.id });
+      let attachmentId;
+      if (file) {
+        const params = new URLSearchParams({ conversation: conversation.id, kind: audioReply?"audio":"image", mime: file.type, name: file.name });
+        const upload = await Ii("/api/chat/upload?" + params, { method: "POST", raw: file });
+        attachmentId = upload.id;
       }
+      await Ve(`/api/conversations/${conversation.id}/messages`, {
+        body, storyId, storyReply: true, storyReaction: reaction, storyAttachmentId: attachmentId
+      });
+      if (!reaction) V("");
+      X(reaction ? "Reaction sent" : "Reply sent");
+      replyTimer.current = setTimeout(() => X(""), 2200);
+      return true;
+    } catch (error) {
+      setReplyError(error.message || (reaction ? "Could not send your reaction." : "Could not send your reply."));
+      return false;
+    } finally {
+      replyLock.current = false;
+      Z(false);
     }
   }
   function stopStoryPlayback() {
-    try {
-      document.querySelectorAll(".alix-story-viewer video, .alix-story-viewer audio").forEach(function (el) {
-        try { el.pause(); el.muted = true; el.removeAttribute("src"); el.load(); } catch (e) {}
-      });
-      if (Ut.current) { try { Ut.current.pause(); Ut.current.muted = true; Ut.current.removeAttribute("src"); Ut.current.load(); } catch (e) {} }
-      if (musicRef.current) { try { musicRef.current.pause(); musicRef.current.removeAttribute("src"); } catch (e) {} }
-    } catch (e) {}
+    Ut.current?.pause();
+    musicRef.current?.pause();
   }
   const closeStories = () => { stopStoryPlayback(); c(); };
+  function closeStoryMenu() { setStoryMenu(false); w(storyMenuWasPaused.current); }
+  async function shareStory() {
+    const url = `${location.origin}/stories/${B.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "ALIX story", url });
+      else { await navigator.clipboard.writeText(url); nav_toast("Story link copied"); }
+    } catch (err) { if (err?.name !== "AbortError") nav_toast("Could not share this story"); }
+  }
+  function startGesture(event) {
+    if (event.button !== 0 || !event.isPrimary || event.target.closest("a, input, .ase-live, .alix-story-video-error")) return;
+    skipTap.current = false;
+    if (storyMenu) closeStoryMenu();
+    gesture.current = { id:event.pointerId, x:event.clientX, y:event.clientY, time:performance.now() };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_) {}
+    setHolding(true);
+  }
+  function finishGesture(event, cancel = false) {
+    const start = gesture.current;
+    if (!start || start.id !== event.pointerId) return;
+    gesture.current = null;
+    setHolding(false);
+    const dx=event.clientX-start.x, dy=event.clientY-start.y;
+    skipTap.current=cancel||Math.abs(dx)>16||Math.abs(dy)>16||performance.now()-start.time>370;
+    if (cancel || replyLock.current) return;
+    if (dy>70 && dy>Math.abs(dx)*1.3) closeStories();
+    else if (Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.3) {
+      const next=f+(dx<0?1:-1);
+      if (next>=0&&next<n.length) { imageElapsed.current=0; v(0); h(next); g(0); }
+    } else if (!skipTap.current) {
+      const bounds = event.currentTarget.getBoundingClientRect();
+      if (start.x < bounds.left + bounds.width / 2) Me(); else ht();
+    }
+  }
+  function tapStory(event, move) {
+    // Pointer gestures are handled on release; keyboard activation still uses click.
+    if (event.detail === 0) move();
+  }
   const _e =
-    "grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20";
-  return i.jsxs("div", {
-    className:
-      "alix-story-viewer fixed inset-0 z-[60] flex items-center justify-center bg-black/95 md:bg-black",
-    role: "dialog",
-    "aria-modal": "true",
-    children: [
-      i.jsx("button", {
-        onClick: closeStories,
-        "aria-label": "Close stories",
-        className:
-          "absolute right-6 top-6 z-30 hidden h-11 w-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/10 md:grid",
-        children: i.jsx(Yt, { size: 28, strokeWidth: 1.7 }),
-      }),
-      i.jsxs("div", {
-        className:
-          "relative flex h-full w-full items-center justify-center md:h-auto md:w-auto",
-        children: [
-          i.jsxs("div", {
-            className: ae(
-              "relative flex h-full w-full flex-col overflow-hidden bg-black",
-              "md:aspect-[9/16] md:h-[min(89vh,840px)] md:w-auto md:max-w-[calc(100vw-11rem)] md:rounded-2xl md:ring-1 md:ring-white/10",
-            ),
-            children: [
-              i.jsx("div", {
-                className:
-                  "absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex gap-1",
-                children: U.stories.map((ue, Ie) =>
-                  i.jsx(
-                    "span",
-                    {
-                      className:
-                        "h-[3px] flex-1 overflow-hidden rounded-full bg-white/30",
-                      children: i.jsx("span", {
-                        className:
-                          "block h-full rounded-full bg-white transition-[width] duration-100",
-                        style: {
-                          width:
-                            Ie < p ? "100%" : Ie === p ? `${b * 100}%` : "0%",
-                        },
-                      }),
-                    },
-                    ue.id,
-                  ),
-                ),
-              }),
-              i.jsxs("header", {
-                className:
-                  "absolute inset-x-3 top-[max(1.5rem,calc(env(safe-area-inset-top)+0.5rem))] z-20 flex items-center gap-2.5 pt-1",
-                children: [
-                  i.jsx(Ke, {
-                    src: U.author.avatarUrl,
-                    name: U.author.fullName,
-                    size: 36,
-                  }),
-                  i.jsxs("div", {
-                    className: "min-w-0 flex-1",
-                    children: [
-                      i.jsxs("p", {
-                        className:
-                          "flex min-w-0 items-center gap-1 text-[0.8125rem] font-semibold text-white",
-                        children: [
-                          i.jsx("span", {
-                            className: "truncate",
-                            children: U.author.username,
-                          }),
-                          U.author.isVerified &&
-                            i.jsx(nt, { size: 13, color: U.author.badgeColor }),
-                        ],
-                      }),
-                      i.jsxs("p", {
-                        className: "truncate text-[0.6875rem] text-white/65",
-                        children: [da(B.createdAt), u ? ` · ${u}` : ""],
-                      }),
-                    ],
-                  }),
-                  B.media.kind === "video" &&
-                    i.jsx("button", {
-                      onClick: () => D((ue) => !ue),
-                      "aria-label": E ? "Unmute story" : "Mute story",
-                      className: _e,
-                      children: E
-                        ? i.jsx(Rv, { size: 16 })
-                        : i.jsx(Tv, { size: 16 }),
-                    }),
-                  i.jsx("button", {
-                    onClick: () => w((ue) => !ue),
-                    "aria-label": y ? "Play story" : "Pause story",
-                    className: _e,
-                    children: y
-                      ? i.jsx(Vl, { size: 15 })
-                      : i.jsx(Yu, { size: 15 }),
-                  }),
-                  fe &&
-                    i.jsx("button", {
-                      onClick: () => {
-                        confirm("Delete this story?") &&
-                          Re.mutate(B.id, { onSuccess: ht });
-                      },
-                      "aria-label": "Delete story",
-                      className: _e,
-                      children: i.jsx(ac, { size: 15 }),
-                    }),
-                  i.jsx("button", {
-                    onClick: closeStories,
-                    "aria-label": "Close stories",
-                    className: ae(_e, "md:hidden"),
-                    children: i.jsx(Yt, { size: 17 }),
-                  }),
-                ],
-              }),
-              i.jsxs("div", {
-                className: "relative min-h-0 flex-1 overflow-hidden alix-story-stage",
-                onPointerDown: () => w(!0),
-                onPointerUp: () => w(!1),
-                onPointerLeave: () => w(!1),
-                children: [
-                  B.media.kind === "video"
+    "alix-story-control grid h-9 w-9 place-items-center rounded-full transition-colors";
+  const storyMedia = B.media.kind === "video"
                     ? i.jsx(
                         "video",
                         {
@@ -26231,7 +26215,7 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
                           "img",
                           {
                             src: B.media.url,
-                            alt: B.caption || `Story by ${U.author.username}`,
+                            alt: B.caption || `Story by ${B.author.username}`,
                             className: "h-full w-full object-cover",
                             draggable: !1,
                           },
@@ -26246,7 +26230,170 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
                             }),
                           },
                           B.id,
-                        ),
+                        );
+  return i.jsxs("div", {
+    className:
+      "alix-story-viewer fixed inset-0 z-[60] flex items-center justify-center bg-black/95 md:bg-black",
+    role: "dialog",
+    "aria-modal": "true",
+    children: [
+      i.jsx("button", {
+        onClick: closeStories,
+        "aria-label": "Close stories",
+        className:
+          "alix-story-control absolute right-6 top-6 z-30 hidden h-11 w-11 place-items-center rounded-full transition-colors md:grid",
+        children: i.jsx(Yt, { size: 28, strokeWidth: 1.7 }),
+      }),
+      i.jsxs("div", {
+        className:
+          "relative flex h-full w-full items-center justify-center md:h-auto md:w-auto",
+        children: [
+          i.jsxs("div", {
+            className: ae(
+              "alix-story-screen relative flex h-full w-full flex-col overflow-hidden bg-black",
+              "md:aspect-[9/16] md:h-[min(89vh,840px)] md:w-auto md:max-w-[calc(100vw-11rem)] md:rounded-2xl md:ring-1 md:ring-white/10",
+            ),
+            children: [
+              i.jsxs("div", {
+                className: "alix-story-header",
+                children: [
+              i.jsx("div", {
+                className:
+                  "absolute inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 flex gap-1",
+                children: U.stories.map((ue, Ie) =>
+                  i.jsx(
+                    "span",
+                    {
+                      className:
+                        "h-[3px] flex-1 overflow-hidden rounded-full bg-white/30",
+                      children: i.jsx("span", {
+                        className:
+                          "block h-full rounded-full bg-white transition-[width] duration-100",
+                        style: {
+                          width:
+                            Ie < p ? "100%" : Ie === p ? `${b * 100}%` : "0%",
+                        },
+                      }),
+                    },
+                    ue.id,
+                  ),
+                ),
+              }),
+              i.jsxs("header", {
+                className:
+                  "alix-story-profile absolute z-20 flex items-center",
+                children: [
+                  i.jsxs("button", {
+                    type: "button",
+                    className: "alix-story-profile-trigger min-w-0 flex-1",
+                    "aria-label": `Preview @${B.author.username}'s profile`,
+                    onClick: (event) => {
+                      event.stopPropagation();
+                      const opened = window.AlixProfilePreview?.open(event.currentTarget, B.author, null, false, null, {
+                        self: fe,
+                        onClose: () => setProfileOpen(false),
+                      });
+                      if (opened) setProfileOpen(true);
+                      else if (!window.AlixProfilePreview) nav_toast("Profile preview is unavailable. Please try again.");
+                    },
+                    children: [
+                      i.jsx(AlixStoryProfileAvatar, {
+                        src: B.author.avatarUrl,
+                        name: B.author.fullName || B.author.username,
+                        size: 38,
+                      }),
+                      i.jsxs("div", {
+                        className: "alix-story-identity min-w-0 flex-1",
+                        children: [
+                      i.jsxs("p", {
+                        className:
+                          "flex min-w-0 items-center gap-1 text-[0.8125rem] font-semibold",
+                        children: [
+                          i.jsx("span", {
+                            className: "truncate",
+                            children: "@" + B.author.username,
+                          }),
+                          B.author.isVerified &&
+                            i.jsx(nt, { size: 13, color: B.author.badgeColor }),
+                        ],
+                      }),
+                      i.jsxs("p", {
+                        className: "alix-story-profile-meta truncate text-[0.6875rem]",
+                        children: [U.communityGroup ? U.communityGroup.title + " · " : "", da(B.createdAt), u ? ` · ${u}` : ""],
+                      }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  (B.media.kind === "video" || Bm?.src) &&
+                    i.jsx("button", {
+                      onClick: () => D((ue) => !ue),
+                      "aria-label": E ? "Unmute story" : "Mute story",
+                      className: _e,
+                      children: E ? i.jsx(Rv, { size: 16 }) : i.jsx(Tv, { size: 16 }),
+                    }),
+                  i.jsxs("div", {
+                    className: "alix-story-menu-wrap",
+                    children: [
+                      i.jsx("button", {
+                        type: "button", className: _e,
+                        "aria-label": "Story options", "aria-haspopup": "menu", "aria-expanded": storyMenu,
+                        onClick: () => {
+                          if (storyMenu) closeStoryMenu();
+                          else { storyMenuWasPaused.current = manualPause; setStoryMenu(true); w(true); }
+                        },
+                        children: i.jsx(Nv, { size: 17 }),
+                      }),
+                      storyMenu && i.jsxs("div", {
+                        className: "alix-story-menu", role: "menu",
+                        children: [
+                          i.jsx("button", { type: "button", role: "menuitem", autoFocus: true, onClick: () => {
+                            storyMenuWasPaused.current = !storyMenuWasPaused.current;
+                            closeStoryMenu();
+                          }, children: storyMenuWasPaused.current ? "Play story" : "Pause story" }),
+                          i.jsx("button", { type: "button", role: "menuitem", onClick: async () => {
+                            await shareStory(); closeStoryMenu();
+                          }, children: "Share story" }),
+                          i.jsx("button", { type:"button", role:"menuitem", onClick:async()=>{
+                            try { await navigator.clipboard.writeText(location.origin+"/stories/"+B.id); nav_toast("Story link copied"); }
+                            catch { nav_toast("Could not copy this link"); }
+                            closeStoryMenu();
+                          }, children:"Copy link" }),
+                          !fe && i.jsx("button", { type:"button", role:"menuitem", onClick:async()=>{
+                            if (!confirm("Block @"+B.author.username+"?")) return;
+                            try { await Ve("/api/users/"+B.author.id+"/block",{}); closeStories(); nav_toast("Account blocked"); }
+                            catch { nav_toast("Could not block this account"); closeStoryMenu(); }
+                          }, children:"Block account" }),
+                          fe && i.jsx("button", { type: "button", role: "menuitem", onClick: () => {
+                            setStoryMenu(false);
+                            if (confirm("Delete this story?")) Re.mutate(B.id, { onSuccess: ht, onError: () => { w(storyMenuWasPaused.current); nav_toast("Could not delete this story"); } });
+                            else w(storyMenuWasPaused.current);
+                          }, children: "Delete story" }),
+                        ],
+                      }),
+                    ],
+                  }),
+                  i.jsx("button", {
+                    onClick: closeStories,
+                    "aria-label": "Close stories",
+                    className: ae(_e, "md:hidden"),
+                    children: i.jsx(Yt, { size: 27, strokeWidth: 1.65 }),
+                  }),
+                ],
+              }),
+                ],
+              }),
+              i.jsxs("div", {
+                className: "relative min-h-0 flex-1 overflow-hidden alix-story-stage",
+                onPointerDown: startGesture,
+                onPointerUp: event => finishGesture(event),
+                onPointerCancel: event => finishGesture(event,true),
+                onPointerLeave: event => finishGesture(event,true),
+                children: [
+
+                  B.overlay?.scene
+                    ? i.jsx(alixStoryTools.Scene, { scene: B.overlay.scene, media: storyMedia, onActivate: (layer) => { w(true); setActiveSticker(layer); } })
+                    : storyMedia,
                   B.media.kind === "video" && videoLoading && !videoError &&
                     i.jsxs("div", {
                       className: "alix-story-video-loading",
@@ -26273,7 +26420,7 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
                         }),
                       ],
                     }),
-                  i.jsx("audio", { ref: musicRef, loop: !0, preload: "auto" }),
+                  Bm?.src && i.jsx("audio", { ref: musicRef, src: Bm.src, muted: E, loop: !0, preload: "auto" }, B.id + ":" + Bm.src),
                   Bm &&
                     i.jsxs("div", {
                       className:
@@ -26295,27 +26442,30 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
                       ],
                     }),
                   P &&
-                    i.jsx("span", {
-                      className:
-                        "pointer-events-none absolute max-w-[80%] -translate-x-1/2 -translate-y-1/2 text-center font-bold leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]",
-                      style: P,
-                      children: B.overlay?.text,
+                    i.jsx("div", {
+                      className: "pointer-events-none absolute inset-x-0 -translate-y-1/2",
+                      style: { top: P.top, background: alixStoryTextShade(P.color), padding: "3rem 0" },
+                      children: i.jsx("span", {
+                        className: "relative block max-w-[80%] -translate-x-1/2 text-center font-bold leading-snug",
+                        style: { left: P.left, color: P.color, fontSize: P.fontSize, whiteSpace: P.whiteSpace, overflowWrap: P.overflowWrap, width: "max-content" },
+                        children: B.overlay?.text,
+                      }),
                     }),
                   B.caption &&
-                    i.jsx("p", {
-                      className:
-                        "absolute inset-x-4 bottom-4 rounded-xl bg-black/45 px-3 py-2 text-center text-sm text-white backdrop-blur",
-                      children: alixPlainCaption(B.caption),
+                    i.jsx("div", {
+                      className: "pointer-events-none absolute inset-x-0 bottom-0 text-center text-sm text-white",
+                      style: { padding: "2rem 1rem 1rem", background: "linear-gradient(to bottom, transparent, rgba(0,0,0,.88) 35%, rgba(0,0,0,.88))" },
+                      children: i.jsx("p", { children: alixPlainCaption(B.caption) }),
                     }),
                   i.jsx("button", {
                     "aria-label": "Previous story",
-                    onClick: Me,
-                    className: "absolute inset-y-0 left-0 w-1/3",
+                    onClick: event => tapStory(event,Me),
+                    className: "absolute inset-y-0 left-0 w-1/2",
                   }),
                   i.jsx("button", {
                     "aria-label": "Next story",
-                    onClick: ht,
-                    className: "absolute inset-y-0 right-0 w-1/3",
+                    onClick: event => tapStory(event,ht),
+                    className: "absolute inset-y-0 right-0 w-1/2",
                   }),
                   y &&
                     i.jsx("span", {
@@ -26328,9 +26478,10 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
               fe
                 ? i.jsxs("footer", {
                     className:
-                      "relative z-20 shrink-0 bg-black px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:pb-3",
+                      "alix-story-viewer-own relative z-20 shrink-0 bg-black px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:pb-3",
                     children: [
                       i.jsxs("button", {
+                        "aria-label": "Story viewers", "aria-expanded": T, "aria-controls": "alix-story-viewers",
                         onClick: () => _((ue) => !ue),
                         className:
                           "inline-flex items-center gap-1.5 text-[0.75rem] font-semibold text-white/85",
@@ -26344,8 +26495,10 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
                       }),
                       T &&
                         i.jsxs("ul", {
+                          id: "alix-story-viewers",
                           className: "mt-2 max-h-40 overflow-y-auto",
                           children: [
+                            Je.isError && i.jsx("li", { role: "alert", children: i.jsx("button", { type: "button", onClick: () => Je.refetch(), children: "Could not load viewers. Try again" }) }),
                             Je.isPending &&
                               i.jsx("li", {
                                 className: "py-1 text-xs text-white/50",
@@ -26385,13 +26538,22 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
                         }),
                     ],
                   })
-                : i.jsx("form", {
+                : i.jsxs("div", {
+                    className: "alix-story-viewer-reply relative z-20 shrink-0",
+                    children: [
+                  i.jsx(alixStoryTools.ReplyExtras, { key: B.id, send: sendStoryReply, onOpen: setReactionPickerOpen, busy: G }),
+                  i.jsx("div", { className: "alix-story-feedback", role: "status", children: G ? "Sending…" : J }),
+                  replyError && i.jsxs("div", { className: "alix-story-feedback alix-story-feedback-error", children: [
+                    i.jsx("span", { role: "alert", children: replyError }),
+                    i.jsx("button", { type: "button", onClick: () => setReplyError(""), "aria-label": "Dismiss message", children: i.jsx(Yt, { size: 16 }) }),
+                  ] }),
+                  i.jsx("form", {
                     onSubmit: Ye,
                     className:
-                      "relative z-20 flex shrink-0 items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:pb-3",
-                    children: i.jsxs("div", {
+                      "alix-story-reply-form relative z-20 flex shrink-0 items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:pb-3",
+                    children: [i.jsxs("div", {
                       className:
-                        "flex h-11 flex-1 items-center gap-2 rounded-full border border-white/30 px-4",
+                        "alix-story-reply-pill flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-white/30 px-4",
                       children: [
                         i.jsx("input", {
                           value: q,
@@ -26402,25 +26564,29 @@ function lh({ groups: n, startGroup: s = 0, startStory: ss = 0, title: u, onClos
                           onBlur: () => {
                             q.trim() || w(!1);
                           },
-                          placeholder: J
-                            ? "Sent"
-                            : `Reply to ${U.author.username}…`,
-                          "aria-label": `Reply to ${U.author.username}`,
+                          placeholder: "Send message…",
+                          "aria-label": `Reply to ${B.author.username}`,
                           maxLength: 1e3,
                           className:
                             "min-w-0 flex-1 bg-transparent text-[0.8125rem] text-white outline-none placeholder:text-white/55",
                         }),
-                        i.jsx("button", {
+                        i.jsx(alixStoryTools.VoiceReply,{key:B.id,disabled:G,send:file=>sendStoryReply("",false,file),onOpen:setReactionPickerOpen}),
+                      ],
+                    }),
+                    i.jsx(AlixStoryLike, { id: B.id }, B.id),
+                    q.trim() ? i.jsx("button", {
                           type: "submit",
                           disabled: !q.trim() || G,
                           "aria-label": "Send reply",
                           className:
-                            "grid h-8 w-8 shrink-0 place-items-center rounded-full text-white disabled:opacity-40",
-                          children: i.jsx(Ha, { size: 18 }),
-                        }),
-                      ],
-                    }),
+                            "alix-story-bottom-action",
+                          children: i.jsx(Ha, { size: 24 }),
+                        }) : i.jsx("button", { type: "button", className: "alix-story-bottom-action", "aria-label": "Share story", onClick: shareStory, children: i.jsx(Ha, { size: 22 }) }),
+                    ],
                   }),
+                    ],
+                  }),
+              activeSticker && i.jsx(alixStoryTools.ResponseSheet, { key: B.id + activeSticker.id, storyId: B.id, layer: activeSticker, owner: fe, onClose: () => { setActiveSticker(null); w(false); } }),
             ],
           }),
           i.jsx("button", {
@@ -26450,8 +26616,16 @@ function e5() {
     [u, c] = j.useState(null),
     [d, f] = j.useState(!1),
     h = s.data?.groups ?? [],
-    p = h.findIndex((b) => b.author.id === n?.id),
+    p = h.findIndex((b) => !b.communityGroup && b.author.id === n?.id),
     g = p >= 0 ? h[p] : void 0;
+  j.useEffect(() => {
+    if (!n?.id) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("create") !== "story") return;
+    url.searchParams.delete("create");
+    window.history.replaceState(window.history.state, "", url);
+    f(true);
+  }, [n?.id]);
   j.useEffect(() => {
     window.__alixStoryOpen = u !== null;
     u !== null &&
@@ -26467,43 +26641,41 @@ function e5() {
           className:
             "alix-stories-track -mx-1 flex gap-3 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           children: [
-            i.jsxs("button", {
-              onClick: () => (g ? c(p) : f(!0)),
-              className: "alix-story-item",
+            i.jsxs("div", {
+              className: "alix-story-item alix-own-story",
               children: [
-                i.jsxs("span", {
-                  className: "relative",
+                i.jsxs("button", {
+                  type: "button",
+                  className: "alix-own-story-main",
+                  onClick: () => (g ? c(p) : f(!0)),
+                  "aria-label": g ? "View your story" : "Add to your story",
                   children: [
                     i.jsx("span", {
-                      className:
-                        "alix-story-ring " + (g ? "is-unseen" : "is-empty"),
+                      className: "alix-story-ring " + (g ? "is-unseen" : "is-empty"),
                       children: i.jsx("span", {
                         className: "alix-story-ring-inner",
-                        children: i.jsx(Ke, {
-                          src: n?.avatarUrl,
-                          name: n?.fullName ?? "You",
-                          size: 48,
-                        }),
+                        children: i.jsx(AlixStoryProfileAvatar, { src: n?.avatarUrl, name: n?.fullName || n?.username || "You", size: 48 }),
                       }),
                     }),
                     i.jsx("span", {
-                      onClick: (b) => {
-                        b.stopPropagation(), f(!0);
-                      },
-                      role: "button",
-                      tabIndex: 0,
-                      "aria-label": "Add to your story",
-                      className:
-                        "alix-story-plus absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-accent text-white ring-2 ring-[var(--bg)]",
-                      children: i.jsx(Gf, { size: 12, strokeWidth: 3 }),
+                      className: "alix-story-profile-label w-full truncate text-center text-[0.6875rem] font-medium",
+                      children: g ? "Your story" : "Add story",
                     }),
                   ],
                 }),
-                i.jsx("span", {
-                  className:
-                    "w-full truncate text-center text-[0.6875rem] font-medium text-ink",
-                  children: g ? "Your story" : "Add story",
-                }),
+                g
+                  ? i.jsx("button", {
+                      type: "button",
+                      onClick: () => f(!0),
+                      "aria-label": "Add to your story",
+                      className: "alix-story-plus alix-own-story-add alix-own-story-add-button grid place-items-center",
+                      children: i.jsx(Gf, { size: 12, strokeWidth: 3 }),
+                    })
+                  : i.jsx("span", {
+                      "aria-hidden": !0,
+                      className: "alix-story-plus alix-own-story-add grid place-items-center rounded-full bg-accent text-white ring-2 ring-[var(--bg)]",
+                      children: i.jsx(Gf, { size: 12, strokeWidth: 3 }),
+                    }),
               ],
             }),
             s.isPending &&
@@ -26523,7 +26695,7 @@ function e5() {
                 ),
               ),
             h.map((b, v) =>
-              b.author.id === n?.id
+              !b.communityGroup && b.author.id === n?.id
                 ? null
                 : i.jsxs(
                     "button",
@@ -26537,30 +26709,30 @@ function e5() {
                             (b.hasUnseen ? "is-unseen" : "is-seen"),
                           children: i.jsx("span", {
                             className: "alix-story-ring-inner",
-                            children: i.jsx(Ke, {
-                              src: b.author.avatarUrl,
-                              name: b.author.fullName,
+                            children: i.jsx(AlixStoryProfileAvatar, {
+                              src: b.communityGroup ? b.communityGroup.avatarUrl : b.author.avatarUrl,
+                              name: b.communityGroup?.title || b.author.fullName || b.author.username,
                               size: 48,
                             }),
                           }),
                         }),
                         i.jsxs("span", {
-                          className: `flex w-full items-center justify-center gap-1 text-center text-[0.6875rem] ${b.hasUnseen ? "font-semibold text-ink" : "font-medium text-muted"}`,
+                          className: `alix-story-profile-label flex w-full items-center justify-center gap-1 text-center text-[0.6875rem] ${b.hasUnseen ? "font-semibold" : "font-medium"}`,
                           children: [
                             i.jsx("span", {
                               className: "truncate",
-                              children: b.author.username,
+                              children: b.communityGroup?.title || b.author.username,
                             }),
-                            b.author.isVerified &&
+                            (b.communityGroup ? b.communityGroup.isVerified : b.author.isVerified) &&
                               i.jsx(nt, {
                                 size: 11,
-                                color: b.author.badgeColor,
+                                color: b.communityGroup ? "blue" : b.author.badgeColor,
                               }),
                           ],
                         }),
                       ],
                     },
-                    b.author.id,
+                    b.communityGroup ? "group:" + b.communityGroup.id : b.author.id,
                   ),
             ),
           ],
@@ -26809,7 +26981,7 @@ function t5({ post: n, onClose: s }) {
                     : w
                       ? i.jsx("img", {
                           src: w.url ?? void 0,
-                          alt: n.caption,
+                          alt: w.altText || n.caption,
                           className: "max-h-full w-full object-contain",
                         })
                       : i.jsx("span", {
@@ -26919,284 +27091,480 @@ function t5({ post: n, onClose: s }) {
     ],
   });
 }
-function a5({ src: n, media: mediaProp, like: alixLike, liked: alixLiked, postId: alixPostId }) {
-  const [alixMuted, alixToggleMuted] = alixUseMuted(),
-    [alixPoster] = useAlixThumb(mediaProp),
-    s = j.useRef(null),
-    alixInView = j.useRef(!1),
-    [u, c] = j.useState(!0),
-    [d, f] = j.useState(!1),
-    [alixProgress, alixSetProgress] = j.useState(0),
-    [alixBurst, alixSetBurst] = j.useState(0),
-    alixTapRef = j.useRef(0);
+function feedPlaybackAllowed() {
+  return !document.hidden && !document.documentElement.classList.contains("axc-open") && !document.documentElement.classList.contains("alix-story-viewing") && !window.__alixStoryOpen && !/^\/reels(?:\/|$)/.test(location.pathname);
+}
+function a5({ src, media, like, liked, postId, onView, audio }) {
+  const ownAudio = alixUseMuted(true),
+    [muted, setMuted] = audio || ownAudio,
+    [nearViewport, setNearViewport] = j.useState(false),
+    [warmPlayback, setWarmPlayback] = j.useState(false),
+    [poster] = useAlixThumb(media, nearViewport),
+    video = j.useRef(null),
+    frameRequest = j.useRef(null),
+    manualPause = j.useRef(false),
+    blockedAutoplay = j.useRef(false),
+    visibleForAutoplay = j.useRef(false),
+    viewed = j.useRef(false),
+    tap = j.useRef(null),
+    [playing, setPlaying] = j.useState(false),
+    [hasFrame, setHasFrame] = j.useState(false),
+    [buffering, setBuffering] = j.useState(false),
+    [failed, setFailed] = j.useState(false),
+    [metadata, setMetadata] = j.useState(null),
+    [elapsed, setElapsed] = j.useState(0);
+  // Older uploads have no dimensions. Reserve the frame before metadata arrives.
+  const ratio = media?.width > 0 && media?.height > 0 ? media.width / media.height : 4 / 5;
+  // Crop the video surface from the decoded aspect ratio without resizing the card.
+  const sourceRatio = metadata?.aspectRatio || (media?.width > 0 && media?.height > 0 ? ratio : null);
+  const shape = ratio && ratio < 0.85 ? "portrait" : ratio && ratio < 1.2 ? "square" : "landscape";
+  const total = metadata?.duration || (media?.durationMs || 0) / 1e3;
+  const duration = Math.max(0, Math.ceil(total - elapsed));
+  const clock = (duration >= 3600 ? Math.floor(duration / 3600) + ":" : "") +
+    String(Math.floor(duration / 60) % 60).padStart(duration >= 3600 ? 2 : 1, "0") +
+    ":" + String(duration % 60).padStart(2, "0");
   j.useEffect(() => {
-    const p = s.current;
-    return () => {
-      window.setTimeout(() => {
-        p && !p.isConnected && p.pause();
-      }, 0);
-    };
-  }, []);
+    const node = video.current;
+    if (!node) return;
+    if (typeof IntersectionObserver !== "function") { setNearViewport(true); return; }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setNearViewport(true); observer.disconnect(); }
+    }, { rootMargin: "800px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [media?.id]);
   j.useEffect(() => {
-    const p = s.current;
-    if (!p) return;
-    const alixKey = alixPostId || n;
-    const claim = () =>
-      window.dispatchEvent(
-        new CustomEvent("alix-feed-video", { detail: alixKey }),
-      );
-    const onOther = (e) => {
-      e.detail !== alixKey && !p.paused && p.pause();
+    const node = video.current;
+    if (!node) return;
+    const pauseOther = (event) => {
+      if (event.detail !== postId) { blockedAutoplay.current = false; node.pause(); }
     };
-    window.addEventListener("alix-feed-video", onOther);
-    const io = new IntersectionObserver(
-      (entries) => {
-        const e = entries[0];
-        const on = !!(e && e.isIntersecting && e.intersectionRatio >= 0.6);
-        alixInView.current = on;
-        if (on) claim(), p.play().catch(() => {});
-        else p.pause();
-      },
-      { threshold: [0, 0.6] },
-    );
-    return (
-      io.observe(p),
-      () => {
-        io.disconnect(),
-          window.removeEventListener("alix-feed-video", onOther),
-          p.pause();
+    window.addEventListener("alix-feed-video", pauseOther);
+    const update = (entries) => {
+      const entry = entries.at(-1);
+      if (!entry) return;
+      visibleForAutoplay.current = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+      setWarmPlayback(entry.isIntersecting && entry.intersectionRatio >= 0.15);
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.5 && feedPlaybackAllowed()) {
+        if (!manualPause.current && node.paused) startPlayback(node, true);
+      } else if (!entry.isIntersecting || entry.intersectionRatio < 0.25 || !feedPlaybackAllowed()) {
+        node.pause();
       }
-    );
-  }, [alixPostId, n]);
-  const h = () => {
-    const p = s.current;
-    if (!p) return;
-    const now = Date.now();
-    if (now - alixTapRef.current < 300) {
-      alixTapRef.current = 0;
-      alixLiked || (alixLike && alixLike());
-      alixSetBurst((v) => v + 1);
+    };
+    if (typeof IntersectionObserver !== "function") {
+      window.removeEventListener("alix-feed-video", pauseOther);
       return;
     }
-    alixTapRef.current = now;
-    window.setTimeout(() => {
-      if (alixTapRef.current !== now) return;
-      alixTapRef.current = 0;
-      p.paused ? p.play().catch(() => {}) : p.pause();
-    }, 240);
-  };
+    const observer = new IntersectionObserver(update, { threshold: [0.15, 0.25, 0.5] });
+    observer.observe(node);
+    const unlock = (event) => {
+      if (event.target?.closest?.("button, a, input, select, textarea, [role=button], video")) return;
+      if (blockedAutoplay.current && visibleForAutoplay.current && !manualPause.current && node.paused && feedPlaybackAllowed()) startPlayback(node);
+    };
+    document.addEventListener("pointerup", unlock);
+    document.addEventListener("keydown", unlock);
+    const pauseHidden = () => {
+      if (document.hidden) node.pause();
+      else { observer.unobserve(node); observer.observe(node); }
+    };
+    document.addEventListener("visibilitychange", pauseHidden);
+    return () => {
+      observer.disconnect();
+      clearTimeout(tap.current);
+      window.removeEventListener("alix-feed-video", pauseOther);
+      document.removeEventListener("visibilitychange", pauseHidden);
+      document.removeEventListener("pointerup", unlock);
+      document.removeEventListener("keydown", unlock);
+      blockedAutoplay.current = false;
+      visibleForAutoplay.current = false;
+      node.pause();
+    };
+  }, [src, postId]);
+  j.useEffect(() => {
+    setFailed(false); setBuffering(false); setHasFrame(false);
+    const node = video.current;
+    return () => {
+      if (frameRequest.current !== null && node?.cancelVideoFrameCallback) node.cancelVideoFrameCallback(frameRequest.current);
+      frameRequest.current = null;
+    };
+  }, [src]);
+  function revealVideoFrame(node) {
+    if (frameRequest.current !== null && node.cancelVideoFrameCallback) node.cancelVideoFrameCallback(frameRequest.current);
+    if (typeof node.requestVideoFrameCallback === "function") {
+      frameRequest.current = node.requestVideoFrameCallback(() => {
+        frameRequest.current = null;
+        if (video.current === node) setHasFrame(true);
+      });
+    } else {
+      requestAnimationFrame(() => { if (video.current === node && !node.paused) setHasFrame(true); });
+    }
+  }
+  function startPlayback(node, auto = false) {
+    if (window.AlixCalls?.hasMediaFocus?.()) return;
+    if (node.readyState < 3) setBuffering(true);
+    const failed = error => {
+      blockedAutoplay.current = error?.name === "NotAllowedError";
+      if (node.paused) setBuffering(false);
+    };
+    node.play().then(() => { blockedAutoplay.current = false; }).catch(error => {
+      if (auto && error?.name === "NotAllowedError" && !node.muted && node.isConnected &&
+          node.paused && visibleForAutoplay.current && !manualPause.current &&
+          feedPlaybackAllowed() && !window.AlixCalls?.hasMediaFocus?.()) {
+        node.muted = true;
+        setMuted(true);
+        node.play().then(() => { blockedAutoplay.current = false; }).catch(failed);
+      } else failed(error);
+    });
+  }
+  function retryPlayback(event) {
+    event.stopPropagation();
+    const node = video.current;
+    if (!node || !src || !feedPlaybackAllowed()) return;
+    setFailed(false);
+    manualPause.current = false;
+    node.load();
+    startPlayback(node);
+  }
+  function togglePlayback() {
+    const node = video.current;
+    if (!node || !feedPlaybackAllowed()) return;
+    manualPause.current = !node.paused;
+    if (node.paused) startPlayback(node);
+    else node.pause();
+  }
+  function seekPaused(event, delta) {
+    event.preventDefault();
+    event.stopPropagation();
+    const node = video.current;
+    if (!node || !node.paused || !Number.isFinite(node.duration) || node.duration <= 0) return;
+    if (tap.current !== null) { clearTimeout(tap.current); tap.current = null; }
+    manualPause.current = true;
+    let target = Math.max(0, Math.min(node.duration, node.currentTime + delta));
+    // Some media expose only a subset of their duration as seekable.
+    if (node.seekable.length) {
+      let nearest = null;
+      for (let n = 0; n < node.seekable.length; n += 1) {
+        const start = node.seekable.start(n), end = node.seekable.end(n);
+        const candidate = Math.max(start, Math.min(end, target));
+        if (nearest === null || Math.abs(candidate - target) < Math.abs(nearest - target)) nearest = candidate;
+      }
+      if (nearest !== null) target = nearest;
+    }
+    try { node.currentTime = target; setElapsed(Math.floor(target)); } catch {}
+  }
+  function surfaceTap(event) {
+    event.stopPropagation();
+    if (tap.current !== null) {
+      clearTimeout(tap.current);
+      tap.current = null;
+      window.AlixEngagement?.burst("❤️", event);
+      if (!liked && like) like();
+    } else {
+      tap.current = setTimeout(() => { tap.current = null; togglePlayback(); }, 270);
+    }
+  }
   return i.jsxs("div", {
-    className: "relative",
+    className: "alix-feed-player",
+    "data-shape": shape,
+    style: {
+      "--alix-video-ratio": Math.min(2.4, Math.max(0.5, ratio)),
+      "--alix-source-ratio": sourceRatio ?? undefined,
+    },
+    "data-source-sized": sourceRatio ? "" : undefined,
+    "data-playing": playing,
+    "data-buffering": buffering && !failed,
     children: [
+      !hasFrame && i.jsx("div", {
+        className: "alix-feed-video-cover", "aria-hidden": true,
+        children: poster && i.jsx("img", {
+          src: poster, alt: "", loading: nearViewport ? "eager" : "lazy", decoding: "async",
+          onError: (event) => { event.currentTarget.hidden = true; },
+        }, poster),
+      }),
       i.jsx("video", {
-        ref: s,
-        src: n,
-        poster:
-          alixPoster || (mediaProp && mediaProp.thumbUrl) || void 0,
-        controls: !1,
-        muted: alixMuted,
-        loop: !0,
-        playsInline: !0,
-        preload: "metadata",
-        disablePictureInPicture: !0,
-        disableRemotePlayback: !0,
-        onClick: h,
-        onCanPlay: (p) => {
-          c(!1), alixInView.current && p.currentTarget.play().catch(() => {});
+        ref: video,
+        src,
+        muted,
+        loop: true,
+        playsInline: true,
+        preload: warmPlayback ? "auto" : nearViewport ? "metadata" : "none",
+        disablePictureInPicture: true,
+        onClick: surfaceTap,
+        onTimeUpdate: ({ currentTarget: node }) => setElapsed(Math.floor(node.currentTime)),
+        onEmptied: ({ currentTarget }) => {
+          if (frameRequest.current !== null && currentTarget.cancelVideoFrameCallback) currentTarget.cancelVideoFrameCallback(frameRequest.current);
+          frameRequest.current = null; setHasFrame(false); setElapsed(0); setMetadata(null);
         },
-        onPlay: () => f(!1),
-        onPause: () => f(!0),
-        onPlaying: () => c(!1),
-        onWaiting: () => c(!0),
-        onStalled: () => c(!0),
-        onError: () => c(!1),
-        onTimeUpdate: (p) => {
-          const v = p.currentTarget;
-          alixSetProgress(v.duration ? v.currentTime / v.duration : 0);
+        onLoadedMetadata: ({ currentTarget: node }) => setMetadata({
+          duration: Number.isFinite(node.duration) ? node.duration : 0,
+          aspectRatio: node.videoHeight > 0 ? node.videoWidth / node.videoHeight : null,
+        }),
+        onPlay: ({ currentTarget }) => {
+          if (!feedPlaybackAllowed()) { currentTarget.pause(); return; }
+          setPlaying(true);
+          window.dispatchEvent(new CustomEvent("alix-feed-video", { detail: postId }));
+          if (!viewed.current && onView) { viewed.current = true; onView(); }
         },
-        className:
-          "alix-feed-video-el max-h-[75vh] w-full cursor-pointer bg-black object-contain",
+        onWaiting: ({ currentTarget }) => { if (!currentTarget.paused) setBuffering(true); },
+        onSeeking: ({ currentTarget }) => { if (!currentTarget.paused && currentTarget.readyState < 3) setBuffering(true); },
+        onPlaying: ({ currentTarget }) => { revealVideoFrame(currentTarget); setBuffering(false); },
+        onPause: () => { setPlaying(false); setBuffering(false); },
+        onCanPlay: () => { setFailed(false); },
+        onError: ({ currentTarget }) => {
+          if (frameRequest.current !== null && currentTarget.cancelVideoFrameCallback) currentTarget.cancelVideoFrameCallback(frameRequest.current);
+          frameRequest.current = null; setHasFrame(false); setFailed(true); setPlaying(false); setBuffering(false);
+        },
+        className: "alix-feed-video-el",
       }),
-      u &&
-        i.jsx("div", {
-          className:
-            "pointer-events-none absolute inset-0 grid place-items-center bg-black/25",
-          children: i.jsxs("span", {
-            className:
-              "grid h-12 w-12 place-items-center rounded-full bg-black/55 text-white backdrop-blur",
+      (buffering || (!hasFrame && !poster && warmPlayback)) && !failed && i.jsxs("div", {
+        className: "alix-feed-loading", role: "status",
+        children: [i.jsx("span", { className: "axr-loader-ring", "aria-hidden": true }), i.jsx("span", {children: "Loading video"})],
+      }),
+      failed
+        ? i.jsxs("div", {
+            className: "alix-player-error",
+            style: { alignContent: "center", gap: "10px" },
             children: [
-              i.jsx(Ml, {
-                size: 24,
-                className: "animate-spin",
-                "aria-hidden": !0,
-              }),
-              i.jsx("span", {
-                className: "sr-only",
-                children: "Loading video",
-              }),
+              i.jsx("span", { role: "status", children: "Video couldn’t load" }),
+              i.jsx("button", { type: "button", onClick: retryPlayback, className: "rounded-lg border border-white/60 px-3 py-2 text-white", children: "Retry video" }),
             ],
-          }),
-        }),
-      !u &&
-        d &&
-        i.jsx("button", {
-          type: "button",
-          onClick: h,
-          "aria-label": "Play video",
-          className: "absolute inset-0 grid place-items-center bg-black/20",
-          children: i.jsx("span", {
-            className:
-              "grid h-14 w-14 place-items-center rounded-full bg-black/55 text-white backdrop-blur",
-            children: i.jsx(Vl, {
-              size: 26,
-              fill: "currentColor",
-              className: "ml-0.5",
-              "aria-hidden": !0,
-            }),
-          }),
-        }),
-      alixBurst > 0 &&
-        i.jsx(
-          "span",
-          {
-            "aria-hidden": !0,
-            className:
-              "alix-like-burst alix-feed-heart pointer-events-none absolute inset-0 z-30 grid place-items-center",
-            children: i.jsx(Sa, {
-              size: 88,
-              className:
-                "fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]",
-            }),
-          },
-          alixBurst,
-        ),
-      i.jsx("button", {
-        type: "button",
-        onClick: (E) => {
-          E.preventDefault(), E.stopPropagation(), alixToggleMuted();
-        },
-        "aria-label": alixMuted ? "Unmute video" : "Mute video",
-        className:
-          "absolute bottom-3 right-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white shadow-lg ring-1 ring-white/20 backdrop-blur",
-        children: alixMuted ? i.jsx(Rv, { size: 17 }) : i.jsx(Tv, { size: 17 }),
-      }),
-      i.jsx("span", {
-        className: "alix-feed-progress",
-        "aria-hidden": !0,
-        children: i.jsx("span", {
-          style: {
-            width: Math.max(0, Math.min(1, alixProgress)) * 100 + "%",
-          },
-        }),
-      }),
+          })
+        : [
+            i.jsx("button", {
+              type: "button", className: "alix-player-toggle",
+              "aria-label": playing ? "Pause video" : "Play video",
+              onClick: (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                togglePlayback();
+              },
+              children: i.jsx(playing ? Yu : Vl, { size: 19, fill: "currentColor", "aria-hidden": true }),
+            }, "play"),
+            ...(!playing ? [-10, 10].map((seconds) => i.jsxs("button", {
+              type: "button",
+              className: seconds < 0 ? "alix-player-seek alix-player-seek-back" : "alix-player-seek alix-player-seek-forward",
+              "aria-label": seconds < 0 ? "Rewind 10 seconds" : "Forward 10 seconds",
+              disabled: !metadata?.duration,
+              onClick: (event) => seekPaused(event, seconds),
+              onDoubleClick: (event) => { event.preventDefault(); event.stopPropagation(); },
+              children: [
+                i.jsx("svg", { viewBox: "0 0 24 24", width: 24, height: 24, fill: "none",
+                  stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round",
+                  "aria-hidden": true, style: seconds < 0 ? { transform: "scaleX(-1)" } : undefined,
+                  children: i.jsx("path", { d: "M20 8V3l-3 3a8 8 0 1 0 3 6" }) }),
+                i.jsx("span", { className: "alix-player-seek-number", "aria-hidden": true, children: "10" }),
+              ],
+            }, seconds)) : []),
+            i.jsx("button", {
+              type: "button", className: "alix-player-mute",
+              "aria-label": muted ? "Unmute feed videos" : "Mute feed videos",
+              onClick: (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (video.current) video.current.muted = !muted;
+                setMuted(!muted);
+              },
+              children: i.jsx(muted ? Rv : Tv, { size: 16, "aria-hidden": true }),
+            }, "mute"),
+            total > 0 && i.jsx("span", {
+              className: "alix-player-duration", "aria-label": "Time remaining " + clock, children: clock,
+            }, "duration"),
+          ],
     ],
   });
 }
 function n5({ music: n }) {
-  const s = j.useRef(null),
-    T = j.useRef(null),
-    M = j.useRef(!1),
-    [u, c] = j.useState(!1);
+  const s = j.useRef(null), T = j.useRef(null), visible = j.useRef(false),
+    manualPause = j.useRef(false), displaced = j.useRef(false), autoplayBlocked = j.useRef(false),
+    [muted, setMuted] = alixUseMuted(true),
+    [playing, setPlaying] = j.useState(false);
+  const allowed = () => feedPlaybackAllowed() && !window.AlixCalls?.hasMediaFocus?.();
+  function requestStart(node) {
+    node.volume = 0.65;
+    node.play().then(() => { autoplayBlocked.current = false; }).catch((error) => {
+      autoplayBlocked.current = error?.name === "NotAllowedError";
+      setPlaying(false);
+    });
+  }
   j.useEffect(() => {
-    const f = s.current,
-      E = T.current;
-    if (!f || !E) return;
-    let V = !0;
-    const P = () => {
-      M.current || !f.paused || ((f.volume = 0.65), f.play().catch(() => {}));
+    const node = s.current, panel = T.current;
+    if (!node || !panel) return;
+    // Use the post, not the small track control, to decide what is on screen.
+    const post = panel.closest(".alix-feed-card") || panel;
+    const stopForOther = (event) => {
+      if (event?.detail === node) return;
+      displaced.current = true;
+      node.pause();
     };
-    const D = new IntersectionObserver(
-      (y) => {
-        const w = y[0];
-        w &&
-          ((V = w.isIntersecting && w.intersectionRatio >= 0.5),
-          V ? P() : f.pause());
-      },
-      { threshold: [0, 0.5] },
-    );
-    D.observe(E);
-    const U = () => {
-      V && P();
+    const otherMedia = (event) => {
+      if (event.target !== node && /^(AUDIO|VIDEO)$/.test(event.target?.tagName)) stopForOther(event);
     };
-    document.addEventListener("pointerdown", U, !0),
-      document.addEventListener("touchstart", U, !0),
-      document.addEventListener("keydown", U);
+    const start = () => {
+      if (!visible.current || manualPause.current || displaced.current || !allowed() || !node.paused) return;
+      requestStart(node);
+    };
+    // Some browsers block even muted audio until a user gesture. Retry only
+    // an otherwise eligible autoplay, never an explicit pause or other player.
+    const onGesture = (event) => {
+      if (!autoplayBlocked.current || event.target?.closest?.("button, a, input, select, textarea, [role=button], video")) return;
+      start();
+    };
+    const updateVisibility = (entry) => {
+      if (!entry) return;
+      if (!entry.isIntersecting || entry.intersectionRatio < 0.25) {
+        visible.current = false;
+        displaced.current = false;
+        node.pause();
+      } else if (entry.intersectionRatio >= 0.5) {
+        // A different player may have started while this post was off screen.
+        if (!visible.current) displaced.current = false;
+        visible.current = true;
+        start();
+      }
+    };
+    const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver(
+      (entries) => updateVisibility(entries.at(-1)), { threshold: [0.25, 0.5] },
+    ) : null;
+    const checkViewport = () => {
+      const rect = post.getBoundingClientRect();
+      const width = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+      const height = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+      const ratio = rect.width > 0 && rect.height > 0 ? width * height / (rect.width * rect.height) : 0;
+      updateVisibility({ isIntersecting: ratio > 0, intersectionRatio: ratio });
+    };
+    if (observer) observer.observe(post);
+    else {
+      window.addEventListener("scroll", checkViewport, { passive: true });
+      window.addEventListener("resize", checkViewport);
+      checkViewport();
+    }
+    const onVisibility = () => {
+      if (document.hidden) node.pause();
+      else if (observer) { observer.unobserve(post); observer.observe(post); }
+      else checkViewport();
+    };
+    document.addEventListener("play", otherMedia, true);
+    document.addEventListener("pointerup", onGesture, true);
+    document.addEventListener("keydown", onGesture, true);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("alix-feed-video", stopForOther);
+    const onPageHide = () => node.pause();
+    const onPageShow = () => { if (observer) { observer.unobserve(post); observer.observe(post); } else checkViewport(); };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
-      D.disconnect(),
-        document.removeEventListener("pointerdown", U, !0),
-        document.removeEventListener("touchstart", U, !0),
-        document.removeEventListener("keydown", U),
-        f.pause();
+      observer?.disconnect();
+      if (!observer) { window.removeEventListener("scroll", checkViewport); window.removeEventListener("resize", checkViewport); }
+      document.removeEventListener("play", otherMedia, true);
+      document.removeEventListener("pointerup", onGesture, true);
+      document.removeEventListener("keydown", onGesture, true);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("alix-feed-video", stopForOther);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+      node.pause();
     };
-  }, []);
-  function d() {
-    const f = s.current;
-    f &&
-      (f.paused
-        ? ((M.current = !1), (f.volume = 0.65), f.play().catch(() => c(!1)))
-        : ((M.current = !0), f.pause()));
+  }, [n.src]);
+  function togglePlayback() {
+    const node = s.current;
+    if (!node || !visible.current || !allowed()) return;
+    if (!node.paused) { manualPause.current = true; node.pause(); return; }
+    manualPause.current = false;
+    displaced.current = false;
+    requestStart(node);
+  }
+  function toggleSound() {
+    const node = s.current;
+    if (!node) return;
+    node.muted = !muted;
+    setMuted(!muted);
+    // An explicit unmute is also a user gesture that can unlock playback.
+    if (muted && node.paused && visible.current && !manualPause.current && !displaced.current && allowed()) requestStart(node);
   }
   return i.jsxs("div", {
     ref: T,
-    className: "flex items-center gap-2 bg-black px-3 py-2 text-white",
+    className: "alix-post-track flex items-center gap-2 px-3 py-2",
     children: [
       i.jsx("button", {
         type: "button",
-        onClick: d,
-        "aria-pressed": u,
-        "aria-label": u ? `Pause ${n.title}` : `Play ${n.title}`,
-        className:
-          "grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15 hover:bg-white/25",
-        children: u
-          ? i.jsx(Yu, { size: 14 })
-          : i.jsx(Vl, { size: 14, className: "ml-0.5" }),
+        onClick: togglePlayback,
+        "aria-pressed": playing,
+        "aria-label": playing ? `Pause ${n.title}` : `Play ${n.title}`,
+        className: "grid h-8 w-8 shrink-0 place-items-center rounded-full alix-post-track-play",
+        children: playing ? i.jsx(Yu, { size: 14 }) : i.jsx(Vl, { size: 14, className: "ml-0.5" }),
       }),
-      i.jsx(Ki, { size: 14, className: "shrink-0 text-white/70" }),
+      i.jsx(Ki, { size: 14, className: "shrink-0" }),
       i.jsxs("p", {
         className: "min-w-0 flex-1 truncate text-[0.75rem] font-semibold",
-        children: [
-          n.title,
-          " ",
-          i.jsxs("span", {
-            className: "font-normal text-white/60",
-            children: ["· ", n.artist],
-          }),
-        ],
+        children: [n.title, " ", i.jsxs("span", { className: "font-normal alix-post-track-artist", children: ["· ", n.artist] })],
+      }),
+      i.jsx("button", {
+        type: "button", onClick: toggleSound, "aria-label": muted ? "Unmute feed music" : "Mute feed music",
+        className: "grid h-8 w-8 shrink-0 place-items-center rounded-full alix-post-track-sound",
+        children: i.jsx(muted ? Rv : Tv, { size: 16 }),
       }),
       i.jsx("audio", {
-        ref: s,
-        src: n.src,
-        loop: !0,
-        preload: "auto",
-        onPlay: () => c(!0),
-        onPause: () => c(!1),
+        ref: s, src: n.src, loop: true, muted, preload: "none",
+        onPlay: ({ currentTarget }) => {
+          if (!visible.current || !allowed() || currentTarget.paused) { currentTarget.pause(); return; }
+          setPlaying(true);
+          window.dispatchEvent(new CustomEvent("alix-feed-video", { detail: currentTarget }));
+        },
+        onPause: () => setPlaying(false),
       }),
     ],
   });
 }
-function Kv({ post: n }) {
+function alixTextPostColor(background, preferred) {
+  function luminance(hex) {
+    const channels = hex.slice(1).match(/../g).map((pair) => {
+      const value = parseInt(pair, 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  }
+  const bg = luminance(background);
+  const fg = /^#[0-9a-f]{6}$/i.test(preferred || "") ? luminance(preferred) : null;
+  if (fg !== null && (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05) >= 4.5) return preferred;
+  return bg > 0.179 ? "#000000" : "#ffffff";
+}
+function Kv({ post: n, openDiscussion = false }) {
   const { data: s } = Et(),
-    u = AS(),
-    c = OS(),
+    qc = Te(),
+    likePost = useAlixEngagement("post", "like", "likedByMe", "likeCount"),
+    savePost = useAlixEngagement("post", "save", "savedByMe"),
+    repost = useAlixEngagement("post", "repost", "repostedByMe", "repostCount"),
     d = MS(),
     [f, h] = j.useState(!1),
     [p, g] = j.useState(!1),
     [b, v] = j.useState(0),
     [alixHidden, alixHide] = j.useState(!1),
-    [alixReposted, alixSetReposted] = j.useState(!!n.repostedByMe),
-    [alixRepostCount, alixSetRepostCount] = j.useState(n.repostCount || 0),
     [alixCaptionOpen, alixSetCaptionOpen] = j.useState(!1),
     alixLongCaption = (n.caption || "").length > 120,
     y = s?.id === n.author.id,
     w = n.media[b] ?? n.media[0];
+  const alixCommentButton = j.useRef(null);
+  const alixViewRef = j.useRef(null);
+  j.useEffect(() => {
+    if (alixHidden || !n.id || !s?.id || !alixViewRef.current || !window.AlixViews) return;
+    return window.AlixViews.watch(alixViewRef.current, n.id, (count) =>
+      alixUpdateEngagement(qc, "post", n.id, (item) => ({ ...item, viewCount: count })));
+  }, [n.id, s?.id, alixHidden, qc]);
+  j.useEffect(() => {
+    if (openDiscussion) alixCommentButton.current?.click();
+  }, [openDiscussion, n.id]);
   if (alixHidden) return null;
   const alixThemedText = !w && !!(n.textBg && /^#[0-9a-fA-F]{6}$/.test(n.textBg));
-  const alixAudienceRaw = String(n.visibility || n.audience || n.privacy || "").toLowerCase();
+  // The regular posts API exposes public posts without an audience field.
+  const alixAudienceRaw = String(n.visibility ?? n.audience ?? n.privacy ?? "public").toLowerCase();
+  const alixPublicPost = alixAudienceRaw === "public" || alixAudienceRaw === "everyone";
   const alixAudience = ({ public: "Public", followers: "Followers", private: "Private", everyone: "Everyone", close_friends: "Close friends" })[alixAudienceRaw] || "";
   return i.jsxs("article", {
+    ref: alixViewRef,
     className: ae("alix-feed-card", !w && "alix-text-only", alixThemedText && "alix-text-post alix-text-post-themed"),
     style: alixThemedText ? { background: "transparent" } : void 0,
     children: [
+      n.recommendation === "suggested" && i.jsx("div", { className: "alix-discovery-label", children: "Suggested for you" }),
       n.repostedBy
         ? i.jsxs("div", {
             className:
@@ -27235,7 +27603,9 @@ function Kv({ post: n }) {
       i.jsxs("header", {
         className: "alix-tp-head flex items-center gap-2.5 px-3.5 py-3",
         children: [
-          i.jsx(ee, {
+          (n.memberCircle || n.publicCircle)
+            ? i.jsx(Ke, { src: (n.memberCircle || n.publicCircle).avatarUrl, name: (n.memberCircle || n.publicCircle).name, size: 38 })
+            : i.jsx(ee, {
             to: `/u/${n.author.username}`,
             className: "alix-tp-avatar shrink-0",
             children: i.jsx(Ke, {
@@ -27248,6 +27618,11 @@ function Kv({ post: n }) {
           i.jsxs("div", {
             className: "alix-tp-who min-w-0 flex-1",
             children: [
+              (n.memberCircle || n.publicCircle) && i.jsxs("div", {
+                className: "flex items-center gap-1 text-[0.875rem] font-bold text-ink",
+                children: [i.jsx("span", { className: "truncate", children: (n.memberCircle || n.publicCircle).name }),
+                  !!(n.memberCircle || n.publicCircle).isVerified && i.jsx(nt, { size: 12, label: "Verified Circle" })],
+              }),
               i.jsxs(ee, {
                 to: `/u/${n.author.username}`,
                 className:
@@ -27255,7 +27630,7 @@ function Kv({ post: n }) {
                 children: [
                   i.jsx("span", {
                     className: "truncate",
-                    children: !w ? (n.author.fullName || n.author.username) : n.author.username,
+                    children: (n.memberCircle || n.publicCircle) ? "Posted by " + (n.author.fullName || n.author.username) : !w ? (n.author.fullName || n.author.username) : n.author.username,
                   }),
                   n.author.isVerified &&
                     i.jsx(nt, { size: 14, color: n.author.badgeColor }),
@@ -27288,11 +27663,22 @@ function Kv({ post: n }) {
                         }),
                       ],
                     }),
-                  !w && alixAudience &&
+                  (alixPublicPost || alixAudience) &&
                     i.jsxs(i.Fragment, {
                       children: [
                         i.jsx("span", { className: "alix-tp-dot", "aria-hidden": !0, children: "\xB7" }),
-                        i.jsx("span", { className: "alix-tp-audience", children: alixAudience }),
+                        alixPublicPost
+                          ? i.jsxs("svg", {
+                              className: "shrink-0",
+                              width: 13, height: 13, viewBox: "0 0 24 24",
+                              fill: "currentColor",
+                              role: "img", "aria-label": "Public post",
+                              children: [
+                                i.jsx("title", { children: "Public post" }),
+                                i.jsx("path", { fillRule: "evenodd", d: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-4.8 3.6 2 2.2-.4 2.2 2.6.9 1.2 2.5-2 1.7-.2 4.2A8.1 8.1 0 0 1 7.2 5.6Zm9.3.3L14 7.8l.6 2.1 3.1.6 1.7 2.1a8 8 0 0 0-2.9-6.7Z" }),
+                              ],
+                            })
+                          : i.jsx("span", { className: "alix-tp-audience", children: alixAudience }),
                       ],
                     }),
                 ],
@@ -27329,6 +27715,7 @@ function Kv({ post: n }) {
               i.jsx("button", {
                 onClick: () => g((E) => !E),
                 "aria-label": "Post options",
+                "aria-haspopup": "menu", "aria-expanded": p,
                 className:
                   "alix-tp-more grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-surface-2",
                 children: i.jsx(Nv, { size: 18 }),
@@ -27353,37 +27740,32 @@ function Kv({ post: n }) {
       w &&
         i.jsxs("div", {
         className: "relative overflow-hidden bg-[#0b1120] alix-feed-media",
+        style: n.media[0]?.width > 0 && n.media[0]?.height > 0
+          ? { "--alix-photo-ratio": Math.max(0.65, Math.min(2.4, n.media[0].width / n.media[0].height)) }
+          : void 0,
         children: [
           w?.kind === "video"
-            ? [
-                i.jsx(
-                  a5,
-                  {
-                    src: w.url ?? void 0,
-                    media: w,
-                    liked: n.likedByMe,
-                    like: () => u.mutate({ postId: n.id, liked: false }),
-                    postId: n.id,
-                  },
-                  w.id,
-                ),
-                i.jsx(
-                  "span",
-                  {
-                    className: "alix-media-flag",
-                    "aria-label": "Video",
-                    children: i.jsx(Vl, { size: 11, fill: "currentColor" }),
-                  },
-                  "flag",
-                ),
-              ]
+            ? i.jsx(a5, {
+                src: w.url ?? void 0,
+                media: w,
+                liked: n.likedByMe,
+                like: () => likePost(n, true),
+                postId: n.id,
+              }, w.id)
             : w
               ? i.jsx("img", {
                   src: w.url ?? void 0,
-                  alt: n.caption || `Post by ${n.author.username}`,
+                  alt: w.altText || n.caption || `Post by ${n.author.username}`,
                   loading: "lazy",
                   decoding: "async",
+                  width: w.width > 0 && w.height > 0 ? w.width : void 0,
+                  height: w.width > 0 && w.height > 0 ? w.height : void 0,
+                  style: w.width > 0 && w.height > 0 ? { aspectRatio: `auto ${w.width} / ${w.height}` } : void 0,
                   className: "alix-feed-image max-h-[75vh] w-full object-contain",
+                  onDoubleClick: (event) => {
+                    window.AlixEngagement?.burst("❤️", event);
+                    if (!n.likedByMe) likePost(n, true);
+                  },
                 })
               : i.jsx("div", {
                   className:
@@ -27446,7 +27828,7 @@ function Kv({ post: n }) {
             alixThemedText && "alix-text-post-panel",
             !w && !alixThemedText && n.caption && "alix-tp-body",
           ),
-          style: alixThemedText ? { background: n.textBg, color: n.textColor || "#ffffff" } : void 0,
+          style: alixThemedText ? { background: n.textBg, color: alixTextPostColor(n.textBg, n.textColor) } : void 0,
           children: [
             n.caption &&
               i.jsxs("p", {
@@ -27454,7 +27836,7 @@ function Kv({ post: n }) {
                   "text-[0.875rem] leading-relaxed text-ink" +
                   (!w ? " alix-text-post-copy" + (alixThemedText ? "" : " alix-tp-text") : ""),
                 children: [
-                  (!w && !alixThemedText)
+                  !w
                     ? i.jsx("span", {
                         className:
                           "alix-tp-copy whitespace-pre-line" +
@@ -27504,14 +27886,16 @@ function Kv({ post: n }) {
               }),
           ],
         }),
-      n.music &&
+      n.music && n.media.length > 0 &&
         n.media.every((E) => E.kind === "image") &&
         i.jsx(n5, { music: n.music }),
       i.jsxs("div", {
+        onClickCapture: alixAnimateAction,
         className: "alix-tp-actions alix-post-actions flex items-center gap-3 px-3.5 pt-2 pb-3",
         children: [
           i.jsxs("button", {
-            onClick: () => u.mutate({ postId: n.id, liked: n.likedByMe }),
+            onClick: () => likePost(n),
+            "data-alix-like-button": true,
             "aria-pressed": n.likedByMe,
             "aria-label": n.likedByMe ? "Unlike" : "Like",
             className:
@@ -27535,7 +27919,12 @@ function Kv({ post: n }) {
             ],
           }),
           i.jsxs("button", {
-            onClick: () => h(!0),
+            ref: alixCommentButton,
+            type: "button",
+            onClick: (event) => {
+              if (typeof window.AlixComments?.open === "function") window.AlixComments.open({ kind: "post", item: n, onComment: (total) => alixUpdateEngagement(qc, "post", n.id, (item) => ({ ...item, commentCount: total })) }, event.currentTarget);
+              else h(!0);
+            },
             "aria-label": "Comments",
             className:
               "inline-flex items-center gap-1.5 rounded-lg py-1 hover:opacity-80",
@@ -27549,25 +27938,9 @@ function Kv({ post: n }) {
             ],
           }),
           i.jsxs("button", {
-            onClick: async () => {
-              const E = !alixReposted;
-              alixSetReposted(E),
-                alixSetRepostCount((D) => Math.max(0, D + (E ? 1 : -1)));
-              try {
-                await (E
-                  ? Ve(`/api/posts/${n.id}/repost`)
-                  : Bl(`/api/posts/${n.id}/repost`)),
-                  nav_toast(
-                    E ? "Reposted to your followers" : "Repost removed",
-                  );
-              } catch {
-                alixSetReposted(!E),
-                  alixSetRepostCount((D) => Math.max(0, D + (E ? -1 : 1))),
-                  nav_toast("Could not repost, try again");
-              }
-            },
-            "aria-pressed": alixReposted,
-            "aria-label": alixReposted ? "Undo repost" : "Repost",
+            onClick: () => repost(n),
+            "aria-pressed": n.repostedByMe,
+            "aria-label": n.repostedByMe ? "Undo repost" : "Repost",
             className:
               "inline-flex items-center gap-1.5 rounded-lg py-1 hover:opacity-80",
             children: [
@@ -27580,7 +27953,7 @@ function Kv({ post: n }) {
                 strokeWidth: 1.9,
                 strokeLinecap: "round",
                 strokeLinejoin: "round",
-                className: alixReposted
+                className: n.repostedByMe
                   ? "text-[var(--success,#16C784)]"
                   : "text-ink",
                 children: [
@@ -27590,10 +27963,10 @@ function Kv({ post: n }) {
                   i.jsx("path", { d: "M21 13v1a4 4 0 0 1-4 4H3" }),
                 ],
               }),
-              alixRepostCount > 0 &&
+              n.repostCount > 0 &&
                 i.jsx("span", {
                   className: "text-[0.8125rem] font-semibold text-ink",
-                  children: Dl(alixRepostCount),
+                  children: Dl(n.repostCount),
                 }),
             ],
           }),
@@ -27615,7 +27988,7 @@ function Kv({ post: n }) {
             }),
           }),
           i.jsx("button", {
-            onClick: () => c.mutate({ postId: n.id, saved: n.savedByMe }),
+            onClick: () => savePost(n),
             "aria-pressed": n.savedByMe,
             "aria-label": n.savedByMe ? "Remove bookmark" : "Save",
             className: "ml-auto rounded-lg py-1 hover:opacity-80",
@@ -27627,93 +28000,53 @@ function Kv({ post: n }) {
           }),
         ],
       }),
+      i.jsx(AlixViewCount, { count: n.viewCount }),
       f && i.jsx(t5, { post: n, onClose: () => h(!1) }),
     ],
   });
 }
-function alixUseMuted() {
-  const [m, setM] = j.useState(window.__alixMuted ?? !0);
+function AlixViewCount({ count }) {
+  const value = Math.max(0, Number(count) || 0);
+  return i.jsxs("p", {
+    className: "alix-view-count",
+    children: [i.jsx(wv, { size: 15, "aria-hidden": !0 }), Dl(value), value === 1 ? " view" : " views"],
+  });
+}
+function alixUseMuted(feed = false) {
+  const key = feed ? "__alixFeedMuted" : "__alixMuted";
+  const channel = feed ? "alix-feed-mute" : "alix-mute";
+  const [m, setM] = j.useState(window[key] ?? false);
   j.useEffect(() => {
-    const h = (e) => setM(e.detail);
-    return (
-      window.addEventListener("alix-mute", h),
-      () => window.removeEventListener("alix-mute", h)
-    );
-  }, []);
-  return [
-    m,
-    (v) => {
-      const next =
-          typeof v === "boolean" ? v : !(window.__alixMuted ?? !0),
-        changed = next !== (window.__alixMuted ?? !0);
-      (window.__alixMuted = next),
-        changed &&
-          window.dispatchEvent(new CustomEvent("alix-mute", { detail: next }));
-    },
-  ];
+    const sync = (event) => setM(event.detail);
+    window.addEventListener(channel, sync);
+    return () => window.removeEventListener(channel, sync);
+  }, [channel]);
+  return [m, (value) => {
+    const next = typeof value === "boolean" ? value : !(window[key] ?? false);
+    if (next === (window[key] ?? false)) return;
+    window[key] = next;
+    window.dispatchEvent(new CustomEvent(channel, { detail: next }));
+  }];
 }
 function l5({ reel: n }) {
-  const [alixMuted, alixToggleMuted] = alixUseMuted(),
-    [alixPoster] = useAlixThumb(n.media),
+  const audio = alixUseMuted(true),
+    [alixMuted, alixSetMuted] = audio,
     { data: me } = Et(),
     qc = Te(),
     myReel = me?.username === n.author.username,
-    s = j.useRef(null),
-    u = Xt(),
-    c = Yv(),
-    d = Zv(),
+    likeReel = useAlixEngagement("reel", "like", "likedByMe", "likeCount"),
+    saveReel = useAlixEngagement("reel", "save", "savedByMe"),
     f = Xv(),
-    h = j.useRef(!1),
-    p = j.useRef(null),
-    [g, b] = j.useState(0),
     [alixMenuOpen, alixSetMenu] = j.useState(!1),
     [alixCaptionOpen, alixSetCaptionOpen] = j.useState(!1),
     alixLongCaption = (n.caption || "").length > 120,
     [alixHidden, alixHide] = j.useState(!1),
-    [alixFailed, alixSetFailed] = j.useState(!1),
     v = `/reels/${n.id}`;
   return (
-    j.useEffect(() => {
-      const y = s.current;
-      if (!y) return;
-      const claim = () =>
-        window.dispatchEvent(
-          new CustomEvent("alix-feed-video", { detail: n.id }),
-        );
-      const onOther = (E) => {
-        E.detail !== n.id && !y.paused && y.pause();
-      };
-      window.addEventListener("alix-feed-video", onOther);
-      const w = new IntersectionObserver(
-        (E) => {
-          const D = E[0];
-          if (window.__alixStoryOpen) return;
-          if (D?.isIntersecting && D.intersectionRatio >= 0.6) {
-            claim(),
-              y.play().catch(() => {}),
-              h.current || ((h.current = !0), f.mutate(n.id));
-          } else y.pause();
-        },
-        { threshold: [0, 0.6] },
-      );
-      return (
-        w.observe(y),
-        () => {
-          w.disconnect(),
-            window.removeEventListener("alix-feed-video", onOther),
-            y.pause();
-        }
-      );
-    }, []),
-    j.useEffect(
-      () => () => {
-        p.current && window.clearTimeout(p.current);
-      },
-      [],
-    ),
     i.jsxs("article", {
       className: ae("alix-feed-card", alixHidden && "alix-dismissed"),
       children: [
+        n.recommendation === "suggested" && i.jsx("div", { className: "alix-discovery-label", children: "Suggested for you" }),
         i.jsxs("header", {
           className: "flex items-center gap-2.5 px-3.5 py-3",
           children: [
@@ -27753,9 +28086,9 @@ function l5({ reel: n }) {
             children: [
               i.jsx("button", {
                 type: "button",
-                onClick: () => alixSetMenu(!0),
+                onClick: () => alixSetMenu((open) => !open),
                 "aria-label": "Reel options",
-                "aria-haspopup": "menu",
+                "aria-haspopup": "menu", "aria-expanded": alixMenuOpen,
                 className:
                   "grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-surface-2",
                 children: i.jsx(Nv, { size: 18 }),
@@ -27766,7 +28099,7 @@ function l5({ reel: n }) {
                   kind: "reel",
                   own: myReel,
                   muted: alixMuted,
-                  onToggleMute: alixToggleMuted,
+                  onToggleMute: () => alixSetMuted((value) => !value),
                   onClose: () => alixSetMenu(!1),
                   onDismiss: () => {
                     alixSetMenu(!1), alixHide(!0);
@@ -27786,98 +28119,17 @@ function l5({ reel: n }) {
           }),
           ],
         }),
-        i.jsxs(ee, {
-          to: v,
-          "aria-label": `Open reel by ${n.author.username}`,
-          onClick: (y) => {
-            y.metaKey ||
-              y.ctrlKey ||
-              y.shiftKey ||
-              y.button !== 0 ||
-              (y.preventDefault(),
-              !p.current &&
-                (p.current = window.setTimeout(() => {
-                  (p.current = null), u(v);
-                }, 240)));
-          },
-          onDoubleClick: (y) => {
-            y.preventDefault(),
-              p.current && (window.clearTimeout(p.current), (p.current = null)),
-              n.likedByMe || c.mutate({ reelId: n.id }),
-              b((w) => w + 1);
-          },
-          className:
-            "alix-feed-reel-media group relative block overflow-hidden bg-black alix-feed-media",
-          children: [
-            alixFailed &&
-              i.jsxs("div", {
-                className: "alix-feed-media-fallback",
-                children: [
-                  i.jsx("span", {
-                    className:
-                      "grid h-14 w-14 place-items-center rounded-full bg-white/15",
-                    children: i.jsx(Vl, {
-                      size: 26,
-                      fill: "currentColor",
-                      className: "ml-0.5",
-                    }),
-                  }),
-                  i.jsx("strong", { children: "Video unavailable" }),
-                  i.jsx("span", {
-                    className: "text-[0.75rem] text-white/80",
-                    children: "Open the reel to try again",
-                  }),
-                ],
-              }),
-            i.jsx("video", {
-              ref: s,
-              src: n.media.url ?? void 0,
-              poster: alixPoster || n.media.thumbUrl || void 0,
-              muted: alixMuted,
-              loop: !0,
-              playsInline: !0,
-              preload: "metadata",
-              onError: () => alixSetFailed(!0),
-              className: ae(
-                "alix-feed-reel-video w-full object-cover",
-                alixFailed && "opacity-0",
-              ),
-            }),
-            i.jsx("button", {
-              onClick: (E) => {
-                E.preventDefault(), E.stopPropagation(), alixToggleMuted();
-              },
-              "aria-label": alixMuted ? "Unmute reel" : "Mute reel",
-              className:
-                "absolute bottom-3 right-3 z-30 grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white shadow-lg ring-1 ring-white/20 backdrop-blur transition-colors hover:bg-black/70",
-              children: alixMuted
-                ? i.jsx(Rv, { size: 17 })
-                : i.jsx(Tv, { size: 17 }),
-            }),
-            i.jsxs("span", {
-              className:
-                "pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-[0.6875rem] font-semibold text-white backdrop-blur transition-colors group-hover:bg-black/65",
-              children: [
-                i.jsx(Vl, { size: 11, fill: "currentColor" }),
-                "Watch reel",
-              ],
-            }),
-            g > 0 &&
-              i.jsx(
-                "span",
-                {
-                  "aria-hidden": !0,
-                  className:
-                    "alix-like-burst pointer-events-none absolute inset-0 z-30 grid place-items-center",
-                  children: i.jsx(Sa, {
-                    size: 96,
-                    className:
-                      "fill-white text-white drop-shadow-[0_8px_30px_rgba(0,0,0,0.45)]",
-                  }),
-                },
-                g,
-              ),
-          ],
+        i.jsx("div", {
+          className: "alix-feed-reel-media alix-feed-media",
+          children: i.jsx(a5, {
+            src: n.media.url ?? void 0,
+            media: n.media,
+            liked: n.likedByMe,
+            like: () => likeReel(n, true),
+            postId: n.id,
+            onView: () => f.mutate(n.id),
+            audio,
+          }, n.media.id),
         }),
         (n.caption || n.audioTitle) &&
           i.jsxs("div", {
@@ -27927,10 +28179,12 @@ function l5({ reel: n }) {
             ],
           }),
         i.jsxs("div", {
+          onClickCapture: alixAnimateAction,
           className: "alix-post-actions flex items-center gap-3 px-3.5 pt-2 pb-3",
           children: [
             i.jsxs("button", {
-              onClick: () => c.mutate({ reelId: n.id }),
+              onClick: () => likeReel(n),
+              "data-alix-like-button": true,
               "aria-pressed": n.likedByMe,
               "aria-label": n.likedByMe ? "Unlike reel" : "Like reel",
               className:
@@ -27953,8 +28207,13 @@ function l5({ reel: n }) {
                   }),
               ],
             }),
-            i.jsxs(ee, {
-              to: v,
+            i.jsxs("button", {
+              type: "button",
+              onClick: (event) => {
+                if (window.AlixComments) {
+                  window.AlixComments.open({ kind: "reel", item: n, onComment: (total) => alixUpdateEngagement(qc, "reel", n.id, (item) => ({ ...item, commentCount: total })) }, event.currentTarget);
+                } else nav_toast("Could not open comments. Try again.");
+              },
               "aria-label": "View reel comments",
               className:
                 "inline-flex items-center gap-1.5 rounded-lg py-1 hover:opacity-80",
@@ -27985,7 +28244,7 @@ function l5({ reel: n }) {
               children: i.jsx(Ha, { size: 21, strokeWidth: 1.9, className: "text-ink" }),
             }),
             i.jsx("button", {
-              onClick: () => d.mutate({ reelId: n.id }),
+              onClick: () => saveReel(n),
               "aria-pressed": n.savedByMe,
               "aria-label": n.savedByMe ? "Remove bookmark" : "Save reel",
               className: "ml-auto rounded-lg py-1 hover:opacity-80",
@@ -27997,6 +28256,7 @@ function l5({ reel: n }) {
             }),
           ],
         }),
+        i.jsx(AlixViewCount, { count: n.viewCount }),
       ],
     })
   );
@@ -28091,57 +28351,148 @@ function s5() {
   const { data: n } = Et(),
     [s, u] = j.useState("recommended"),
     c = RS(s),
-    d = Qv();
-  const [alixSeed] = j.useState(() => Math.floor(Math.random() * 4294967296));
+    d = Qv(s);
+  const [alixSeed, setAlixSeed] = j.useState(() => {
+    try {
+      const last = Number(sessionStorage.getItem("alix.feed.rotation"));
+      return Number.isSafeInteger(last) && last >= 0 ? last + 1 : 1;
+    } catch { return Math.floor(Math.random() * 100000); }
+  });
+  j.useLayoutEffect(() => {
+    try { sessionStorage.setItem("alix.feed.rotation", String(alixSeed)); } catch {}
+  }, [alixSeed]);
+  const feedOrder = j.useRef({ mode: null, keys: [], lastTop: "" });
+  // Late pages may defer seen items, but must never unmount cards already delivered.
+  const displayed = new Set(feedOrder.current.mode === s ? feedOrder.current.keys : []);
+  const [firstPageGate, setFirstPageGate] = j.useState({ mode: s, user: n?.id, expired: false });
+  const gateExpired = firstPageGate.mode === s && firstPageGate.user === n?.id && firstPageGate.expired;
+  const holdFirstPage = alixHoldHomeFirstPage(displayed.size, c, d, gateExpired);
+  j.useEffect(() => {
+    setFirstPageGate({ mode: s, user: n?.id, expired: false });
+    const timer = setTimeout(() => setFirstPageGate({ mode: s, user: n?.id, expired: true }), 2500);
+    return () => clearTimeout(timer);
+  }, [s, n?.id]);
   nc();
   const f = j.useRef(null),
     h = c.data?.pages.flatMap((v) => v.items) ?? [],
     p = d.data?.pages.flatMap((v) => v.items) ?? [],
+    postsHaveMoreUnseen = !!c.data?.pages.at(-1)?.nextHasUnseen,
+    reelsHaveMoreUnseen = !!d.data?.pages.at(-1)?.nextHasUnseen,
     g = [
-      ...h.map((v) => ({
+      ...h.filter((v) => v.feedUnseen !== false || !reelsHaveMoreUnseen || displayed.has("post:" + v.id)).map((v) => ({
         kind: "post",
         id: v.id,
         createdAt: v.createdAt,
         post: v,
       })),
-      ...p.map((v) => ({
+      ...p.filter((v) => v.feedUnseen !== false || !postsHaveMoreUnseen || displayed.has("reel:" + v.id)).map((v) => ({
         kind: "reel",
         id: v.id,
         createdAt: v.createdAt,
         reel: v,
       })),
-    ].sort((v, y) => Date.parse(y.createdAt) - Date.parse(v.createdAt));
-  const gShuffled = alixShuffle(g, alixSeed);
+    ];
+  const lastTopFor = (mode) => {
+    try { return sessionStorage.getItem("alix.feed.last." + mode) || ""; } catch { return ""; }
+  };
+  const homeQuery = Te();
+  const pullRequest = j.useRef(null);
+  const [refreshing, setRefreshing] = j.useState(false);
+  j.useEffect(() => {
+    setRefreshing(false);
+    return () => { pullRequest.current?.abort(); pullRequest.current = null; };
+  }, [n?.id, s]);
+  async function refreshFeed() {
+    if (pullRequest.current) return;
+    const request = new AbortController();
+    pullRequest.current = request;
+    setRefreshing(true);
+    const postKey = TS(s), reelKey = ["reels", "home", s];
+    try {
+      const next = await Promise.allSettled([
+        alixLoadHomePage(alixHomePostsUrl(s, ""), request.signal, true),
+        alixLoadHomePage(alixHomeReelsUrl(s, ""), request.signal, true),
+      ]);
+      if (request.signal.aborted) return;
+      if (!next.some(result => result.status === "fulfilled")) {
+        nav_toast("Could not refresh the feed. Try again.");
+        return;
+      }
+      await Promise.all([
+        homeQuery.cancelQueries({ queryKey: postKey, exact: true }),
+        homeQuery.cancelQueries({ queryKey: reelKey, exact: true }),
+      ]);
+      if (request.signal.aborted) return;
+      feedOrder.current = { mode: null, keys: [], lastTop: feedOrder.current.keys[0] || feedOrder.current.lastTop };
+      for (const [index, key] of [postKey, reelKey].entries()) if (next[index].status === "fulfilled") {
+        homeQuery.setQueryData(key, { pages: [next[index].value], pageParams: [""] });
+      }
+      setAlixSeed((value) => value + 1);
+    } finally {
+      if (pullRequest.current === request) { pullRequest.current = null; setRefreshing(false); }
+    }
+  }
+  j.useEffect(() => {
+    const pull = (event) => {
+      event.preventDefault();
+      refreshFeed().finally(() => event.detail?.complete());
+    };
+    window.addEventListener("alix:home-refresh", pull);
+    return () => window.removeEventListener("alix:home-refresh", pull);
+  });
+  const priorOrder = feedOrder.current.mode === s ? feedOrder.current : { ...feedOrder.current, lastTop: lastTopFor(s) };
+  const gShuffled = holdFirstPage ? [] : s === "newest" ? g.sort((a,b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)) : alixStableHomeFeed(g, alixSeed, s, priorOrder);
+  j.useLayoutEffect(() => {
+    if (gShuffled.length || feedOrder.current.mode !== s) {
+      const keys = gShuffled.map((item) => item.kind + ":" + item.id);
+      if (keys.length) {
+        try {
+          sessionStorage.setItem("alix.feed.last." + s, keys[0]);
+          for (const kind of ["post", "reel"]) {
+            const ids = keys.filter((key) => key.startsWith(kind + ":")).slice(0, 20).map((key) => key.slice(kind.length + 1));
+            sessionStorage.setItem("alix.feed.recent." + s + "." + kind, JSON.stringify(ids));
+          }
+        } catch {}
+      }
+      feedOrder.current = { mode: s, keys, lastTop: keys[0] || feedOrder.current.lastTop };
+    }
+  }, [s, gShuffled]);
   j.useEffect(() => {
     const v = f.current;
-    if (!v) return;
+    if (!v || holdFirstPage) return;
     const y = new IntersectionObserver(
       (w) => {
-        w[0]?.isIntersecting &&
-          c.hasNextPage &&
-          !c.isFetchingNextPage &&
-          c.fetchNextPage();
+        if (!w[0]?.isIntersecting || pullRequest.current) return;
+        if (c.hasNextPage && !c.isFetchingNextPage && !c.isFetchNextPageError) c.fetchNextPage();
+        if (d.hasNextPage && !d.isFetchingNextPage && !d.isFetchNextPageError) d.fetchNextPage();
       },
       { rootMargin: "400px" },
     );
     return y.observe(v), () => y.disconnect();
-  }, [c.hasNextPage, c.isFetchingNextPage, c.fetchNextPage]);
+  }, [refreshing, holdFirstPage, c.hasNextPage, c.isFetchingNextPage, c.isFetchNextPageError, c.fetchNextPage, d.hasNextPage, d.isFetchingNextPage, d.isFetchNextPageError, d.fetchNextPage]);
   const b = j.useRef(null);
   return i.jsxs("div", {
     className: "flex flex-col gap-4 pb-8 md:pt-4",
     onTouchStart: (v) => {
       const y = v.touches[0];
-      b.current = y ? { x: y.clientX, y: y.clientY } : null;
+      // Stories and media have their own horizontal gestures.
+      b.current = y && v.target instanceof Element && v.target.closest(".alix-feed-filters")
+        ? { x: y.clientX, y: y.clientY }
+        : null;
     },
+    onTouchCancel: () => { b.current = null; },
     onTouchEnd: (v) => {
       const y = b.current,
         w = v.changedTouches[0];
       if (((b.current = null), !y || !w)) return;
       const E = w.clientX - y.x,
         D = w.clientY - y.y;
-      Math.abs(E) < 70 ||
-        Math.abs(D) > 50 ||
-        u(E < 0 ? "recommended" : "following");
+      if (Math.abs(E) >= 70 && Math.abs(D) <= 50) {
+        const tabs = v.currentTarget.querySelectorAll('.alix-feed-filter');
+        const index = Array.from(tabs).findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+        const target = tabs[index + (E < 0 ? 1 : -1)];
+        if (target) target.click();
+      }
     },
     children: [
       i.jsx(e5, {}),
@@ -28168,13 +28519,15 @@ function s5() {
                 ],
               }),
               i.jsx("button", {
-                onClick: () => c.refetch(),
+                onClick: refreshFeed,
                 "aria-label": "Refresh feed",
+                "aria-busy": refreshing,
+                disabled: refreshing,
                 className:
                   "grid h-9 w-9 place-items-center rounded-full bg-surface-2 text-muted active:scale-95",
                 children: i.jsx($N, {
                   size: 15,
-                  className: ae(c.isRefetching && "animate-spin"),
+                  className: ae((refreshing || c.isRefetching) && "animate-spin motion-reduce:animate-none"),
                 }),
               }),
             ],
@@ -28197,6 +28550,7 @@ function s5() {
               [
                 ["recommended", "For You"],
                 ["following", "Following"],
+                ["newest", "Latest"],
               ].map(([value, label]) =>
                 i.jsx(
                   "button",
@@ -28204,7 +28558,19 @@ function s5() {
                     type: "button",
                     role: "tab",
                     "aria-selected": s === value,
+                    tabIndex: s === value ? 0 : -1,
                     onClick: () => u(value),
+                    onKeyDown: (event) => {
+                      const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+                      if (!keys.includes(event.key)) return;
+                      event.preventDefault();
+                      const tabs = Array.from(event.currentTarget.parentElement.querySelectorAll('[role="tab"]'));
+                      const current = tabs.indexOf(event.currentTarget);
+                      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+                        : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+                      const target = tabs[next];
+                      if (target) { target.click(); target.focus(); }
+                    },
                     className: ae(
                       "alix-feed-filter",
                       s === value && "is-active",
@@ -28221,16 +28587,13 @@ function s5() {
       i.jsxs("section", {
         className: "alix-home-posts flex flex-col gap-3 md:px-0",
         children: [
-          c.isPending &&
+          (holdFirstPage || !g.length && (c.isPending || d.isPending ||
+            ((c.hasNextPage || d.hasNextPage) && !c.isFetchNextPageError && !d.isFetchNextPageError))) &&
             i.jsxs(i.Fragment, { children: [i.jsx(Cy, {}), i.jsx(Cy, {})] }),
-          c.isError &&
-            i.jsx(Ff, {
-              message: "Could not load your feed.",
-              onRetry: () => c.refetch(),
-            }),
-          !c.isPending &&
+          !holdFirstPage && !c.isPending &&
             !d.isPending &&
-            !c.isError &&
+            !c.isError && !d.isError &&
+            !c.hasNextPage && !d.hasNextPage &&
             gShuffled.length === 0 &&
             i.jsx(_a, {
               icon: s === "following" ? WN : HN,
@@ -28243,8 +28606,17 @@ function s5() {
                   ? "Follow a few people and their posts will appear here. Or create the first post yourself."
                   : "Once people start posting, their best content will show up here.",
               action: i.jsxs("div", {
-                className: "flex gap-2",
+                className: "flex flex-wrap justify-center gap-2",
                 children: [
+                  s === "following" && i.jsx("button", {
+                    type: "button",
+                    className: "rounded-xl bg-surface-2 px-4 py-2 text-sm font-semibold text-ink",
+                    onClick: () => {
+                      const first = document.querySelector('.alix-feed-filters [role="tab"]');
+                      if (first) first.click();
+                    },
+                    children: "Explore For You",
+                  }),
                   i.jsx(ee, {
                     to: "/search",
                     className:
@@ -28265,9 +28637,18 @@ function s5() {
               ? i.jsx(Kv, { post: v.post }, `post-${v.id}`)
               : i.jsx(l5, { reel: v.reel }, `reel-${v.id}`),
           ),
+          (c.isError || d.isError) && i.jsx(Ff, {
+            message: "Some feed items couldn’t load.",
+            onRetry: () => {
+              for (const query of [c, d]) {
+                if (query.isFetchNextPageError) query.fetchNextPage();
+                else if (query.isError) query.refetch();
+              }
+            },
+          }),
           i.jsx("div", { ref: f, className: "h-1" }),
-          c.isFetchingNextPage && i.jsx(ot, { className: "h-24 w-full" }),
-          !c.hasNextPage &&
+          (c.isFetchingNextPage || d.isFetchingNextPage) && i.jsx(ot, { className: "h-24 w-full" }),
+          !c.hasNextPage && !d.hasNextPage &&
             g.length > 0 &&
             i.jsx("p", {
               className: "alix-home-caughtup py-6 text-center text-xs",
@@ -28281,8 +28662,8 @@ function s5() {
           children: i.jsx(Ae, {
             variant: "secondary",
             fullWidth: !0,
-            onClick: () => c.refetch(),
-            loading: c.isRefetching,
+            onClick: refreshFeed,
+            loading: refreshing || c.isRefetching,
             children: "Check for new posts",
           }),
         }),
@@ -28301,6 +28682,13 @@ const i5 = {
   message: tl,
 };
 function r5(n, s, u) {
+  if(n==="moderation"||n==="moderation_staff")return "/moderation?"+(n==="moderation_staff"?"staff=1&":"")+"item="+encodeURIComponent(s);
+  if(n==="inbox")return "/messages";
+  if(n==="support"||n==="support_staff")return "/support/?"+(n==="support_staff"?"view=staff&":"")+"ticket="+encodeURIComponent(s||"");
+  if(n==="call")return "/calls?filter=missed";
+  if(n==="circles" || n==="circle") return s?"/circles/"+encodeURIComponent(s):"/circles";
+  if (s && n === "story") return `/stories/${encodeURIComponent(s)}`;
+  if (s && n === "reel") return `/reels/${encodeURIComponent(s)}`;
   return !n || !s || n === "user"
     ? u
     : n === "post" || n === "comment"
@@ -28313,14 +28701,21 @@ function r5(n, s, u) {
 }
 function Pv({ notification: n, onOpen: s, showCleared: u = !1 }) {
   const c = i5[n.type] ?? Zf,
-    d = r5(n.entityType, n.entityId, `/u/${n.actor.username}`);
+    d = (n.type === "comment" || n.type === "mention") && n.entityType === "post" && n.entityId
+      ? `/p/${encodeURIComponent(n.entityId)}${n.type === "comment" || n.commentId ? "?comments=1" : ""}${n.commentId ? "&comment=" + encodeURIComponent(n.commentId) : ""}`
+      : n.type === "mention" && n.entityType === "reel" && n.entityId
+        ? `/reels/${encodeURIComponent(n.entityId)}${n.commentId ? "?comment=" + encodeURIComponent(n.commentId) : ""}`
+      : r5(n.entityType, n.entityId, `/u/${n.actor.username}`);
+  const arriving = !u && !n.readAt && Date.now() - Date.parse(n.createdAt) < 7000;
   return i.jsx("li", {
+    className: arriving ? "alix-notification-new" : undefined,
     children: i.jsxs(ee, {
       to: d,
+      reloadDocument: n.type === "missed_call" || n.type === "support",
       onClick: s,
       className: ae(
-        "flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2",
-        !n.readAt && "bg-accent/[0.06]",
+        "alix-notification-row flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2",
+        !n.readAt && "is-unread bg-accent/[0.06]",
       ),
       children: [
         i.jsxs("div", {
@@ -28341,7 +28736,9 @@ function Pv({ notification: n, onOpen: s, showCleared: u = !1 }) {
                     ? "bg-accent text-white"
                     : "bg-emerald text-white",
               ),
-              children: i.jsx(c, { size: 10 }),
+              children: n.type === "story_reaction" && n.preview
+                ? i.jsx("span", { className: "alix-notification-emoji", children: n.preview })
+                : i.jsx(c, { size: 10 }),
             }),
           ],
         }),
@@ -28360,7 +28757,7 @@ function Pv({ notification: n, onOpen: s, showCleared: u = !1 }) {
                   ],
                 }),
                 " ",
-                n.type === "like" && "liked your post",
+                n.type === "like" && (n.entityType === "story" ? "liked your story" : n.entityType === "reel" ? "liked your reel" : "liked your post"),
                 n.type === "comment" && "commented on your post",
                 n.type === "comment_like" && "liked your comment",
                 n.type === "follow" && "started following you",
@@ -28369,11 +28766,19 @@ function Pv({ notification: n, onOpen: s, showCleared: u = !1 }) {
                 n.type === "mention" && "mentioned you",
                 n.type === "story_reaction" && "reacted to your story",
                 n.type === "message" && "sent you a message",
+                n.type === "missed_call" && "tried to call you",
+                n.type === "moderation" && (n.entityType==="moderation_staff"?"Review content":"View moderation status"),
+                n.type === "support" && "Support update",
+                n.type === "group_invitation" && "invited you to a group",
+                n.type === "group" && "in your group",
+                n.type === "group_mention" && "mentioned you",
+                n.type === "circle" && "in Circles",
+                ({ repost: "reposted your post", reply: "replied to your comment", tag: "tagged you", message_reaction: "reacted to your message", verification: "updated your verification status" })[n.type],
               ],
             }),
-            n.preview &&
+            n.preview && n.type !== "story_reaction" &&
               i.jsx("p", {
-                className: "truncate text-xs text-muted",
+                className: n.type==="moderation"?"text-sm text-muted":"truncate text-xs text-muted",
                 children: n.preview,
               }),
             i.jsxs("p", {
@@ -28535,9 +28940,14 @@ function c5() {
     }
     b({});
     try {
-      await s.mutateAsync(D.data),
-        n(sessionStorage.getItem("alix.returnTo") || "/", { replace: !0 }),
+      await s.mutateAsync(D.data);
+      let returnTo = "/";
+      try {
+        returnTo = sessionStorage.getItem("alix.returnTo") || "/";
         sessionStorage.removeItem("alix.returnTo");
+      } catch (_) {}
+      if (returnTo === "/unsubscribe") window.location.replace(returnTo);
+      else n(returnTo, { replace: !0 });
     } catch (T) {
       T instanceof Qu
         ? (y(T.message), T.fields && b(T.fields))
@@ -29039,6 +29449,16 @@ function h5() {
   if (n.isPending) return i.jsx(Ta, { label: "Loading notifications" });
   const c = n.data?.items ?? [],
     d = n.data?.unread ?? 0;
+  const groups = new Map();
+  const today = new Date().toLocaleDateString();
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  for (const notification of c) {
+    const day = new Date(notification.createdAt).toLocaleDateString();
+    const group = day === today ? "Today" : day === yesterday.toLocaleDateString() ? "Yesterday" : "Earlier";
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(notification);
+  }
   return i.jsxs("div", {
     className: "px-4 py-4 md:px-0",
     children: [
@@ -29090,19 +29510,29 @@ function h5() {
               children: "View notification history",
             }),
           })
-        : i.jsx("ul", {
-            className: "flex flex-col",
-            children: c.map((f) =>
-              i.jsx(
-                Pv,
-                {
-                  notification: f,
-                  onOpen: () => {
-                    f.readAt || s.mutate(f.id);
-                  },
-                },
-                f.id,
-              ),
+        : i.jsx("div", {
+            className: "flex flex-col gap-4",
+            children: [...groups].map(([label, items]) =>
+              i.jsxs("section", {
+                "aria-label": label,
+                children: [
+                  i.jsx("h2", { className: "mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-muted", children: label }),
+                  i.jsx("ul", {
+                    className: "flex flex-col gap-1",
+                    children: items.map((item) => i.jsx(Pv, {
+                      notification: item,
+                      onOpen: () => {
+                        if (item.readAt) return;
+                        if (item.type === "missed_call") {
+                          fetch(`/api/notifications/${encodeURIComponent(item.id)}/read`, {
+                            method: "POST", credentials: "same-origin", keepalive: true,
+                          }).catch(() => {});
+                        } else s.mutate(item.id);
+                      },
+                    }, item.id)),
+                  }),
+                ],
+              }, label),
             ),
           }),
     ],
@@ -29111,22 +29541,22 @@ function h5() {
 function m5() {
   const { id: n } = Iu(),
     s = Xt(),
-    u = zS(n ?? "");
+    u = zS(n ?? ""),
+    [params] = bN();
   return i.jsxs("div", {
-    className: "px-4 py-4 md:px-0",
+    className: "alix-post-detail",
     children: [
       i.jsxs("header", {
-        className: "mb-3 flex items-center gap-3",
+        className: "alix-post-detail-heading",
         children: [
           i.jsx("button", {
             onClick: () => s(-1),
             "aria-label": "Back",
-            className:
-              "grid h-9 w-9 place-items-center rounded-lg hover:bg-surface-2",
+            className: "alix-post-detail-back",
             children: i.jsx(nl, { size: 19 }),
           }),
           i.jsx("h1", {
-            className: "text-lg font-bold text-ink",
+            className: "alix-post-detail-title",
             children: "Post",
           }),
         ],
@@ -29137,22 +29567,7 @@ function m5() {
           message: "That post is unavailable.",
           onRetry: () => u.refetch(),
         }),
-      u.data && i.jsx(Kv, { post: u.data }),
-      u.data &&
-        i.jsx("p", {
-          className: "mt-4 text-center text-xs text-subtle",
-          children: i.jsxs(ee, {
-            to: `/u/${u.data.author.username}`,
-            className:
-              "inline-flex items-center gap-1 font-semibold hover:underline",
-            children: [
-              "@",
-              u.data.author.username,
-              u.data.author.isVerified &&
-                i.jsx(nt, { size: 12, color: u.data.author.badgeColor }),
-            ],
-          }),
-        }),
+      u.data && i.jsx(Kv, { post: u.data, openDiscussion: params.get("comments") === "1" }),
     ],
   });
 }
@@ -29179,16 +29594,16 @@ function p5({ author: n, isMe: s }) {
     children: [
       i.jsxs("div", {
         className:
-          "-mx-1 mt-3 flex gap-4 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "alix-profile-highlights flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         children: [
           s &&
             i.jsxs("button", {
               onClick: () => p(!0),
-              className: "flex w-[68px] shrink-0 flex-col items-center gap-1",
+              className: "alix-profile-highlight flex shrink-0 flex-col items-center gap-1",
               children: [
                 i.jsx("span", {
                   className:
-                    "grid h-14 w-14 place-items-center rounded-full bg-surface-2 text-muted",
+                    "alix-profile-highlight-cover grid place-items-center rounded-full bg-surface-2 text-muted",
                   children: i.jsx(Gf, { size: 20 }),
                 }),
                 i.jsx("span", {
@@ -29203,11 +29618,11 @@ function p5({ author: n, isMe: s }) {
               "button",
               {
                 onClick: () => f(v.id),
-                className: "flex w-[68px] shrink-0 flex-col items-center gap-1",
+                className: "alix-profile-highlight flex shrink-0 flex-col items-center gap-1",
                 children: [
                   i.jsx("span", {
                     className:
-                      "grid h-14 w-14 place-items-center overflow-hidden rounded-full bg-surface-2 ring-2 ring-line/50 ring-offset-2 ring-offset-[var(--bg)]",
+                      "alix-profile-highlight-cover grid place-items-center overflow-hidden rounded-full bg-surface-2 ring-2 ring-line/50 ring-offset-2 ring-offset-[var(--bg)]",
                     children: v.coverUrl
                       ? i.jsx("img", {
                           src: v.coverUrl,
@@ -29356,8 +29771,9 @@ function pE() {
     [form, setForm] = j.useState(null),
     [saving, setSaving] = j.useState(!1),
     [avatarBusy, setAvatarBusy] = j.useState(!1),
+    [coverBusy, setCoverBusy] = j.useState(!1),
     [errorMsg, setErrorMsg] = j.useState(null),
-    fileRef = j.useRef(null);
+    fileRef = j.useRef(null), coverRef = j.useRef(null);
   j.useEffect(() => {
     const d = profileQ.data;
     d &&
@@ -29372,6 +29788,7 @@ function pE() {
   async function uploadAvatar(e) {
     const file = e?.target?.files?.[0];
     if (!file) return;
+    e.target.value = "";
     setAvatarBusy(!0), setErrorMsg(null);
     try {
       const up = await Vv(file, "avatar");
@@ -29382,9 +29799,78 @@ function pE() {
       setAvatarBusy(!1);
     }
   }
+  async function editBanner(source) {
+    const image = new Image();
+    const local = source instanceof File;
+    const dialog = document.createElement("dialog");
+    dialog.className = "alp-banner-editor";
+    dialog.setAttribute("aria-label", "Edit cover photo");
+    dialog.innerHTML = `
+      <form method="dialog">
+        <h2>Edit cover photo</h2>
+        <canvas width="1440" height="864" aria-label="Cover preview"></canvas>
+        <label>Zoom<input name="zoom" type="range" min="100" max="300" value="100"></label>
+        <label>Horizontal position<input name="horizontal" type="range" value="50"></label>
+        <label>Vertical position<input name="vertical" type="range" value="50"></label>
+        <div class="alp-cover-edit-actions">
+          <button type="submit" value="cancel">Cancel</button>
+          <button type="submit" value="save">Save cover</button>
+        </div>
+      </form>`;
+    try {
+      image.src = local ? URL.createObjectURL(source) : source;
+      await image.decode();
+      const canvas = dialog.querySelector("canvas");
+      const ctx = canvas.getContext("2d");
+      const controls = dialog.querySelector("form").elements;
+      function draw() {
+        const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight)
+          * controls.zoom.valueAsNumber / 100;
+        const w = canvas.width / scale, h = canvas.height / scale;
+        const dx = image.naturalWidth - w, dy = image.naturalHeight - h;
+        controls.horizontal.disabled = dx < 0.5;
+        controls.vertical.disabled = dy < 0.5;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(image, dx * controls.horizontal.valueAsNumber / 100,
+          dy * controls.vertical.valueAsNumber / 100, w, h, 0, 0, canvas.width, canvas.height);
+      }
+      dialog.oninput = draw;
+      draw();
+      document.body.append(dialog);
+      dialog.showModal();
+      await new Promise(resolve => dialog.onclose = resolve);
+      if (dialog.returnValue !== "save") return null;
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      if (!blob) throw new Error("Could not save this image. Try another photo.");
+      return new File([blob], "cover.jpg", { type: blob.type });
+    } finally {
+      dialog.remove();
+      if (local) URL.revokeObjectURL(image.src);
+    }
+  }
+  async function changeCover(e) {
+    const source = e ? e.target.files?.[0] : profileQ.data?.coverUrl;
+    if (!source) return;
+    if (e) e.target.value = "";
+    setCoverBusy(!0); setErrorMsg(null);
+    try {
+      const file = await editBanner(source);
+      if (!file) return;
+      const up = await Vv(file, "avatar");
+      await saveM.mutateAsync({ coverMediaId: up.id });
+    } catch (err) { setErrorMsg(err.message || "Could not update your poster."); }
+    finally { setCoverBusy(!1); }
+  }
+  async function removeCover() {
+    setCoverBusy(!0); setErrorMsg(null);
+    try { await saveM.mutateAsync({ coverMediaId: null }); }
+    catch (err) { setErrorMsg(err.message || "Could not remove your poster."); }
+    finally { setCoverBusy(!1); }
+  }
   async function onSubmit(e) {
     e.preventDefault();
-    if (!form) return;
+    if (!form || coverBusy || avatarBusy) return;
     setErrorMsg(null), setSaving(!0);
     const next = {
       fullName: form.fullName.trim(),
@@ -29403,7 +29889,7 @@ function pE() {
   }
   if (!form)
     return i.jsxs("div", {
-      className: "px-4 py-5 md:px-0",
+      className: "alix-profile-edit px-4 py-5 md:px-0",
       children: [
         i.jsxs("header", {
           className: "mb-5 flex items-center gap-3",
@@ -29412,7 +29898,13 @@ function pE() {
               to: "/settings",
               className:
                 "grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-surface-2",
-              "aria-label": "Back to settings",
+              "aria-label": "Go back",
+              onClick: (event) => {
+                if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && window.history.length > 1) {
+                  event.preventDefault();
+                  navigate(-1);
+                }
+              },
               children: i.jsx(nl, { size: 19 }),
             }),
             i.jsx("h1", {
@@ -29421,11 +29913,13 @@ function pE() {
             }),
           ],
         }),
-        i.jsx(Ta, { label: "Loading profile" }),
+        profileQ.isError
+          ? i.jsx(Ff, { message: "Could not load your profile. Check your connection and try again.", onRetry: () => profileQ.refetch() })
+          : i.jsx(Ta, { label: "Loading profile" }),
       ],
     });
   return i.jsxs("div", {
-    className: "px-4 py-5 md:px-0",
+    className: "alix-profile-edit px-4 py-5 md:px-0",
     children: [
       i.jsxs("header", {
         className: "mb-5 flex items-center gap-3",
@@ -29434,7 +29928,13 @@ function pE() {
             to: "/settings",
             className:
               "grid h-9 w-9 place-items-center rounded-lg text-ink hover:bg-surface-2",
-            "aria-label": "Back to settings",
+            "aria-label": "Go back",
+              onClick: (event) => {
+                if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && window.history.length > 1) {
+                  event.preventDefault();
+                  navigate(-1);
+                }
+              },
             children: i.jsx(nl, { size: 19 }),
           }),
           i.jsx("h1", {
@@ -29445,11 +29945,27 @@ function pE() {
       }),
       i.jsxs("form", {
         onSubmit: onSubmit,
-        className: "flex flex-col gap-4",
+        className: "alix-profile-edit-form flex flex-col gap-4",
         noValidate: !0,
         children: [
           i.jsxs("section", {
-            className: "alix-card flex items-center gap-4 p-4",
+            className: "alix-card alp-cover-edit",
+            "aria-label": "Profile poster",
+            children: [
+              i.jsx("div", { className: "alp-cover-edit-preview", children: profileQ.data?.coverUrl ? i.jsx("img", { src: profileQ.data.coverUrl, alt: "Current profile poster" }) : i.jsx("span", { children: "Your profile poster" }) }),
+              i.jsxs("div", { className: "alp-cover-edit-info", children: [
+                i.jsxs("div", { children: [i.jsx("p", { className: "text-sm font-semibold text-ink", children: "Profile poster" }), i.jsx("p", { className: "text-xs text-muted", children: "Choose a wide JPEG, PNG or WebP image for the top of your profile." })] }),
+                i.jsxs("div", { className: "alp-cover-edit-actions", children: [
+                  i.jsx("button", { type: "button", disabled: coverBusy || saving, onClick: () => coverRef.current?.click(), children: coverBusy ? "Updating…" : profileQ.data?.coverUrl ? "Change poster" : "Add poster" }),
+                  profileQ.data?.coverUrl && i.jsx("button", { type: "button", disabled: coverBusy || saving, onClick: () => changeCover(), children: "Edit poster" }),
+                  profileQ.data?.coverUrl && i.jsx("button", { type: "button", disabled: coverBusy || saving, onClick: removeCover, children: "Remove" })
+                ] }),
+                i.jsx("input", { ref: coverRef, type: "file", accept: "image/jpeg,image/png,image/webp", hidden: !0, onChange: changeCover })
+              ] })
+            ]
+          }),
+          i.jsxs("section", {
+            className: "alix-card alix-profile-edit-photo flex items-center gap-4 p-4",
             children: [
               i.jsxs("div", {
                 className: "relative shrink-0",
@@ -29462,7 +29978,8 @@ function pE() {
                   i.jsxs("button", {
                     type: "button",
                     onClick: () => fileRef.current?.click(),
-                    "aria-label": "Change profile picture",
+                    disabled: avatarBusy || coverBusy || saving,
+                    "aria-label": avatarBusy ? "Updating profile picture" : "Change profile picture",
                     className:
                       "absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-contrast ring-4 ring-[var(--bg)]",
                     children: [
@@ -29501,8 +30018,9 @@ function pE() {
             ],
           }),
           i.jsxs("section", {
-            className: "alix-card flex flex-col gap-3.5 p-4",
+            className: "alix-card alix-profile-edit-fields flex flex-col gap-3.5 p-4",
             children: [
+              i.jsx("h2", { className: "alix-profile-edit-section-title", children: "Profile details" }),
               i.jsx(qa, {
                 label: "Full name",
                 children: ({ id: q }) =>
@@ -29549,6 +30067,7 @@ function pE() {
               }),
               i.jsx(qa, {
                 label: "Website",
+                hint: "Include https:// or http://",
                 children: ({ id: q }) =>
                   i.jsx(tn, {
                     id: q,
@@ -29556,6 +30075,8 @@ function pE() {
                     onChange: (e) =>
                       setForm({ ...form, website: e.target.value }),
                     placeholder: "https://",
+                    type: "url",
+                    inputMode: "url",
                     autoCapitalize: "none",
                     autoCorrect: "off",
                   }),
@@ -29570,7 +30091,7 @@ function pE() {
               children: errorMsg,
             }),
           i.jsxs("div", {
-            className: "flex gap-2",
+            className: "alix-profile-edit-actions flex gap-2",
             children: [
               i.jsx(Ae, {
                 type: "button",
@@ -29583,6 +30104,7 @@ function pE() {
                 type: "submit",
                 fullWidth: !0,
                 loading: saving,
+                disabled: coverBusy || avatarBusy,
                 children: "Save changes",
               }),
             ],
@@ -29591,6 +30113,75 @@ function pE() {
       }),
     ],
   });
+}
+function AlixProfileConnections({ username, kind, viewer, isPrivate, followState, onClose }) {
+  const qc = Te(), follow = zv(), closeRef = j.useRef(null), dialogRef = j.useRef(null);
+  const [actionError, setActionError] = j.useState("");
+  const allowed = !isPrivate || followState === "following" || followState === "self";
+  const query = Af({
+    queryKey: ["profile-connections", viewer?.id ?? "anonymous", username, kind],
+    enabled: !!username && allowed,
+    initialPageParam: "",
+    queryFn: ({ pageParam }) => Fe(`/api/users/${encodeURIComponent(username)}/${kind}?limit=50${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ""}`),
+    getNextPageParam: page => page.nextCursor ?? void 0,
+  });
+  j.useEffect(() => {
+    const previous = document.activeElement;
+    closeRef.current?.focus();
+    function keydown(event) {
+      if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
+      if (event.key !== "Tab") return;
+      const controls = Array.from(dialogRef.current?.querySelectorAll('a[href], button:not([disabled])') ?? []);
+      if (!controls.length) return;
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+    document.addEventListener("keydown", keydown);
+    return () => { document.removeEventListener("keydown", keydown); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
+  }, [onClose]);
+  async function change(user) {
+    setActionError("");
+    try {
+      await follow.mutateAsync({ userId: user.id, following: user.followState === "following" || user.followState === "requested" });
+      await qc.invalidateQueries({ queryKey: ["profile-connections"] });
+    } catch (error) { setActionError(error?.message || "Could not update your connection. Please try again."); }
+  }
+  const items = query.data?.pages.flatMap(page => page.items) ?? [];
+  return H2().createPortal(i.jsxs("div", { className: "alix-connections-layer", children: [
+    i.jsx("button", { type: "button", className: "alix-connections-backdrop", "aria-label": "Close list", onClick: onClose }),
+    i.jsxs("section", { className: "alix-connections-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "alix-connections-title", ref: dialogRef, children: [
+      i.jsxs("header", { className: "alix-connections-header", children: [
+        i.jsx("h2", { id: "alix-connections-title", children: kind === "followers" ? "Followers" : "Following" }),
+        i.jsx("button", { ref: closeRef, type: "button", "aria-label": "Close", onClick: onClose, children: i.jsx(Yt, { size: 20 }) }),
+      ] }),
+      i.jsxs("div", { className: "alix-connections-content", children: [
+        !allowed && i.jsx("p", { className: "alix-connections-note", children: "Follow this private account to see its connections." }),
+        allowed && query.isPending && i.jsx("p", { className: "alix-connections-note", role: "status", children: "Loading…" }),
+        allowed && query.isError && !query.data && i.jsxs("div", { className: "alix-connections-note", role: "alert", children: ["Could not load this list. ", i.jsx("button", { type: "button", onClick: () => query.refetch(), children: "Retry" })] }),
+        actionError && i.jsx("p", { className: "alix-connections-note", role: "alert", children: actionError }),
+        allowed && !query.isPending && !query.isError && !items.length && i.jsx("p", { className: "alix-connections-note", children: kind === "followers" ? "No followers yet." : "Not following anyone yet." }),
+        ...items.map(user => i.jsxs("div", { className: "alix-connection-row", children: [
+          i.jsxs(ee, { className: "alix-connection-person", to: "/u/" + encodeURIComponent(user.username), onClick: onClose, children: [
+            i.jsx(Ke, { src: user.avatarUrl, name: user.fullName || user.username, size: 44 }),
+            i.jsxs("span", { className: "alix-connection-names", children: [
+              i.jsxs("strong", { children: [user.fullName || user.username, user.isVerified && i.jsx(nt, { size: 14, color: user.badgeColor })] }),
+              i.jsx("span", { children: "@" + user.username }),
+            ] }),
+          ] }),
+          user.followState !== "self" && (viewer ? i.jsx("button", {
+            type: "button", className: "alix-connection-action", disabled: follow.isPending || (user.requiredFollow && user.followState === "following"),
+            title: user.requiredFollow && user.followState === "following" ? "Following official ALIX accounts is required" : undefined,
+            onClick: () => change(user),
+            "aria-label": (user.requiredFollow && user.followState === "following" ? "Required follow: " : user.followState === "following" ? "Unfollow " : user.followState === "requested" ? "Cancel follow request for " : "Follow ") + user.username,
+            children: user.requiredFollow && user.followState === "following" ? "Following" : user.followState === "following" ? "Unfollow" : user.followState === "requested" ? "Cancel request" : "Follow",
+          }) : i.jsx(ee, { className: "alix-connection-action", to: "/login", children: "Sign in" })),
+        ] }, user.id)),
+        query.isFetchNextPageError && i.jsx("p", { className: "alix-connections-note", role: "alert", children: "Could not load more. Please try again." }),
+        query.hasNextPage && i.jsx("button", { type: "button", className: "alix-connections-more", disabled: query.isFetchingNextPage, onClick: () => query.fetchNextPage(), children: query.isFetchingNextPage ? "Loading…" : "Load more" }),
+      ] }),
+    ] }),
+  ] }), document.body);
 }
 function g5() {
   const { username: n } = Iu(),
@@ -29609,7 +30200,21 @@ function g5() {
     [p, g] = j.useState(!1),
     [b, v] = j.useState({ fullName: "", username: "", bio: "", website: "" }),
     [y, w] = j.useState(!1),
-    [E, D] = j.useState(null);
+    [E, D] = j.useState(null),
+    [tileOptions, setTileOptions] = j.useState(null),
+    [connections, setConnections] = j.useState(null),
+    [profileStory, setProfileStory] = j.useState(!1),
+    [messageError, setMessageError] = j.useState(""),
+    [openingChat, setOpeningChat] = j.useState(!1),
+    messageRequest = j.useRef(0),
+    messageBusy = j.useRef(!1),
+    startConversation = Sw(),
+    navigateProfile = Xt();
+  const closeConnections = j.useCallback(() => setConnections(null), []);
+  j.useEffect(() => {
+    setConnections(null); setProfileStory(!1); setMessageError(""); setOpeningChat(!1); messageBusy.current = !1;
+    return () => { messageRequest.current++; };
+  }, [n]);
   if (u.isPending) return i.jsx(Ta, { label: "Loading profile" });
   if (u.isError || !u.data)
     return i.jsx("div", {
@@ -29620,7 +30225,7 @@ function g5() {
       }),
     });
   const T = u.data,
-    _ = s?.username === T.username,
+    _ = s?.id === T.id,
     q = c.data?.pages.flatMap((X) => X.items) ?? [],
     V = c.data?.pages[0]?.locked ?? !1,
     R = reelsQ.data ?? [],
@@ -29638,6 +30243,58 @@ function g5() {
         reel: X,
       })),
     ].sort((X, U) => Date.parse(U.createdAt) - Date.parse(X.createdAt));
+  async function openProfileChat() {
+    if (messageBusy.current) return;
+    if (!s) { navigateProfile("/login"); return; }
+    messageBusy.current = !0;
+    const request = ++messageRequest.current;
+    setOpeningChat(!0);
+    setMessageError("");
+    try {
+      const conversation = await startConversation.mutateAsync(T.id);
+      if (!conversation?.id) throw new Error("Could not open this conversation. Please try again.");
+      if (messageRequest.current === request) navigateProfile("/messages/" + encodeURIComponent(conversation.id));
+    } catch (error) {
+      if (messageRequest.current === request) setMessageError(error?.message || "Could not open this conversation. Please try again.");
+    } finally {
+      if (messageRequest.current === request) { messageBusy.current = !1; setOpeningChat(!1); }
+    }
+  }
+  function gridOptions(tile) {
+    if (!_) return null;
+    const kind = tile.kind;
+    const reel = kind === "reel";
+    const key = n + ":" + kind + ":" + tile.id;
+    const open = tileOptions === key;
+    return i.jsxs(i.Fragment, { children: [
+      i.jsx("button", {
+        type: "button",
+        className: "alix-profile-tile-options",
+        "aria-label": reel ? "Reel options" : "Post options",
+        "aria-haspopup": "menu",
+        "aria-expanded": open,
+        onClick: () => setTileOptions(open ? null : key),
+        children: i.jsx(Nv, { size: 16 }),
+      }),
+      open && i.jsx(AlixOptionsMenu, {
+        kind,
+        post: tile,
+        managementOnly: true,
+        onClose: () => setTileOptions(null),
+        onDelete: async () => {
+          if (!confirm("Delete this " + kind + " permanently?")) return;
+          try {
+            await Bl("/api/" + (reel ? "reels/" : "posts/") + tile.id);
+            qc.invalidateQueries({ queryKey: [reel ? "profile-reels" : "profile-posts", n] });
+            if (reel) {
+              qc.invalidateQueries({ queryKey: ["reels"] });
+              qc.invalidateQueries({ queryKey: ["reel-history"] });
+            }
+          } catch (err) { window.alert(err.message); }
+        },
+      }),
+    ] });
+  }
   function G() {
     v({
       fullName: T.fullName,
@@ -29676,14 +30333,17 @@ function g5() {
     }
   }
   return i.jsxs("div", {
-    className: "pb-6",
+    className: "pb-6 alix-profile-page",
     children: [
+      _ && profileStory && i.jsx(WS, { onClose: () => setProfileStory(!1), onCreated: () => setProfileStory(!1) }),
+      connections && i.jsx(AlixProfileConnections, { username: T.username, kind: connections, viewer: s, isPrivate: T.isPrivate, followState: _ ? "self" : T.followState, onClose: closeConnections }),
       i.jsx(AlixSlot, { name: "RecordVisit", props: { username: T.username } }),
       i.jsxs("section", {
         className: "px-4 pt-5 md:px-0",
+        "data-profile-owner": _ ? "self" : "visitor",
         children: [
           i.jsxs("div", {
-            className: "flex items-start gap-4 sm:gap-7",
+            className: "alix-profile-header-row flex items-start gap-4 sm:gap-7",
             children: [
               i.jsxs("div", {
                 className: "relative shrink-0",
@@ -29699,19 +30359,15 @@ function g5() {
                     i.jsxs(i.Fragment, {
                       children: [
                         i.jsx("button", {
-                          onClick: () => h.current?.click(),
-                          "aria-label": "Change profile picture",
+                          onClick: () => setProfileStory(!0),
+                          "aria-label": "Add to your story",
                           className:
-                            "absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-contrast ring-4 ring-[var(--bg)]",
-                          children: y
-                            ? i.jsx("span", {
-                                className: "text-[10px]",
-                                children: "…",
-                              })
-                            : i.jsx(ty, { size: 14 }),
+                            "apv-story-add absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-contrast ring-4 ring-[var(--bg)]",
+                          children: i.jsx(Gf, { size: 14 }),
                         }),
                         i.jsx("input", {
                           ref: h,
+                          "data-apv-photo-input": "",
                           type: "file",
                           accept: "image/jpeg,image/png,image/webp",
                           hidden: !0,
@@ -29722,44 +30378,8 @@ function g5() {
                 ],
               }),
               i.jsxs("div", {
-                className: "min-w-0 flex-1",
+                className: "alix-profile-stats-wrapper min-w-0 flex-1",
                 children: [
-                  i.jsxs("div", {
-                    className: "flex flex-wrap items-center gap-2",
-                    children: [
-                      i.jsxs("h1", {
-                        className:
-                          "flex min-w-0 items-center gap-1 text-lg font-bold text-ink",
-                        children: [
-                          i.jsx("span", {
-                            className: "truncate",
-                            children: T.username,
-                          }),
-                          T.isVerified &&
-                            i.jsx(nt, { size: 17, color: T.badgeColor }),
-                        ],
-                      }),
-                      _ &&
-                        i.jsxs("div", {
-                          className: "ml-auto flex items-center gap-1.5",
-                          children: [
-                            i.jsx(ee, {
-                              to: "/settings/profile",
-                              className:
-                                "inline-flex h-9 items-center gap-1.5 rounded-lg bg-surface-2 px-3 text-[0.8125rem] font-semibold text-ink hover:bg-elevated",
-                              children: [i.jsx(PN, { size: 14 }), " Edit"],
-                            }),
-                            i.jsx(ee, {
-                              to: "/settings",
-                              "aria-label": "Settings",
-                              className:
-                                "grid h-9 w-9 place-items-center rounded-lg bg-surface-2 text-ink",
-                              children: i.jsx(Kf, { size: 16 }),
-                            }),
-                          ],
-                        }),
-                    ],
-                  }),
                   i.jsx("dl", {
                     className: "mt-3 flex gap-5 sm:gap-7",
                     children: [
@@ -29772,16 +30392,9 @@ function g5() {
                         {
                           children: [
                             i.jsx("dt", { className: "sr-only", children: X }),
-                            i.jsxs("dd", {
-                              className: "text-sm text-muted",
-                              children: [
-                                i.jsx("span", {
-                                  className:
-                                    "block text-base font-bold text-ink",
-                                  children: U,
-                                }),
-                                X,
-                              ],
+                            i.jsx("dd", { className: "text-sm text-muted", children:
+                              X === "Posts" ? i.jsxs("span", { children: [i.jsx("span", { className: "block text-base font-bold text-ink", children: U }), X] }) :
+                              i.jsxs("button", { type: "button", className: "alix-profile-stat-button", onClick: () => setConnections(X.toLowerCase()), "aria-label": X + ": " + U, children: [i.jsx("span", { className: "block text-base font-bold text-ink", children: U }), X] })
                             }),
                           ],
                         },
@@ -29800,6 +30413,8 @@ function g5() {
                               ? "secondary"
                               : "primary",
                           loading: d.isPending,
+                          disabled: T.requiredFollow && T.followState === "following",
+                          title: T.requiredFollow && T.followState === "following" ? "Following official ALIX accounts is required" : undefined,
                           onClick: () =>
                             d.mutate({
                               userId: T.id,
@@ -29818,24 +30433,55 @@ function g5() {
                                   ? "You"
                                   : "Follow",
                         }),
-                        i.jsx(ee, {
-                          to: "/messages",
+                        i.jsx("button", {
+                          type: "button",
+                          onClick: openProfileChat,
+                          disabled: openingChat,
                           className:
-                            "inline-flex h-9 items-center rounded-lg bg-surface-2 px-3.5 text-sm font-semibold text-ink",
-                          children: "Message",
+                            "inline-flex h-9 items-center rounded-lg bg-surface-2 px-3.5 text-sm font-semibold text-ink disabled:opacity-60",
+                          children: openingChat ? "Opening…" : "Message",
                         }),
                       ],
                     }),
+                  !_ && messageError && i.jsx("p", { role: "alert", className: "mt-2 text-sm text-red-500", children: messageError }),
                 ],
               }),
             ],
           }),
+          i.jsx("div", {
+            className: "alix-profile-poster" + (T.coverUrl ? "" : " apv-cover-empty"),
+            children: T.coverUrl ? i.jsxs(i.Fragment, { children: [
+              i.jsx("img", { src: T.coverUrl, alt: "" }),
+              _ && i.jsx(ee, { to: "/settings/profile", className: "alp-edit-link", children: "Edit cover" })
+            ] }) : i.jsxs("div", {
+              className: "apv-cover-placeholder",
+              children: [
+                i.jsx("svg", { width: 28, height: 28, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, "aria-hidden": true, children: [
+                  i.jsx("rect", { x: 3, y: 4, width: 18, height: 16, rx: 3 }, "frame"),
+                  i.jsx("circle", { cx: 8.5, cy: 9, r: 1.5 }, "sun"),
+                  i.jsx("path", { d: "m4 17 5-5 3 3 3-4 5 6" }, "mountains"),
+                ] }),
+                _ ? i.jsx(ee, { to: "/settings/profile", children: "Add a cover photo" }) : i.jsx("span", { children: "No cover photo yet" }),
+              ],
+            }),
+          }),
           i.jsxs("div", {
-            className: "mt-4",
+            className: "alix-profile-details mt-4",
             children: [
+              i.jsxs("div", { className: "apv-identity", children: [
+                i.jsxs("h1", { className: "flex min-w-0 items-center gap-1.5 font-bold text-ink", children: [
+                  i.jsx("span", { className: "truncate", children: "@" + T.username }),
+                  T.isVerified && i.jsx(nt, { size: 17, color: T.badgeColor }),
+                ] }),
+                i.jsx("button", { type: "button", className: "apv-options", "data-apv-options": "", "aria-label": "Profile options", "aria-expanded": "false", children: "⋮" }),
+              ] }),
               i.jsx("p", {
                 className: "text-sm font-semibold text-ink",
                 children: T.fullName,
+              }),
+              i.jsxs("p", {
+                className: "mt-1 text-xs text-subtle",
+                children: ["Joined ", da(T.createdAt)],
               }),
               T.bio &&
                 i.jsx("p", {
@@ -29851,10 +30497,6 @@ function g5() {
                     "mt-1 inline-block text-sm font-semibold text-accent hover:underline",
                   children: T.website.replace(/^https?:\/\//, ""),
                 }),
-              i.jsxs("p", {
-                className: "mt-1 text-xs text-subtle",
-                children: ["Joined ", da(T.createdAt)],
-              }),
             ],
           }),
         ],
@@ -29871,8 +30513,8 @@ function g5() {
         isMe: _,
       }),
       i.jsx("div", {
-        className: "px-4 md:px-0",
-        children: i.jsx(AlixSlot, { name: "ProfileExtras", props: { username: T.username, isMe: _ } }),
+        className: "alix-profile-extras px-4 md:px-0",
+        children: i.jsx(AlixSlot, { name: "ProfileExtras", props: { username: T.username, isMe: _, website: T.website } }),
       }),
       i.jsx(AlixSlot, { name: "ProfileTabs", props: { username: T.username, isMe: _ } }),
       i.jsxs("section", {
@@ -29985,31 +30627,7 @@ function g5() {
                               }),
                             ],
                           }),
-                          _ &&
-                            i.jsx("button", {
-                              onClick: (U) => {
-                                U.preventDefault(),
-                                  U.stopPropagation(),
-                                  confirm("Delete this reel permanently?") &&
-                                    Bl("/api/reels/" + X.id)
-                                      .then(() => {
-                                        qc.invalidateQueries({
-                                          queryKey: ["profile-reels", n],
-                                        }),
-                                          qc.invalidateQueries({
-                                            queryKey: ["reels"],
-                                          }),
-                                          qc.invalidateQueries({
-                                            queryKey: ["reel-history"],
-                                          });
-                                      })
-                                      .catch((U2) => window.alert(U2.message));
-                              },
-                              "aria-label": "Delete reel",
-                              className:
-                                "absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/55 text-white hover:bg-danger",
-                              children: i.jsx(ac, { size: 13 }),
-                            }),
+                          gridOptions(X),
                         ],
                       },
                       X.id,
@@ -30044,25 +30662,7 @@ function g5() {
                                         : null,
                                   }),
                           }),
-                          _ &&
-                            i.jsx("button", {
-                              onClick: (U) => {
-                                U.preventDefault(),
-                                  U.stopPropagation(),
-                                  confirm("Delete this post permanently?") &&
-                                    Bl("/api/posts/" + X.id)
-                                      .then(() => {
-                                        qc.invalidateQueries({
-                                          queryKey: ["profile-posts", n],
-                                        });
-                                      })
-                                      .catch((U2) => window.alert(U2.message));
-                              },
-                              "aria-label": "Delete post",
-                              className:
-                                "absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/55 text-white hover:bg-danger",
-                              children: i.jsx(ac, { size: 13 }),
-                            }),
+                          gridOptions(X),
                         ],
                       },
                       X.id,
@@ -30191,23 +30791,40 @@ function y5() {
     [w, E] = j.useState(!1),
     [D, T] = j.useState({}),
     [_, q] = j.useState(null),
+    [availableUsername, setAvailableUsername] = j.useState(""),
+    registrationForm = j.useRef(null),
+    submittingRegistration = j.useRef(false),
+    errorSummary = j.useRef(null),
     V = d.trim().toLowerCase(),
-    G = RN(V),
+    G = RN(availableUsername, V),
     Z = j.useMemo(
       () =>
         V.length < vn.min
           ? "idle"
-          : G.isFetching
+          : availableUsername !== V || G.isFetching
             ? "checking"
             : G.data === void 0
               ? "idle"
               : G.data
                 ? "free"
                 : "taken",
-      [V, G.isFetching, G.data],
+      [V, availableUsername, G.isFetching, G.data],
     );
+  j.useEffect(() => {
+    const timer = setTimeout(() => setAvailableUsername(V), 400);
+    return () => clearTimeout(timer);
+  }, [V]);
+  j.useEffect(() => {
+    if ((Object.keys(D).length || _) && errorSummary.current) {
+      errorSummary.current.focus({ preventScroll: true });
+      errorSummary.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [D, _]);
+  const fieldLabels = { fullName: "Full name", username: "Username", email: "Email", password: "Password", confirmPassword: "Confirm password", acceptTerms: "Terms" };
   async function J(X) {
-    X.preventDefault(), q(null);
+    X.preventDefault();
+    if (submittingRegistration.current) return;
+    q(null);
     const U = wS.safeParse({
       fullName: u,
       username: V,
@@ -30219,16 +30836,23 @@ function y5() {
     if (!U.success) {
       const B = {};
       for (const fe of U.error.issues) B[fe.path.join(".")] = fe.message;
+      window.AlixRegistrationDiagnostics?.record("registration_form", "validation", Object.keys(B), window.AlixRegistrationDiagnostics.codes(B));
       T(B);
       return;
     }
     T({});
+    submittingRegistration.current = true;
     try {
       await s.mutateAsync(U.data), n("/", { replace: !0 });
     } catch (B) {
-      B instanceof Qu
-        ? (q(B.message), B.fields && T(B.fields))
-        : q("Could not create your account. Please try again.");
+      if (B instanceof Qu && B.status === 0) window.AlixRegistrationDiagnostics?.record("registration_form", "connection", []);
+      B instanceof Qu && B.status === 0
+        ? q("We could not confirm account creation. Try signing in with the details you entered.")
+        : B instanceof Qu
+          ? (q(B.message), B.fields && T(B.fields))
+          : q("Could not create your account. Please try again.");
+    } finally {
+      submittingRegistration.current = false;
     }
   }
   return i.jsxs("div", {
@@ -30249,6 +30873,7 @@ function y5() {
       }),
       i.jsxs("form", {
         onSubmit: J,
+        ref: registrationForm,
         className: "flex flex-col gap-4",
         noValidate: !0,
         children: [
@@ -30258,6 +30883,7 @@ function y5() {
             children: ({ id: X, invalid: U, describedBy: B }) =>
               i.jsx(tn, {
                 id: X,
+                name: "fullName",
                 value: u,
                 onChange: (fe) => c(fe.target.value),
                 placeholder: "Gerald Mariba",
@@ -30275,6 +30901,7 @@ function y5() {
             children: ({ id: X, invalid: U, describedBy: B }) =>
               i.jsx(tn, {
                 id: X,
+                name: "username",
                 value: d,
                 onChange: (fe) => f(fe.target.value.replace(/\s/g, "")),
                 placeholder: "yourname",
@@ -30292,6 +30919,7 @@ function y5() {
               i.jsx(tn, {
                 id: X,
                 type: "email",
+                name: "email",
                 value: h,
                 onChange: (fe) => p(fe.target.value),
                 placeholder: "you@example.com",
@@ -30308,6 +30936,7 @@ function y5() {
             children: ({ id: X, invalid: U, describedBy: B }) =>
               i.jsx(Nf, {
                 id: X,
+                name: "password",
                 value: g,
                 onChange: (fe) => b(fe.target.value),
                 placeholder: "Choose a strong password",
@@ -30322,6 +30951,7 @@ function y5() {
             children: ({ id: X, invalid: U, describedBy: B }) =>
               i.jsx(Nf, {
                 id: X,
+                name: "confirmPassword",
                 value: v,
                 onChange: (fe) => y(fe.target.value),
                 placeholder: "Repeat your password",
@@ -30336,6 +30966,7 @@ function y5() {
             children: [
               i.jsx("input", {
                 type: "checkbox",
+                name: "acceptTerms",
                 checked: w,
                 onChange: (X) => E(X.target.checked),
                 className:
@@ -30369,13 +31000,20 @@ function y5() {
               className: "text-[0.8125rem] text-danger",
               children: D.acceptTerms,
             }),
-          _ &&
-            i.jsx("p", {
-              role: "alert",
-              className:
-                "rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger",
-              children: _,
-            }),
+          (_ || Object.keys(D).length > 0) && i.jsxs("div", {
+            ref: errorSummary, role: "alert", tabIndex: -1,
+            className: "alix-register-errors",
+            children: [
+              i.jsx("strong", { children: _ || "Please check the following details:" }),
+              Object.keys(D).length > 0 && i.jsx("ul", { children: Object.entries(D).map(([field, message]) =>
+                i.jsx("li", { children: i.jsx("button", {
+                  type: "button",
+                  onClick: () => registrationForm.current?.elements.namedItem(field)?.focus(),
+                  children: `${fieldLabels[field] || field}: ${message}`,
+                }) }, field)
+              ) }),
+            ],
+          }),
           i.jsx(Ae, {
             type: "submit",
             size: "lg",
@@ -30916,6 +31554,54 @@ function w5({ children: n, variant: s = "outline", size: u = 12 }) {
     children: n,
   });
 }
+function AlixRegistrationFailures() {
+  const [items, setItems] = j.useState([]),
+    [cursor, setCursor] = j.useState(null),
+    [loading, setLoading] = j.useState(true),
+    [error, setError] = j.useState("");
+  const alive = j.useRef(true);
+  const labels = { validation: "Invalid or missing details", already_exists: "Account details already in use", rate_limited: "Too many attempts", rejected: "Registration rejected", server_error: "Server error", account_limit: "Device account limit reached", account_check: "Could not check saved accounts", connection: "Connection interrupted" };
+  const fields = { fullName: "Name", username: "Username", email: "Email", password: "Password", confirmPassword: "Password confirmation", acceptTerms: "Terms", _: "Form" };
+  const issueLabels = { name_required: "Name is required", username_short: "Username is too short", username_invalid: "Username is invalid", username_reserved: "Username is reserved", username_taken: "Username already taken", email_invalid: "Email address is invalid", email_taken: "Email address already in use", password_short: "Password is too short", password_mismatch: "Passwords do not match", terms_required: "Terms were not accepted", invalid_json: "Invalid request format" };
+  async function load(next) {
+    setLoading(true); setError("");
+    try {
+      const result = await Fe("/api/admin/registration-failures" + (next ? "?cursor=" + encodeURIComponent(next) : ""));
+      if (alive.current) { setItems((old) => next ? old.concat(result.items) : result.items); setCursor(result.nextCursor); }
+    } catch (failure) { if (alive.current) setError(failure.message || "Could not load sign-up failures."); }
+    finally { if (alive.current) setLoading(false); }
+  }
+  j.useEffect(() => { alive.current = true; load(null); return () => { alive.current = false; }; }, []);
+  return i.jsxs("section", { className: "alix-section", children: [
+    i.jsxs("div", { className: "alix-section-head", children: [
+      i.jsxs("div", { children: [
+        i.jsx("h2", { className: "alix-section-title text-ink", children: "Sign-up failures" }),
+        i.jsx("p", { className: "alix-section-sub", children: "Form reports may be delayed until a device reconnects. Entered values are not recorded." }),
+      ] }),
+      i.jsx("button", { type: "button", className: "text-sm font-semibold text-accent", disabled: loading, onClick: () => load(null), children: "Refresh" }),
+    ] }),
+    error && i.jsx("p", { role: "alert", className: "text-sm text-danger", children: error }),
+    !loading && !error && !items.length && i.jsx("p", { className: "text-sm text-muted", children: "No sign-up failures recorded." }),
+    i.jsx("ul", { children: items.map((event) => i.jsxs("li", { className: "border-b border-line py-3", children: [
+      i.jsx("p", { className: "text-sm font-semibold text-ink", children: labels[event.reason] || "Unknown error" }),
+      i.jsx("p", { className: "text-sm text-muted", children: [(event.issues || []).map((issue) => issueLabels[issue]).filter(Boolean).join(", ") || (event.fields || []).map((field) => fields[field] || "Form").join(", ") || "No field specified", event.source === "server" ? "Server" : event.source === "additional_account" ? "Additional account form" : "Sign-up form"].join(" · ") }),
+      i.jsx("p", { className: "text-xs text-muted", children: new Date(event.createdAt).toLocaleString() + (event.requestId ? " · Request " + event.requestId : "") }),
+    ] }, event.id)) }),
+    loading && i.jsx("p", { className: "text-sm text-muted", children: "Loading sign-up failures…" }),
+    cursor && i.jsx("button", { type: "button", disabled: loading, onClick: () => load(cursor), className: "text-sm font-semibold text-accent", children: "Load more" }),
+  ] });
+}
+function AlixModeration() {
+  const root = j.useRef(null), { search } = Zt();
+  j.useEffect(() => window.AlixModeration.mount(root.current,search), [search]);
+  return i.jsx("div",{ref:root,className:"ax-safety"});
+}
+function ModerationLink() {
+  const link = j.useRef(null);
+  j.useEffect(() => window.AlixModeration.counter(link.current), []);
+  return i.jsx(ee,{to:"/moderation?staff=1",className:"text-sm font-semibold text-accent hover:underline",
+    children:i.jsx("span",{ref:link,"aria-live":"polite",children:"Content Moderation"})});
+}
 function S5() {
   const { data: n } = Et();
   if (!n) return null;
@@ -30952,7 +31638,7 @@ function S5() {
     { label: "Pending Review", value: pendingReq.length, accent: "#2563eb" },
   ];
   return i.jsx("div", {
-    className: "p-6 min-h-screen",
+    className: "alix-admin-shell p-6 min-h-screen",
     children: i.jsxs("div", {
       className: "alix-admin",
       children: [
@@ -30975,6 +31661,12 @@ function S5() {
               to: "/search",
               className: "text-sm font-semibold text-accent hover:underline",
               children: "Browse profiles",
+            }),
+            i.jsx(ModerationLink, {}),
+            i.jsx("a", {
+              href: "/support/?view=staff",
+              className: "text-sm font-semibold text-accent hover:underline",
+              children: "Support dashboard",
             }),
             i.jsx(Ae, {
               size: "sm",
@@ -31017,6 +31709,7 @@ function S5() {
             ),
           ),
         }),
+        i.jsx(AlixRegistrationFailures, {}),
         i.jsxs("section", {
           className: "alix-section",
           children: [
@@ -32218,6 +32911,45 @@ function alixFmtTime(n) {
     s = Math.floor(n % 60);
   return m + ":" + String(s).padStart(2, "0");
 }
+function alixHoldHomeFirstPage(displayedCount, posts, reels, expired) {
+  if (displayedCount || expired) return false;
+  return (posts.isFetching && !posts.isFetchingNextPage) || (reels.isFetching && !reels.isFetchingNextPage);
+}
+function alixStableHomeFeed(items, seed, mode, previous) {
+  const byKey = new Map(items.map((item) => [item.kind + ":" + item.id, item]));
+  const ordered = [];
+  if (mode === previous.mode) {
+    for (const key of previous.keys) {
+      if (!byKey.has(key)) continue;
+      ordered.push(byKey.get(key));
+      byKey.delete(key);
+    }
+  }
+  const remaining = [...byKey.values()];
+  const merged = [];
+  let reelFirst = Math.abs(Math.trunc(Number(seed) || 0)) % 2 === 1;
+  for (const unseen of [true, false]) {
+    const group = remaining.filter((item) => ((item.post || item.reel)?.feedUnseen !== false) === unseen);
+    const posts = group.filter((item) => item.kind === "post");
+    const reels = group.filter((item) => item.kind === "reel");
+    if (!ordered.length && !merged.length && posts.length && reels.length) {
+      const key = (item) => item.kind + ":" + item.id;
+      if (key(reelFirst ? reels[0] : posts[0]) === previous.lastTop) reelFirst = !reelFirst;
+    }
+    while (posts.length || reels.length) {
+      const first = reelFirst ? reels : posts, second = reelFirst ? posts : reels;
+      if (first.length) merged.push(first.shift());
+      if (second.length) merged.push(second.shift());
+    }
+  }
+  if (!ordered.length && merged.length > 1 && merged[0].kind + ":" + merged[0].id === previous.lastTop && ((merged[0].post || merged[0].reel)?.feedUnseen !== false) === ((merged[1].post || merged[1].reel)?.feedUnseen !== false)) {
+    // Keep the remainder reachable, but avoid repeating the first item when
+    // every eligible item has already appeared in the last feed.
+    merged.splice(1, 0, merged.shift());
+  }
+  return ordered.concat(merged);
+}
+
 function alixShuffle(list, seed) {
   let a = (seed < 1 ? Math.floor(seed * 4294967296) : seed) >>> 0;
   const rand = function () {
@@ -32237,16 +32969,25 @@ function alixShuffle(list, seed) {
   return out;
 }
 
+function AlixMentionText({ text, tagClass }) {
+  const ref = j.useRef(null);
+  j.useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    node.replaceChildren();
+    for (const part of String(text || "").split(/(#[\p{L}\p{N}_]+)/gu)) {
+      if (part[0] !== "#") { node.append(part); continue; }
+      const tag = document.createElement("span");
+      tag.className = tagClass;
+      tag.textContent = part;
+      node.append(tag);
+    }
+    window.AlixMentions?.linkify(node);
+  }, [text, tagClass]);
+  return i.jsx("span", { ref });
+}
 function alixFeedText(text) {
-  if (!text) return null;
-  const parts = String(text).split(/(#[\p{L}\p{N}_]+|@[A-Za-z0-9_]+(?:[.\-][A-Za-z0-9_]+)*)/gu);
-  return parts.map((part, idx) =>
-    part.charAt(0) === "#"
-      ? i.jsx("span", { className: "alix-feed-tag", children: part }, idx)
-      : part.charAt(0) === "@"
-        ? i.jsx("span", { className: "alix-feed-mention", children: part }, idx)
-        : part,
-  );
+  return text ? i.jsx(AlixMentionText, { text, tagClass: "alix-feed-tag" }) : null;
 }
 function alixMessageText(text) {
   if (!text) return null;
@@ -32301,36 +33042,47 @@ function alixMessageText(text) {
   return out;
 }
 function alixCaption(text) {
-  if (!text) return null;
-  const parts = String(text).split(/(#[\p{L}\p{N}_]+)/gu);
-  return parts.map((part, idx) =>
-    part.charAt(0) === "#"
-      ? i.jsx("span", { className: "alix-reel-tag", children: part }, idx)
-      : part,
-  );
+  return text ? i.jsx(AlixMentionText, { text, tagClass: "alix-reel-tag" }) : null;
+}
+function alixResolveFeedPoster(media, onReady, onFailure) {
+  let alive = true, probe = null;
+  const fail = () => { if (alive) onFailure(); };
+  const accept = (url) => { if (alive) onReady(url); };
+  const fallback = () => {
+    if (!alive) return;
+    window.AlixThumbs.clear(media.id);
+    window.AlixThumbs.get({ ...media, thumbUrl: null, hasThumbnail: false }).then(accept, fail);
+  };
+  window.AlixThumbs.get(media).then((url) => {
+    if (!alive) return;
+    if (media.hasThumbnail === true && url === media.thumbUrl) {
+      probe = new Image();
+      probe.onload = () => accept(url);
+      probe.onerror = fallback;
+      probe.src = url;
+    } else accept(url);
+  }, fail);
+  return () => {
+    alive = false;
+    if (probe) probe.onload = probe.onerror = null;
+  };
 }
 function useAlixThumb(media, enabled) {
-  const [url, setUrl] = j.useState(() =>
-      media && window.AlixThumbs ? window.AlixThumbs.peek(media) : null,
-    ),
-    [failed, setFailed] = j.useState(!1);
+  const initial = () => {
+    if (!media) return null;
+    const cached = window.AlixThumbs?.peek(media);
+    return cached || (media.hasThumbnail === true && media.thumbUrl && media.thumbUrl !== media.url ? media.thumbUrl : null);
+  };
+  const [result, setResult] = j.useState(() => ({ id: media?.id, url: initial(), failed: false }));
   j.useEffect(() => {
-    if (enabled === !1 || !media || !media.id) return;
-    let alive = !0;
-    if (window.AlixThumbs) {
-      window.AlixThumbs.get(media)
-        .then((u) => {
-          alive && setUrl(u);
-        })
-        .catch(() => {
-          alive && setFailed(!0);
-        });
-    } else setFailed(!0);
-    return () => {
-      alive = !1;
-    };
-  }, [media && media.id, enabled]);
-  return [url, failed];
+    setResult({ id: media?.id, url: initial(), failed: false });
+    if (enabled === false || !media?.id) return;
+    if (!window.AlixThumbs) { setResult({ id: media.id, url: null, failed: true }); return; }
+    return alixResolveFeedPoster(media,
+      (url) => setResult({ id: media.id, url, failed: false }),
+      () => setResult({ id: media.id, url: null, failed: true }));
+  }, [media?.id, media?.url, media?.thumbUrl, media?.hasThumbnail, enabled]);
+  return result.id === media?.id ? [result.url, result.failed] : [initial(), false];
 }
 function AlixImageThumb({ src: n, alt: s, className: u, count: c }) {
   const [d, f] = j.useState(!n),
@@ -32374,12 +33126,14 @@ function AlixVideoThumb({
   children: h,
 }) {
   const p = j.useRef(null),
+    fallbackTried = j.useRef(!1),
     [g, b] = j.useState(() =>
       n && window.AlixThumbs ? window.AlixThumbs.peek(n) : null,
     ),
     [v, y] = j.useState(g ? "ready" : "idle");
   j.useEffect(() => {
     if (!n || !n.id) return;
+    fallbackTried.current = !1;
     if (g) {
       y("ready");
       return;
@@ -32446,7 +33200,15 @@ function AlixVideoThumb({
               loading: "lazy",
               decoding: "async",
               className: "alix-thumb-img",
-              onError: () => y("error"),
+              onError: () => {
+                if (!n || !window.AlixThumbs || fallbackTried.current) { y("error"); return; }
+                fallbackTried.current = !0;
+                window.AlixThumbs.clear(n.id);
+                y("loading");
+                window.AlixThumbs.get({ ...n, thumbUrl: null, hasThumbnail: !1 })
+                  .then((url) => { if (p.current?.isConnected) { b(url); y("ready"); } })
+                  .catch(() => { if (p.current?.isConnected) y("error"); });
+              },
             })
           : null,
       v !== "ready" &&
@@ -32498,8 +33260,8 @@ function A5({
     [playing, setPlaying] = j.useState(!1),
     [progress, setProgress] = j.useState(0),
     [duration, setDuration] = j.useState(0),
-    likeM = Yv(),
-    saveM = Zv(),
+    likeM = useAlixEngagement("reel", "like", "likedByMe", "likeCount"),
+    saveM = useAlixEngagement("reel", "save", "savedByMe"),
     viewM = Xv(),
     viewed = j.useRef(!1),
     manualPause = j.useRef(!1),
@@ -32511,7 +33273,7 @@ function A5({
   j.useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    if (activeProp) {
+    if (activeProp && !v.closest('[data-axr-hidden]') && !document.querySelector('.axr-root')) {
       manualPause.current = !1;
       if (near) v.play().catch(() => {});
       if (!viewed.current) {
@@ -32545,7 +33307,7 @@ function A5({
     );
   }, [activeProp, onPrevProp, onNextProp]);
   function like() {
-    n.likedByMe || likeM.mutate({ reelId: n.id });
+    n.likedByMe || likeM(n, true);
     setBurst((v) => v + 1);
   }
   async function share() {
@@ -32608,7 +33370,11 @@ function A5({
         ],
       }),
       i.jsxs("button", {
-        onClick: like,
+        onClick: (event) => {
+          alixAnimateAction(event);
+          if (n.likedByMe) likeM(n, false);
+          else like();
+        },
         "aria-pressed": !!n.likedByMe,
         "aria-label": n.likedByMe ? "Unlike reel" : "Like reel",
         className: "flex flex-col items-center gap-1",
@@ -32650,7 +33416,7 @@ function A5({
         ],
       }),
       i.jsx("button", {
-        onClick: () => saveM.mutate({ reelId: n.id }),
+        onClick: () => saveM(n),
         "aria-pressed": !!n.savedByMe,
         "aria-label": n.savedByMe ? "Remove from saved" : "Save reel",
         className: "flex flex-col items-center gap-1",
@@ -32754,8 +33520,10 @@ function A5({
               muted: s,
               preload: near ? "metadata" : "none",
               onCanPlay: (ev) => {
+                setFailed(!1);
                 if (
                   activeProp &&
+                  !ev.currentTarget.closest('[data-axr-hidden]') && !document.querySelector('.axr-root') &&
                   near &&
                   !manualPause.current &&
                   ev.currentTarget.paused
@@ -32773,13 +33541,16 @@ function A5({
                 }
               },
               onTimeUpdate: (ev) => setProgress(ev.currentTarget.currentTime),
-              onPlay: () => setPlaying(!0),
+              onPlay: ({ currentTarget }) => {
+                if (currentTarget.closest('[data-axr-hidden]') || document.querySelector('.axr-root')) { currentTarget.pause(); return; }
+                setPlaying(!0);
+              },
               onPause: () => setPlaying(!1),
-              onError: () => setFailed(!0),
+              onError: (event) => { if (event.currentTarget.getAttribute("src")) setFailed(!0); },
               onDoubleClick: like,
               onClick: togglePlay,
               onEnded: (ev) => {
-                if (!activeProp) return;
+                if (!activeProp || ev.currentTarget.closest('[data-axr-hidden]') || document.querySelector('.axr-root')) return;
                 if (indexProp < countProp - 1 && onNextProp) {
                   onNextProp();
                   return;
@@ -32799,9 +33570,18 @@ function A5({
                     children: i.jsx(Vl, { size: 28 }),
                   }),
                   i.jsx("strong", { children: "Video unavailable" }),
-                  i.jsx("p", {
-                    children:
-                      "This reel could not be loaded. Pull to refresh or try again later.",
+                  i.jsx("button", {
+                    type: "button",
+                    onClick: () => {
+                      const node = videoRef.current;
+                      if (!node || !near) return;
+                      setFailed(!1);
+                      manualPause.current = !1;
+                      node.load();
+                      if (activeProp) node.play().catch(() => {});
+                    },
+                    className: "rounded-lg border border-white/60 px-3 py-2 text-white",
+                    children: "Retry video",
                   }),
                 ],
               }),
@@ -32864,7 +33644,8 @@ function A5({
                             userId: n.author.id,
                             following: followState === "following",
                           }),
-                        disabled: followM.isPending,
+                        disabled: followM.isPending || (authorQ.data?.requiredFollow && followState === "following"),
+                        title: authorQ.data?.requiredFollow && followState === "following" ? "Following official ALIX accounts is required" : undefined,
                         className:
                           "alix-reel-follow" +
                           (followState === "following" ? " is-following" : ""),
@@ -32920,6 +33701,18 @@ function A5({
     ],
   });
 }
+function alixStableReels(items, seed, previous) {
+  const available = new Map(items.map((item) => [item.id, item]));
+  const retained = [];
+  if (previous && previous.seed === seed) {
+    for (const id of previous.ids) {
+      if (!available.has(id)) continue;
+      retained.push(available.get(id));
+      available.delete(id);
+    }
+  }
+  return retained.concat(alixShuffle([...available.values()], seed));
+}
 function O5() {
   const navigate = Xt(),
     [params] = bN(),
@@ -32935,6 +33728,7 @@ function O5() {
     swipeRef = j.useRef({ x: 0, y: 0 }),
     sentinelRef = j.useRef(null),
     rafRef = j.useRef(0),
+    reelOrder = j.useRef({ tab: null, seed: null, ids: [] }),
     initialRef = j.useRef(void 0),
     didScrollRef = j.useRef(!1);
   if (initialRef.current === void 0)
@@ -32969,7 +33763,10 @@ function O5() {
     tab === "following"
       ? items.filter((r) => followingIds && (followingIds.has(r.author?.id) || followingIds.has(r.author?.username)))
       : items;
-  const list = alixShuffle(scopedItems, seed);
+  const list = alixStableReels(scopedItems, seed, reelOrder.current.tab === tab ? reelOrder.current : null);
+  j.useLayoutEffect(() => {
+    reelOrder.current = { tab, seed, ids: list.map((reel) => reel.id) };
+  }, [tab, seed, list]);
   const last = Math.max(0, list.length - 1);
   const index = Math.min(active, last);
   j.useEffect(() => {
@@ -33314,6 +34111,8 @@ function M5() {
 function $v() {
   return i.jsx("div", {
     className: "fixed inset-0 z-[100] grid place-items-center bg-navy",
+    role: "status",
+    "aria-label": "Connecting to ALIX",
     children: i.jsxs("div", {
       className: "flex flex-col items-center gap-4",
       children: [
@@ -33334,14 +34133,18 @@ function AlixStoryHost() {
     pendingRef = j.useRef(null);
   groupsRef.current = groups;
   const tryOpen = j.useCallback((detail) => {
-    const gs = groupsRef.current || [];
+    const now = Date.now();
+    const gs = (groupsRef.current || []).map(group => ({
+      ...group, stories: (group.stories || []).filter(story => !story.expiresAt || Date.parse(story.expiresAt) > now)
+    })).filter(group => group.stories.length);
     const username = String(detail?.username || "").toLowerCase();
     const userId = detail?.userId || "";
     const storyId = detail?.storyId || "";
-    let gi = -1;
+    const groupId = detail?.groupId || "";
+    let gi = groupId ? gs.findIndex((g) => g.communityGroup?.id === groupId) : -1;
     if (storyId) gi = gs.findIndex((g) => (g.stories || []).some((st) => st.id === storyId));
-    if (gi < 0 && username) gi = gs.findIndex((g) => String(g.author?.username || "").toLowerCase() === username);
-    if (gi < 0 && userId) gi = gs.findIndex((g) => g.author?.id === userId);
+    if (gi < 0 && username) gi = gs.findIndex((g) => !g.communityGroup && String(g.author?.username || "").toLowerCase() === username);
+    if (gi < 0 && userId) gi = gs.findIndex((g) => !g.communityGroup && g.author?.id === userId);
     if (gi < 0) return false;
     const group = gs[gi];
     if (!group || !group.stories || !group.stories.length) return false;
@@ -33390,15 +34193,87 @@ function AlixStoryHost() {
       })
     : null;
 }
+function AlixPublicHome() {
+  const location = Zt();
+  j.useEffect(() => {
+    if (location.hash === "#features" || location.hash === "#about") {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [location.hash]);
+  const features = [
+    ["01", "Find your people", "Follow friends and creators, discover posts and join conversations in your feed."],
+    ["02", "Share your moments", "Post photos and videos, create stories and react to what matters to you."],
+    ["03", "Stay connected", "Chat with friends, make calls and bring people together in groups and circles."],
+  ];
+  return i.jsxs("div", { className: "alp-page", children: [
+    i.jsxs("header", { className: "alp-header", children: [
+      i.jsxs("a", { className: "alp-brand", href: "/", "aria-label": "ALIX home", children: [i.jsx("img", { src: "/logo-192.png", width: 45, height: 45, alt: "" }), i.jsx("span", { children: "ALIX" })] }),
+      i.jsxs("nav", { className: "alp-nav", "aria-label": "Main navigation", children: [
+        i.jsx("a", { href: "/about-alix", "aria-current": "page", children: "Home" }),
+        i.jsx("a", { href: "/download/", children: "Download" }),
+        i.jsx("a", { href: "#features", className: "alp-nav-secondary", children: "Features" }),
+        i.jsx("a", { href: "#about", className: "alp-nav-secondary", children: "About" })
+      ] }),
+      i.jsx("a", { className: "alp-signin", href: "/login", children: "Sign in" })
+    ] }),
+    i.jsxs("main", { children: [
+      i.jsxs("section", { className: "alp-split", children: [
+        i.jsx("div", { className: "alp-visual", children: i.jsx("img", { src: "/download/alix-community-landing.webp", width: 960, height: 860, alt: "People connecting through ALIX" }) }),
+        i.jsxs("div", { className: "alp-content", children: [
+          i.jsx("span", { className: "alp-eyebrow", children: "A place to connect" }),
+          i.jsx("h1", { children: "Your world, together on ALIX." }),
+          i.jsx("p", { className: "alp-lead", children: "Share the moments that matter, discover something new and stay close to the people and communities you care about." }),
+          i.jsxs("div", { className: "alp-buttons", children: [i.jsx("a", { className: "alp-button", href: "/register", children: "Join ALIX" }), i.jsx("a", { className: "alp-button alt", href: "/download/", children: "Get the app" })] }),
+          i.jsx("p", { className: "alp-trust", children: "Already part of ALIX? Sign in and pick up where you left off." }),
+          i.jsxs("div", { className: "alp-points", "aria-label": "What you can do", children: [
+            i.jsxs("div", { className: "alp-point", children: [i.jsx("strong", { children: "Connect" }), "with friends"] }),
+            i.jsxs("div", { className: "alp-point", children: [i.jsx("strong", { children: "Share" }), "your moments"] }),
+            i.jsxs("div", { className: "alp-point", children: [i.jsx("strong", { children: "Discover" }), "new stories"] }),
+            i.jsxs("div", { className: "alp-point", children: [i.jsx("strong", { children: "Belong" }), "to communities"] })
+          ] })
+        ] })
+      ] }),
+      i.jsxs("section", { className: "alp-features", id: "features", children: [
+        i.jsx("span", { className: "alp-section-label", children: "Made for your everyday" }),
+        i.jsx("h2", { children: "More ways to feel connected." }),
+        i.jsx("p", { className: "alp-features-intro", children: "From a quick message to a story worth sharing, ALIX brings your community together in one place." }),
+        i.jsx("div", { className: "alp-feature-grid", children: features.map((feature) => i.jsxs("article", { className: "alp-feature", children: [i.jsx("span", { className: "alp-feature-num", children: feature[0] }), i.jsx("h3", { children: feature[1] }), i.jsx("p", { children: feature[2] })] }, feature[0])) }),
+        i.jsxs("div", { className: "alp-about", id: "about", children: [i.jsx("h2", { children: "A little more about ALIX" }), i.jsx("p", { children: "ALIX is a social community for sharing ideas, keeping up with the people you know and finding new connections. Make it yours, wherever you are." })] })
+      ] })
+    ] }),
+    i.jsxs("footer", { className: "alp-footer", children: [i.jsx("span", { children: "ALIX · Connect, share, belong." }), i.jsxs("span", { className: "alp-footer-links", children: [i.jsx("a", { href: "/privacy", children: "Privacy" }), i.jsx("a", { href: "/terms", children: "Terms" }), i.jsx("a", { href: "/login", children: "Sign in" })] })] })
+  ] });
+}
+function AlixSessionRetry({ retry, busy }) {
+  return i.jsxs("main", {
+    className: "mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center text-ink",
+    children: [
+      i.jsx(Ol, { height: 48 }),
+      i.jsx("h1", { className: "text-xl font-bold", children: "Couldn’t connect to ALIX" }),
+      i.jsx("p", {
+        role: "status",
+        className: "text-sm text-muted",
+        children: busy ? "Connecting…" : "Check your connection and try again to continue to this page.",
+      }),
+      i.jsx("button", {
+        type: "button",
+        disabled: busy,
+        onClick: () => retry(),
+        className: "rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60",
+        children: "Try again",
+      }),
+    ],
+  });
+}
 function D5({ children: n }) {
-  const { data: s, isPending: u } = Et(),
-    c = Zt();
-  return u
-    ? i.jsx($v, {})
-    : s
-      ? i.jsx(i.Fragment, { children: [n, i.jsx(AlixStoryHost, {})] })
-      : (sessionStorage.setItem("alix.returnTo", c.pathname + c.search + c.hash),
-        i.jsx(Bf, { to: "/login", replace: !0, state: { from: c.pathname } }));
+  const session = Et(), c = Zt();
+  if (session.data) return i.jsx(i.Fragment, { children: [n, i.jsx(AlixStoryHost, {})] });
+  if (session.isPending) return i.jsx($v, {});
+  // Only the API's explicit signed-out response should redirect a viewer.
+  if (session.isError) return i.jsx(AlixSessionRetry, { retry: session.refetch, busy: session.isFetching });
+  if (c.pathname === "/") return i.jsx(AlixPublicHome, {});
+  try { sessionStorage.setItem("alix.returnTo", c.pathname + c.search + c.hash); } catch (_) {}
+  return i.jsx(Bf, { to: "/login", replace: !0, state: { from: c.pathname } });
 }
 function U5({ children: n }) {
   const { data: s, isPending: u } = Et();
@@ -33409,8 +34284,13 @@ function U5({ children: n }) {
       : i.jsx(i.Fragment, { children: n });
 }
 function q5() {
+  const { pathname } = Zt();
+  j.useLayoutEffect(() => {
+    window.dispatchEvent(new CustomEvent("alix-route-rendered", { detail: pathname }));
+  }, [pathname]);
   return i.jsxs(Xj, {
     children: [
+      i.jsx(ct, { path: "/about-alix", element: i.jsx(AlixPublicHome, {}) }),
       i.jsx(ct, { path: "/terms", element: i.jsx(d5, {}) }),
       i.jsx(ct, { path: "/privacy", element: i.jsx(f5, {}) }),
       i.jsx(ct, { path: "/embed/:kind/:id", element: i.jsx(AlixEmbed, {}) }),
@@ -33459,6 +34339,7 @@ function q5() {
           i.jsx(ct, { path: "/activity", element: i.jsx(b5, {}) }),
           i.jsx(ct, { path: "/p/:id", element: i.jsx(m5, {}) }),
           i.jsx(ct, { path: "/u/:username", element: i.jsx(g5, {}) }),
+          i.jsx(ct, { path: "/moderation", element: i.jsx(AlixModeration, {}) }),
           i.jsx(ct, { path: "/admin", element: i.jsx(S5, {}) }),
           i.jsx(ct, { path: "/admin/users", element: i.jsx(S5, {}) }),
           i.jsx(ct, {
@@ -33507,6 +34388,46 @@ function AlixOptionsMenu(props) {
     st = j.useState(""),
     copied = st[0],
     setCopied = st[1];
+  const anchorRef = j.useRef(null), menuRef = j.useRef(null), closeRef = j.useRef(onClose);
+  closeRef.current = onClose;
+  j.useLayoutEffect(() => {
+    const trigger = anchorRef.current?.previousElementSibling;
+    const menu = menuRef.current;
+    if (!trigger || !menu) return;
+    function reposition() {
+      const rect = trigger.getBoundingClientRect();
+      const edge = 8, gap = 6;
+      const { clientWidth: width, clientHeight: height } = document.documentElement;
+      const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+      const right = clamp(width - rect.right, edge, Math.max(edge, width - menu.offsetWidth - edge));
+      const belowTop = clamp(rect.bottom + gap, edge, Math.max(edge, height - edge));
+      const aboveBottom = clamp(rect.top - gap, edge, Math.max(edge, height - edge));
+      const below = height - edge - belowTop;
+      const above = aboveBottom - edge;
+      const placeAbove = (up || below < menu.scrollHeight + 2) && above > below;
+      menu.style.right = right + "px";
+      menu.style.top = placeAbove ? "auto" : belowTop + "px";
+      menu.style.bottom = placeAbove ? height - aboveBottom + "px" : "auto";
+      menu.style.maxHeight = Math.max(0, placeAbove ? above : below) + "px";
+    }
+    function escape(event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeRef.current();
+      trigger.focus({ preventScroll: true });
+    }
+    reposition();
+    if (props.managementOnly) menu.querySelector("button")?.focus({ preventScroll: true });
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [up, props.managementOnly]);
   j.useEffect(
     function () {
       if (!copied) return;
@@ -33541,17 +34462,28 @@ function AlixOptionsMenu(props) {
     };
   return i.jsxs(i.Fragment, {
     children: [
-      i.jsx("button", {
-        type: "button",
-        className: "fixed inset-0 z-20 cursor-default",
-        "aria-hidden": !0,
-        tabIndex: -1,
-        onClick: onClose,
-      }),
-      i.jsxs("div", {
-        role: "menu",
-        className: "alix-menu" + (up ? " is-up" : ""),
+      i.jsx("span", { ref: anchorRef, hidden: true }),
+      H2().createPortal(i.jsxs("div", {
+        className: "alix-menu-layer",
+        onClick: (event) => event.stopPropagation(),
         children: [
+          i.jsx("button", { type: "button", className: "alix-menu-backdrop", "aria-label": "Close post menu",
+            onClick: () => { anchorRef.current?.previousElementSibling?.focus({ preventScroll: true }); onClose(); } }),
+          i.jsxs("div", {
+        ref: menuRef,
+        role: "menu",
+        className: "alix-menu alix-menu-floating" + (props.managementOnly ? " alix-menu-management" : ""),
+        children: props.managementOnly ? i.jsx("button", {
+          type: "button",
+          role: "menuitem",
+          className: row + " is-danger",
+          onClick: () => {
+            anchorRef.current?.previousElementSibling?.focus({ preventScroll: true });
+            onClose();
+            onDelete?.();
+          },
+          children: kind === "reel" ? "Delete reel" : "Delete post",
+        }) : [
           onToggleMute &&
             i.jsx("button", {
               type: "button",
@@ -33572,12 +34504,12 @@ function AlixOptionsMenu(props) {
                 ],
               }),
             }),
-          i.jsx("button", {
+          !own && i.jsx("button", {
             type: "button",
             role: "menuitem",
             onClick: function () {
-              onClose(),
-                window.alert("Report submitted. Our team will review it.");
+              onClose();
+              window.AlixModeration.report(kind,post.id,onDismiss);
             },
             className: row + " is-danger",
             children: "Report",
@@ -33586,7 +34518,10 @@ function AlixOptionsMenu(props) {
             type: "button",
             role: "menuitem",
             onClick: function () {
-              onClose(), onDismiss && onDismiss();
+              onClose();
+              Ve("/api/discovery/feedback", { id: post.id, kind, action: "hide" })
+                .then(() => { onDismiss?.(); nav_toast("Hidden from your recommendations"); })
+                .catch(() => nav_toast("Could not hide this item"));
             },
             className: row,
             children: "Not interested",
@@ -33696,6 +34631,8 @@ function AlixOptionsMenu(props) {
             }),
         ],
       }),
+        ],
+      }), document.body),
     ],
   });
 }
@@ -33978,6 +34915,6 @@ window.__ALIX_FEATURES_LIB__ = {
   upload: Vv,
 };
 
-import("./alix-features.js?v=16").catch(function (err) {
+import("./alix-features.js?v=24").catch(function (err) {
   console.error("alix features failed to load", err);
 });

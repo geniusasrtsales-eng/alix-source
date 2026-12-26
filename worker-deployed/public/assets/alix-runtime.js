@@ -28,6 +28,7 @@
   var RELOAD_KEY = 'alix.chunk.reload';
   var MAX_LOG = 20;
   var errors = [];
+  var loadErrors = [];
 
   var reduce = false;
   try {
@@ -98,6 +99,8 @@
     };
     errors.push(entry);
     if (errors.length > MAX_LOG) errors.shift();
+    loadErrors.push(entry);
+    if (loadErrors.length > MAX_LOG) loadErrors.shift();
     try {
       sessionStorage.setItem(LOG_KEY, JSON.stringify(errors.slice(-MAX_LOG)));
     } catch (e) {}
@@ -127,6 +130,9 @@
   /* --------------------------------------------------------- recovery panel */
 
   var recoveryShown = false;
+  var recoveryObserver = null;
+  var recoveryPoll = null;
+  var recoveryTimer = null;
 
   function rootLooksEmpty() {
     var root = document.getElementById('root');
@@ -137,12 +143,19 @@
   // Login / password / standalone pages render outside the main app flow; a
   // blank #root there is not necessarily a crash.
   function isAuthSurface() {
+    if (document.querySelector('script[data-alix-entry]')) return false;
     return /^\/(auth|login|signup|register|forgot-password|reset-password|verify-email|download)(\/|$)/.test(
       location.pathname
     );
   }
 
   function hideRecovery() {
+    if (recoveryObserver) recoveryObserver.disconnect();
+    recoveryObserver = null;
+    if (recoveryPoll) clearInterval(recoveryPoll);
+    recoveryPoll = null;
+    if (recoveryTimer) clearTimeout(recoveryTimer);
+    recoveryTimer = null;
     var el = document.getElementById('alix-recovery');
     if (el && el.parentNode) el.parentNode.removeChild(el);
     recoveryShown = false;
@@ -188,6 +201,27 @@
       location.reload();
     });
     (document.body || document.documentElement).appendChild(el);
+    // An unrelated script can fail while React is still starting. Remove the
+    // panel as soon as the app renders, while retaining it for a truly blank root.
+    var root = document.getElementById('root');
+    function dismissWhenRendered() {
+      if (!rootLooksEmpty()) hideRecovery();
+    }
+    if (root && typeof MutationObserver === 'function') {
+      recoveryObserver = new MutationObserver(dismissWhenRendered);
+      recoveryObserver.observe(root, { childList: true, subtree: true, characterData: true });
+    } else {
+      recoveryPoll = setInterval(dismissWhenRendered, 1000);
+    }
+    dismissWhenRendered();
+  }
+
+  function scheduleRecovery(detail) {
+    if (recoveryTimer || recoveryShown) return;
+    recoveryTimer = setTimeout(function () {
+      recoveryTimer = null;
+      if (rootLooksEmpty()) showRecovery(detail);
+    }, 1500);
   }
 
   /* ------------------------------------------------------- chunk-load repair */
@@ -214,8 +248,6 @@
 
   /* --------------------------------------------------------------- listeners */
 
-  var fatalAt = [];
-
   window.addEventListener('error', function (event) {
     // Asset (script/link/img) failures arrive here with a target, not a message.
     var target = event.target;
@@ -225,7 +257,7 @@
       record('asset', 'Failed to load ' + (src || '<' + tag + '>'), src, 0);
       // A failed app script leaves a blank page. Try one automatic reload for
       // a stale/failed asset; if that already happened this minute, explain it.
-      if (tag === 'script' && /\/assets\//.test(src)) {
+      if (tag === 'script' && target.hasAttribute('data-alix-entry') && rootLooksEmpty()) {
         if (reloadOnceForChunk()) return;
         showRecovery('Could not load ' + String(src).split('/').pop());
       }
@@ -239,20 +271,15 @@
     if (!message || message === 'Script error.') return;
 
     // Harmless noise from WebView/media/layout that must never interrupt the UI.
-    if (/ResizeObserver loop|play\(\) request was interrupted|The operation was aborted|AbortError|Java object is gone|WebView|Script error|Load failed|Importing a module script failed/i.test(message)) return;
+    if (/ResizeObserver loop|play\(\) request was interrupted|The operation was aborted|AbortError|Java object is gone|WebView|Script error|Load failed/i.test(message)) return;
 
-    if (looksLikeChunkFailure(message)) {
+    if (rootLooksEmpty() && looksLikeChunkFailure(message)) {
       if (reloadOnceForChunk()) return;
     }
 
-    fatalAt.push(Date.now());
-    fatalAt = fatalAt.filter(function (t) { return Date.now() - t < 8000; });
-
     // Only a blank root is treated as fatal. Runtime errors on a working screen
     // are recorded for diagnostics and do not replace the app with a recovery card.
-    if (rootLooksEmpty()) {
-      showRecovery(message);
-    }
+    if (rootLooksEmpty()) scheduleRecovery(message);
   }, true);
 
   window.addEventListener('unhandledrejection', function (event) {
@@ -348,18 +375,23 @@
 
   /* ---------------------------------------------------------------- start-up */
 
+  var startupDeadline = Date.now() + 15000;
+  function checkStartup() {
+    if (Date.now() < startupDeadline || recoveryShown || document.hidden || isAuthSurface() || !rootLooksEmpty()) return;
+    var fatal = loadErrors.filter(function (e) {
+      return e.kind === 'error' || e.kind === 'rejection';
+    });
+    if (fatal.length || document.querySelector('script[data-alix-entry]')) {
+      showRecovery(fatal.length ? fatal[fatal.length - 1].message : 'ALIX took too long to start. Check your connection and reload.');
+    }
+  }
+  // A pending deferred script can delay DOMContentLoaded indefinitely.
+  // Start the watchdog as soon as this small runtime script executes.
+  setTimeout(checkStartup, 15000);
+  document.addEventListener('visibilitychange', checkStartup);
   function boot() {
     injectStyle();
     if (navigator.onLine === false) showPill('No internet connection', false, false);
-    // If nothing has painted within 12s and the root is still empty, that is a
-    // blank screen rather than a slow load.
-    setTimeout(function () {
-      if (recoveryShown || document.hidden || isAuthSurface()) return;
-      var fatal = errors.filter(function (e) {
-        return e.kind === 'error' || e.kind === 'rejection';
-      });
-      if (rootLooksEmpty() && fatal.length) showRecovery(fatal[fatal.length - 1].message);
-    }, 12000);
   }
 
   if (document.readyState === 'loading') {

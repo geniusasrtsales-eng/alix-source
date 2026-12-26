@@ -33,7 +33,7 @@
     education: /school|learn|study|exam|university|student|education|class/i
   };
 
-  var state = { query: '', cat: 'foryou', items: [], accounts: [], loaded: false, loading: false };
+  var state = { query: '', cat: 'foryou', items: [], accounts: [], loaded: false, loading: false, error: false };
   var page = null;
   var grid = null;
   var empty = null;
@@ -42,6 +42,9 @@
   var inputEl = null;
   var searchSeq = 0;
   var accountTimer = 0;
+  var hiddenApp = [];
+  var hiddenAppDesktop = null;
+  var searchRootObserver = null;
   var tileCache = new Map();   // media id -> tile element (reused across filters)
   var observer = null;
 
@@ -131,6 +134,16 @@
     img.alt = item.caption || '';
     img.loading = 'lazy';
     img.decoding = 'async';
+    img.onerror = function () {
+      if (!item.isVideo || a.__posterFallback || !window.AlixThumbs) {
+        a.classList.add('is-fallback');
+        return;
+      }
+      a.__posterFallback = true;
+      window.AlixThumbs.get(Object.assign({}, item.media, { thumbUrl: null, hasThumbnail: false }))
+        .then(function (url) { if (a.isConnected) img.src = url; })
+        .catch(function () { a.classList.add('is-fallback'); });
+    };
     a.appendChild(img);
 
     var count = document.createElement('span');
@@ -151,7 +164,27 @@
 
   function renderGrid() {
     if (!grid) return;
+    grid.setAttribute('aria-busy', String(state.loading));
     grid.textContent = '';
+    empty.classList.remove('on');
+    empty.textContent = '';
+    if (state.loading) {
+      skeleton();
+      empty.classList.add('on');
+      empty.textContent = 'Loading posts…';
+      return;
+    }
+    if (state.error) {
+      empty.classList.add('on');
+      empty.textContent = 'Could not load discovery. ';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'asp-retry';
+      retry.textContent = 'Try again';
+      retry.addEventListener('click', load);
+      empty.appendChild(retry);
+      return;
+    }
 
     var q = state.query.toLowerCase();
     var matcher = MATCHERS[state.cat];
@@ -163,11 +196,9 @@
 
     if (!list.length) {
       empty.classList.add('on');
-      empty.textContent = state.loading
-        ? 'Loading posts…'
-        : (state.query || state.cat !== 'foryou')
-          ? 'Nothing matches that search yet.'
-          : 'No posts yet.';
+      empty.textContent = (state.query || state.cat !== 'foryou')
+        ? 'No photos or videos match that search yet.'
+        : 'No photos or videos yet.';
       return;
     }
     empty.classList.remove('on');
@@ -179,7 +210,7 @@
 
   function renderMeta() {
     if (!metaEl) return;
-    if (!state.query && state.cat === 'foryou') {
+    if (state.loading || state.error || (!state.query && state.cat === 'foryou')) {
       metaEl.textContent = '';
       metaEl.style.display = 'none';
     } else {
@@ -197,6 +228,7 @@
       return;
     }
     accountsEl.style.display = 'flex';
+    accountsEl.setAttribute('aria-label', 'People matching your search');
     state.accounts.slice(0, 10).forEach(function (user) {
       var a = document.createElement('a');
       a.className = 'asp-account';
@@ -214,7 +246,8 @@
         a.appendChild(ava);
       }
       var name = document.createElement('span');
-      name.textContent = user.username;
+      name.textContent = '@' + user.username;
+      a.setAttribute('aria-label', (user.fullName ? user.fullName + ', ' : '') + '@' + user.username);
       a.appendChild(name);
       accountsEl.appendChild(a);
     });
@@ -227,9 +260,12 @@
   }
 
   function getJson(url) {
-    return fetch(url, { credentials: 'include', headers: { accept: 'application/json' } })
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 12000);
+    return fetch(url, { credentials: 'include', signal: controller.signal, headers: { accept: 'application/json' } })
       .then(function (res) { return res.ok ? res.json() : null; })
-      .catch(function () { return null; });
+      .catch(function () { return null; })
+      .finally(function () { clearTimeout(timeout); });
   }
 
   function normalizeItems(posts, reels) {
@@ -246,7 +282,7 @@
         media: media,
         caption: item.caption || '',
         author: (item.author && (item.author.username || item.author.fullName)) || '',
-        count: item.likeCount || 0,
+        count: (media.kind === 'video' ? item.viewCount : item.likeCount) || 0,
         isVideo: media.kind === 'video',
         createdAt: item.createdAt || ''
       });
@@ -260,37 +296,45 @@
   }
 
   function load() {
-    if (state.loaded || state.loading) return;
+    if (state.loaded) return;
+    if (state.loading) { render(); return; }
     state.loading = true;
-    skeleton();
-    Promise.all([
-      getJson('/api/posts/feed?mode=all&limit=50'),
-      getJson('/api/reels?limit=50')
-    ]).then(function (data) {
-      state.items = normalizeItems(
-        data[0] && data[0].items,
-        data[1] && data[1].items
-      );
-      state.loaded = true;
-      state.loading = false;
-      render();
-    }).catch(function () {
-      state.loading = false;
-      render();
+    state.error = false;
+    render();
+    var results = [null, null];
+    var remaining = 2;
+    ['/api/posts/feed?mode=all&limit=50', '/api/reels?limit=50'].forEach(function (url, index) {
+      getJson(url).then(function (data) {
+        if (data && !Array.isArray(data.items)) data = null;
+        results[index] = data;
+        remaining -= 1;
+        if (data) {
+          var items = normalizeItems(results[0] && results[0].items, results[1] && results[1].items);
+          var seen = new Set(state.items.map(function (item) { return item.media.id; }));
+          state.items = state.items.concat(items.filter(function (item) { return !seen.has(item.media.id); }));
+          state.loaded = true;
+        }
+        // Don't show an empty state while the other feed is still loading.
+        state.loading = remaining > 0 && !state.items.length;
+        state.error = remaining === 0 && !state.loaded;
+        render();
+      });
     });
   }
 
   function scheduleAccounts() {
     clearTimeout(accountTimer);
-    var q = state.query;
+    var q = state.query.replace(/^@/, '');
+    state.accounts = [];
+    renderAccounts();
+    var seq = ++searchSeq;
     if (!q) {
       state.accounts = [];
       renderAccounts();
       return;
     }
     accountTimer = setTimeout(function () {
-      var seq = ++searchSeq;
-      getJson('/api/search?q=' + encodeURIComponent(q)).then(function (data) {
+      getJson('/api/search?type=users&q=' + encodeURIComponent(q)).then(function (data) {
         if (seq !== searchSeq || !page) return;
         state.accounts = (data && data.users) || [];
         renderAccounts();
@@ -314,15 +358,53 @@
       var clear = page && page.querySelector('.asp-clear');
       if (clear) clear.classList.toggle('on', !!q);
     }
-    if (state.loaded) {
-      render();
-      scheduleAccounts();
+    render();
+    scheduleAccounts();
+  }
+
+  // The search surface covers the app on phones, but the desktop rail stays
+  // available. Keep the rest of the app out of the focus order in both cases.
+  function syncHiddenApp() {
+    if (!page) return;
+    var desktop = window.matchMedia('(min-width: 768px)').matches;
+    if (desktop === hiddenAppDesktop) return;
+    if (searchRootObserver) { searchRootObserver.disconnect(); searchRootObserver = null; }
+    hiddenApp.forEach(function (el) { el.removeAttribute('inert'); });
+    hiddenApp = [];
+    hiddenAppDesktop = desktop;
+    var root = document.getElementById('root');
+    if (!root) return;
+    function hide(el) {
+      if (!el.hasAttribute('inert')) {
+        el.setAttribute('inert', '');
+        hiddenApp.push(el);
+      }
+    }
+    var link = desktop && root.querySelector('aside > nav .alix-app-navlink');
+    var rail = link && link.closest('aside');
+    if (!rail) {
+      hide(root);
+      if (desktop && typeof MutationObserver === 'function') {
+        searchRootObserver = new MutationObserver(function () {
+          if (!root.querySelector('aside > nav .alix-app-navlink')) return;
+          hiddenAppDesktop = null;
+          syncHiddenApp();
+        });
+        searchRootObserver.observe(root, { childList: true, subtree: true });
+      }
+      return;
+    }
+    for (var child = rail; child && child !== root; child = child.parentElement) {
+      Array.prototype.forEach.call(child.parentElement.children, function (sibling) {
+        if (sibling !== child) hide(sibling);
+      });
     }
   }
 
   function create() {
     if (page) return;
-    if (!state.query) state.query = readQueryFromUrl();
+    state.query = readQueryFromUrl();
+    state.accounts = [];
     var stale = document.getElementById('alix-search-page');
     if (stale) stale.remove();
     page = document.createElement('div');
@@ -341,7 +423,7 @@
       '<div class="asp-accounts" style="display:none"></div>' +
       '<div class="asp-meta" style="display:none"></div>' +
       '<div class="asp-grid"></div>' +
-      '<div class="asp-empty"></div>';
+      '<div class="asp-empty" role="status" aria-live="polite"></div>';
 
     grid = page.querySelector('.asp-grid');
     empty = page.querySelector('.asp-empty');
@@ -395,16 +477,24 @@
     });
 
     document.body.appendChild(page);
+    syncHiddenApp();
     document.documentElement.classList.add('alix-search-open');
 
     if (state.loaded) render();
     else load();
+    scheduleAccounts();
   }
 
   function destroy() {
     if (!page) return;
     var el = page;
     if (observer) { observer.disconnect(); observer = null; }
+    clearTimeout(accountTimer);
+    searchSeq += 1;
+    hiddenApp.forEach(function (el) { el.removeAttribute('inert'); });
+    hiddenApp = [];
+    hiddenAppDesktop = null;
+    if (searchRootObserver) { searchRootObserver.disconnect(); searchRootObserver = null; }
     tileCache.clear();
     page = null;
     grid = null;
@@ -413,8 +503,7 @@
     metaEl = null;
     inputEl = null;
     document.documentElement.classList.remove('alix-search-open');
-    el.classList.add('is-closing');
-    setTimeout(function () { el.remove(); }, 160);
+    el.remove();
   }
 
   function sync() {
@@ -431,11 +520,12 @@
     if (typeof original !== 'function') return;
     history[name] = function () {
       var result = original.apply(this, arguments);
-      setTimeout(sync, 0);
+      sync();
       return result;
     };
   });
   window.addEventListener('popstate', function () { setTimeout(sync, 0); });
+  window.addEventListener('resize', syncHiddenApp);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync);
   else sync();
 })();

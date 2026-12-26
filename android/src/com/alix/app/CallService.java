@@ -58,6 +58,45 @@ public class CallService extends Service {
     static final String ACTION_MUTE = "com.alix.app.CALL_MUTE";
 
     private static volatile boolean ringingNow;
+    // The poll, push notification, native screen and WebView share this state on
+    // the main thread. A delayed invite cannot ring again after an answer.
+    private static final android.util.LruCache<String, Boolean> quietCalls = new android.util.LruCache<>(32);
+    private static CallService currentService;
+    private static String notifiedCallId;
+    private String viewerId = "";
+
+    static boolean isQuiet(String id) {
+        return id != null && quietCalls.get(id) != null;
+    }
+
+    static void quietIncoming(Context context, String id) {
+        if (!AlixMessagingService.validId(id)) return;
+        quietCalls.put(id, true);
+        if (currentService != null && id.equals(currentService.ringingCallId)) {
+            currentService.stopRingtone();
+            currentService.ringingCallId = null;
+        }
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager != null) {
+            for (android.service.notification.StatusBarNotification entry : manager.getActiveNotifications()) {
+                if (entry.getId() != ID_CALL || entry.getTag() != null) continue;
+                if (id.equals(notifiedCallId) || id.equals(
+                        entry.getNotification().extras.getString(NotificationActionReceiver.EXTRA_CALL_ID))) {
+                    manager.cancel(ID_CALL);
+                    notifiedCallId = null;
+                }
+            }
+        }
+        IncomingCallActivity.closeIfShowing(id);
+    }
+
+    static void postIncoming(Context context, Notification note, String id) {
+        if (!AlixMessagingService.validId(id) || isQuiet(id)) return;
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return;
+        notifiedCallId = id;
+        manager.notify(ID_CALL, note);
+    }
     private MediaPlayer ringtone;
     private String ringingCallId;
     private boolean ringingMuted;
@@ -90,7 +129,9 @@ public class CallService extends Service {
         return null;
     }
 
+    // Accessed only on the main thread, including all posted callbacks.
     private boolean foregroundReady;
+    private boolean destroyed;
 
     @Override
     public void onCreate() {
@@ -113,6 +154,7 @@ public class CallService extends Service {
             stopSelf();
             return;
         }
+        currentService = this;
         startRealtime();
     }
 
@@ -148,6 +190,8 @@ public class CallService extends Service {
 
     @Override
     public void onDestroy() {
+        destroyed = true;
+        if (currentService == this) currentService = null;
         polling = false;
         pollingMessages = false;
         handler.removeCallbacksAndMessages(null);
@@ -168,25 +212,28 @@ public class CallService extends Service {
                 new RealtimeSocket.Listener() {
                     @Override
                     public void onOpen() {
-                        realtimeConnected = true;
                         handler.post(() -> {
+                            // onOpen can arrive after onDestroy has shut down the
+                            // executor. Never enqueue work for a stopped service.
+                            if (destroyed) return;
+                            realtimeConnected = true;
                             // Catch anything missed between the last poll and
                             // the socket opening.
                             worker.execute(() -> {
                                 String json = fetchActiveCall();
-                                handler.post(() -> handleResult(json));
+                                handler.post(() -> { if (!destroyed) handleResult(json); });
                             });
                         });
                     }
 
                     @Override
                     public void onMessage(String text) {
-                        handler.post(() -> handleRealtimeEvent(text));
+                        handler.post(() -> { if (!destroyed) handleRealtimeEvent(text); });
                     }
 
                     @Override
                     public void onClosed() {
-                        realtimeConnected = false;
+                        handler.post(() -> { if (!destroyed) realtimeConnected = false; });
                     }
                 });
         realtime.start();
@@ -206,7 +253,7 @@ public class CallService extends Service {
             if (!"call".equals(event.optString("type", ""))) return;
             String name = event.optString("event", "");
             String callId = event.optString("callId", "");
-            if ("incoming".equals(name) || "participants".equals(name)) {
+            if ("incoming".equals(name) || "participants".equals(name) || "accepted".equals(name)) {
                 JSONObject call = event.optJSONObject("call");
                 if (call == null) return;
                 JSONObject root = new JSONObject();
@@ -214,12 +261,7 @@ public class CallService extends Service {
                 handleResult(root.toString());
                 return;
             }
-            if (ringingCallId == null || !ringingCallId.equals(callId)) return;
-            if ("ended".equals(name) || "declined".equals(name) || "left".equals(name) || "accepted".equals(name)) {
-                stopRingtone();
-                dismissCallNotification();
-                ringingMuted = false;
-            }
+            if ("ended".equals(name)) quietIncoming(this, callId);
         } catch (Exception ignored) {
             /* malformed event: the polling fallback still covers it */
         }
@@ -233,7 +275,7 @@ public class CallService extends Service {
             if (!polling) return;
             worker.execute(() -> {
                 String json = fetchActiveCall();
-                handler.post(() -> handleResult(json));
+                handler.post(() -> { if (!destroyed) handleResult(json); });
             });
             // While the persistent socket is live, polling is only a safety
             // net; when it is down, fall back to the fast poll.
@@ -302,10 +344,26 @@ public class CallService extends Service {
             String callId = call.optString("id", "");
             String callerId = call.optString("callerId", "");
             String type = call.optString("callType", "video");
-            String me = root.optString("me", "");
-
-            // Ring only for a call somebody else started and I have not joined.
-            boolean incoming = "ringing".equals(status) && !callerId.isEmpty() && !callerId.equals(me);
+            viewerId = root.optString("me", viewerId);
+            if (viewerId.isEmpty() || !AlixMessagingService.validId(callId) || isQuiet(callId)) return;
+            String myStatus = "";
+            JSONArray participants = call.optJSONArray("participants");
+            if (participants != null) {
+                for (int i = 0; i < participants.length(); i++) {
+                    JSONObject participant = participants.getJSONObject(i);
+                    if (viewerId.equals(participant.optString("userId"))) {
+                        myStatus = participant.optString("status");
+                        break;
+                    }
+                }
+            }
+            if ("joined".equals(myStatus) || "ended".equals(status)) {
+                quietIncoming(this, callId);
+                return;
+            }
+            // An active group call can still be inviting this account.
+            boolean incoming = "invited".equals(myStatus) && !callerId.isEmpty() && !callerId.equals(viewerId)
+                    && ("ringing".equals(status) || "active".equals(status));
             if (!incoming) {
                 stopRingtone();
                 dismissCallNotification();
@@ -316,7 +374,6 @@ public class CallService extends Service {
             String callerUsername = "";
             String callerAvatar = "";
             String conversationId = call.optString("conversationId", "");
-            JSONArray participants = call.optJSONArray("participants");
             if (participants != null) {
                 for (int i = 0; i < participants.length(); i++) {
                     JSONObject participant = participants.getJSONObject(i);
@@ -357,7 +414,7 @@ public class CallService extends Service {
             if (!pollingMessages) return;
             worker.execute(() -> {
                 String json = fetchJson("/api/notifications");
-                handler.post(() -> handleMessageNotifications(json));
+                handler.post(() -> { if (!destroyed) handleMessageNotifications(json); });
             });
             handler.postDelayed(this, MESSAGE_POLL_MS);
         }
@@ -603,9 +660,8 @@ public class CallService extends Service {
 
     private void showCallNotification(String callId, String callerName, String callerUsername,
                                       String callerAvatar, String conversationId, boolean voice) {
-        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        manager.notify(ID_CALL, CallNotification.build(this, CHANNEL_CALLS, callId, callerName,
-                callerUsername, callerAvatar, conversationId, voice));
+        postIncoming(this, CallNotification.build(this, CHANNEL_CALLS, callId, callerName,
+                callerUsername, callerAvatar, conversationId, voice), callId);
     }
 
     /** Used by the incoming-call screen so two ringtones never play at once. */
@@ -618,6 +674,7 @@ public class CallService extends Service {
         ringingNow = false;
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         manager.cancel(ID_CALL);
+        notifiedCallId = null;
     }
 
     // ------------------------------------------------------------------- ringtone

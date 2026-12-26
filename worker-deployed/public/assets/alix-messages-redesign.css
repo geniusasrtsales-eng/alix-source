@@ -636,3 +636,13 @@ body.alix-route-messages .amx-rail {
   z-index: 1;
   max-width: 100%;
 }
+
+/* Keep the verified mark beside the recent group's label. */
+.amx-rail .amx-person:has(.amx-group-verified) {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: center;
+  column-gap: 3px;
+}
+.amx-rail .amx-person:has(.amx-group-verified) .amx-avatar { grid-column: 1 / -1; justify-self: center; }
+.amx-group-verified { display: inline-flex; align-items: center; }

@@ -105,11 +105,18 @@
     });
   }
 
+  var convRetryAt = 0;
   function loadConvs() {
-    if (state.loading) return;
+    if (state.loading || Date.now() < convRetryAt) return;
     state.loading = true;
     getJSON('/api/conversations').then(function (data) {
       state.loading = false;
+      if (!data || !Array.isArray(data.items)) {
+        convRetryAt = Date.now() + 5000;
+        setTimeout(function () { if (isMessages()) loadConvs(); }, 5100);
+        return;
+      }
+      convRetryAt = 0;
       if (data && Array.isArray(data.items)) {
         var map = {};
         data.items.forEach(function (c) { map[c.id] = c; });
@@ -278,7 +285,7 @@
     p.__alixMe = meId;
 
     var mine = meId && last && String(last.senderId) === String(meId);
-    var prefix = mine ? 'You: ' : '';
+    var prefix = mine ? 'You: ' : conv.isGroup && last ? (last.senderName || 'Member') + ': ' : '';
     p.classList.remove('is-empty', 'is-missed', 'is-media', 'is-voice', 'is-file', 'is-share', 'is-call');
     p.textContent = '';
 
@@ -301,6 +308,7 @@
       p.classList.add('is-media', info.type === 'photo' ? 'is-photo' : 'is-video');
       // The row shows only the real thumbnail (or a calm placeholder). It
       // never prints the words "Photo" / "Video" as the preview text.
+      if(conv.isGroup)p.appendChild(document.createTextNode(prefix));
       var kindLabel = info.type === 'video' ? 'Shared video' : 'Shared photo';
       function paintFallback() {
         var fb = document.createElement('span');

@@ -39,8 +39,8 @@ if [ -f "$BUILD/res-main.zip" ]; then RES_INPUTS+=("$BUILD/res-main.zip"); fi
   --java "$BUILD/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 19 \
-  --version-name 1.1.17 \
+  --version-code 21 \
+  --version-name 1.1.19 \
   --auto-add-overlay \
   "${RES_INPUTS[@]}"
 
@@ -80,8 +80,8 @@ fi
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KS_ALIAS" \
   --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
   --min-sdk-version 24 --v1-signing-enabled true --v2-signing-enabled true \
-  --out "$DIST/alix-1.1.17.apk" "$BUILD/aligned.apk"
-"$BT/apksigner" verify --print-certs "$DIST/alix-1.1.17.apk" | head -4
+  --out "$DIST/alix-1.1.20.apk" "$BUILD/aligned.apk"
+"$BT/apksigner" verify --print-certs "$DIST/alix-1.1.20.apk" | head -4
 
-ls -lh "$DIST/alix-1.1.17.apk"
-echo "==> built $DIST/alix-1.1.17.apk"
+ls -lh "$DIST/alix-1.1.20.apk"
+echo "==> built $DIST/alix-1.1.20.apk"

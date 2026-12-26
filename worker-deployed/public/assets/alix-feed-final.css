@@ -55,9 +55,7 @@ html body.route-home .alix-feed-card.alix-reel-card .alix-feed-media {
   min-height: 0 !important;
 }
 
-html body.route-home .alix-feed-card .alix-feed-media video,
-html body.route-home .alix-feed-card .alix-feed-video-el,
-html body.route-home .alix-feed-card .alix-feed-reel-video {
+html body.route-home .alix-feed-card :is(.alix-feed-media video, .alix-feed-video-el, .alix-feed-reel-video):not(.alix-feed-player > video) {
   aspect-ratio: auto;
   width: 100% !important;
   max-width: 100% !important;
@@ -77,16 +75,43 @@ html body.route-home .alix-feed-card .alix-feed-media video.is-c4-sized {
 }
 
 /* While metadata is still loading, keep a calm surface instead of a black box. */
-html body.route-home .alix-feed-card .alix-feed-media:has(video:not(.c4fv-ready)) {
+html body.route-home .alix-feed-card .alix-feed-media:has(video:not(.c4fv-ready)):not(:has(> .alix-feed-player)) {
   background: var(--surface-2, #f1f4f8) !important;
 }
 
-/* The feed video's own rounded poster images should fill naturally too. */
-html body.route-home .alix-feed-card .alix-feed-media img.alix-feed-image {
-  width: 100%;
-  height: auto;
-  max-height: 72vh;
-  object-fit: contain;
+/* Photo posts use the same solid author row as text posts. */
+html body.route-home .alix-feed-card:has(> .alix-feed-media :is(.alix-feed-image, .alix-feed-player)) > header {
+  position: relative !important;
+  inset: auto !important;
+  pointer-events: auto;
+}
+html body.route-home .alix-feed-card:has(> .alix-feed-media :is(.alix-feed-image, .alix-feed-player)) > header :is(a, a span:not(.alix-verified), p, p span, .relative > button) {
+  color: var(--text) !important;
+  text-shadow: none;
+}
+html body.route-home .alix-feed-card:has(> .alix-feed-media :is(.alix-feed-image, .alix-feed-player)) > header .relative > button {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html body.route-home .alix-feed-card:has(> .alix-feed-media img.alix-feed-image) > .alix-feed-media {
+  background: var(--bg) !important;
+  aspect-ratio: auto !important;
+}
+
+/* Reserve the photo frame from the first slide, including legacy uploads
+   without dimensions. Keep the whole photo visible inside it. */
+html body.route-home .alix-home-posts .alix-feed-card > .alix-feed-media:has(> img.alix-feed-image) {
+  aspect-ratio: var(--alix-photo-ratio, 4 / 5) !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+html body.route-home .alix-home-posts .alix-feed-card .alix-feed-media > img.alix-feed-image {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  object-fit: contain !important;
 }
 
 /* Keep the Watch reel + sound (mute) controls above the card bottom. */
@@ -132,3 +157,156 @@ html.alix-route-enter::after { display: none !important; content: none !importan
 @media (prefers-reduced-motion: reduce) {
   main.alix-page-enter { animation: none !important; }
 }
+
+/* Give the player a full-width media slot, regardless of route class timing. */
+html body .alix-feed-card .alix-feed-media:has(> .alix-feed-player) {
+  display: block;
+  width: 100%;
+  max-width: none;
+  padding-inline: 0;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  max-height: none !important;
+  overflow: clip;
+  border-radius: 0 !important;
+  padding-top: 0;
+  background: #101318 !important;
+}
+
+.alix-feed-player {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: var(--alix-video-ratio, 16 / 9);
+  max-height: 70vh;
+  max-height: 70svh;
+  overflow: hidden;
+  background: #101318;
+}
+
+/* Budget for the sticky toolbar, creator, actions, navigation and safe areas.
+   Small viewport units keep the frame steady as mobile browser chrome hides. */
+html body.route-home .alix-home-posts :is(.alix-feed-player, .alix-feed-media:has(> img.alix-feed-image)) {
+  max-height: clamp(112px, calc(100vh - 296px), 490px) !important;
+  max-height: clamp(112px, calc(100svh - 296px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 490px) !important;
+}
+html body.route-home .alix-home-posts .alix-feed-card:has(> .alix-feed-media) > .alix-post-caption {
+  order: 4 !important;
+}
+
+/* Feed and opened posts share the same edge-to-edge player. */
+html body .alix-feed-card .alix-feed-player > video {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0;
+  object-fit: cover !important;
+}
+
+/* Size the decoded surface itself to cover the clip frame. Controls stay
+   anchored to the player and the frame keeps its existing height budget. */
+@supports (width: 1cqw) and (container-type: size) {
+  .alix-feed-player { container-type: size; }
+
+  html body .alix-feed-card .alix-feed-player[data-source-sized] > video {
+    inset: 50% auto auto 50%;
+    width: max(100cqw, calc(100cqh * var(--alix-source-ratio))) !important;
+    height: max(100cqh, calc(100cqw / var(--alix-source-ratio))) !important;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.alix-feed-player > :is(button, .alix-player-duration, .alix-player-error) {
+  position: absolute;
+  color: #fff;
+  background: rgba(12, 15, 20, 0.85);
+  border: 0;
+  z-index: 1;
+}
+
+.alix-feed-player > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.alix-player-toggle { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.alix-player-mute { bottom: 8px; right: 8px; }
+
+.alix-player-duration {
+  top: 8px;
+  right: 8px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.alix-player-error {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+
+.alix-feed-player[data-playing="true"] > .alix-player-toggle { opacity: 0; }
+.alix-feed-player[data-playing="true"] > .alix-player-toggle:focus-visible,
+.alix-feed-player > .alix-player-toggle:active { opacity: 1; }
+@media (hover: hover) {
+  .alix-feed-player[data-playing="true"]:hover > .alix-player-toggle { opacity: 1; }
+}
+.alix-feed-player > button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+
+/* Controls sit above the video without changing the media's layout. */
+.alix-feed-player > :is(button, .alix-player-duration) {
+  background-color: rgba(9, 16, 30, .82);
+  border: 1px solid rgba(255,255,255,.28);
+  box-shadow: 0 3px 12px rgba(0,0,0,.22);
+}
+.alix-feed-player > button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.alix-player-duration {
+  top: 12px;
+  right: 12px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-weight: 650;
+  line-height: 1;
+}
+.alix-player-mute { bottom: 12px; right: 12px; }
+.alix-feed-player > .alix-player-toggle { width: 52px; height: 52px; }
+
+/* Keep video control taps responsive without turning them into double-tap zoom. */
+.alix-feed-player > .alix-player-mute,
+.alix-feed-player > .alix-player-toggle { touch-action: manipulation; }
+
+/* Paused-player seek buttons flank play without changing the media layout. */
+.alix-feed-player > .alix-player-seek { top: 50%; transform: translate(-50%, -50%); touch-action: manipulation; }
+.alix-feed-player > .alix-player-seek-back { left: calc(50% - 76px); }
+.alix-feed-player > .alix-player-seek-forward { left: calc(50% + 76px); }
+.alix-player-seek-number { position: absolute; font: 700 9px/1 system-ui,sans-serif; }
+.alix-feed-player > .alix-player-seek:disabled { opacity: .45; cursor: default; }
+
+.alix-post-track {
+  margin: 0 12px 6px; border-radius: 12px; color: var(--text, #13291f);
+  background: var(--surface-2, #edf7f3); border: 1px solid var(--line, #d3e5dd);
+}
+.alix-post-track-play { color: #fff; background: #257153; }
+.alix-post-track-play:hover { background: #1b5b42; }
+.alix-post-track-artist { color: var(--muted, #486159); }
+.alix-post-track-play:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.alix-post-track-sound { color: inherit; background: transparent; }
+.alix-post-track-sound:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.alix-post-track-sound:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

@@ -1,0 +1,23 @@
+.alix-story-viewer .alix-story-profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.alix-story-viewer .alix-story-profile-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 18px;
+}
+.alix-pp-action-error:not(:empty) {
+  margin: 0 0 12px;
+  color: var(--pp-text, inherit);
+  font-size: .875rem;
+}
+.alix-pp-actions button[hidden], .alix-pp-info button[hidden] { display: none; }

@@ -15,6 +15,12 @@
   var CHECK_KEY = 'alix.update.checkedAt';
   var SEEN_KEY = 'alix.update.seenCode';
   var WEB_SEEN_KEY = 'alix.update.seenWeb';
+  var HOME_ID = 'alix-home-update';
+  var CACHE_KEY = 'alix.update.latest';
+  var homeUpdate = null;
+  var lastAutoCheck = 0;
+  var autoChecking = null;
+  var wasHome = false;
   var AUTO_EVERY_MS = 6 * 60 * 60 * 1000;
 
   function appVersion() {
@@ -87,6 +93,16 @@
     try { seen = Number(localStorage.getItem(SEEN_KEY)) || 0; } catch (error) {}
     if (seen >= latest.code) return;
     try { localStorage.setItem(SEEN_KEY, String(latest.code)); } catch (error) {}
+    var nativeShown = false;
+    try {
+      if (window.AlixApp && typeof window.AlixApp.notifyUpdate === 'function') {
+        nativeShown = !!window.AlixApp.notifyUpdate(latest.name, latest.code);
+      }
+    } catch (error) {}
+    if (!nativeShown && window.AlixNotify && window.AlixNotify.notify) {
+      window.AlixNotify.notify({ title: 'ALIX update available', body: 'Version ' + latest.name + ' is ready to install.',
+        tag: 'alix-update-' + latest.code, url: '/download/', requireInteraction: true });
+    }
     if (window.AlixNotify && window.AlixNotify.showCard) {
       window.AlixNotify.showCard({
         identity: 'ALIX update',
@@ -102,27 +118,81 @@
     window.AlixNotify.showCard({ identity: 'ALIX update', preview: text, href: href || '/settings', round: false });
   }
 
-  function autoCheck() {
-    var current = appVersion();
-    var last = 0;
-    try { last = Number(localStorage.getItem(CHECK_KEY)) || 0; } catch (error) {}
-    if (Date.now() - last < AUTO_EVERY_MS) return;
+  // The Home notice must be restored on a fresh page even if the transient
+  // notification was already seen. Keep the result for this page's lifetime.
+  function setHomeUpdate(latest, current) {
+    homeUpdate = current.native && latest.code > current.code ? latest : null;
+    syncHomeUpdate();
+  }
 
-    if (current.native) {
-      latestBuild().then(function (latest) {
-        try { localStorage.setItem(CHECK_KEY, String(Date.now())); } catch (error) {}
-        announce(latest, current);
-      }).catch(function () {});
+  function syncHomeUpdate() {
+    var banner = document.getElementById(HOME_ID);
+    var onHome = location.pathname === '/' || location.pathname === '';
+    var intro = onHome && document.querySelector('.alix-home-intro');
+    if (!intro || !intro.parentNode || !homeUpdate) {
+      if (banner) banner.remove();
       return;
     }
+    if (banner && banner.dataset.version === String(homeUpdate.code) && banner.previousElementSibling === intro) return;
+    if (banner) banner.remove();
+    ensureStyle();
+    banner = document.createElement('section');
+    banner.id = HOME_ID;
+    banner.dataset.version = String(homeUpdate.code);
+    banner.setAttribute('aria-label', 'App update available');
+    var info = document.createElement('div');
+    var title = document.createElement('strong');
+    title.textContent = 'ALIX update available';
+    var detail = document.createElement('span');
+    detail.textContent = 'Version ' + homeUpdate.name + ' is ready to install.';
+    info.appendChild(title);
+    info.appendChild(detail);
+    var link = document.createElement('a');
+    link.href = '/download';
+    link.textContent = 'Update';
+    banner.appendChild(info);
+    banner.appendChild(link);
+    intro.insertAdjacentElement('afterend', banner);
+  }
 
-    // Web build: assets load with versioned URLs, so a refresh picks up the
-    // latest build on its own. Do not add a notice card while the user moves
-    // between pages; Settings still has the manual "Check for updates" card.
-    try { localStorage.setItem(CHECK_KEY, String(Date.now())); } catch (error) {}
+  function rememberBuild(latest, current) {
+    lastAutoCheck = Date.now();
+    try {
+      localStorage.setItem(CHECK_KEY, String(lastAutoCheck));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ at: lastAutoCheck, code: latest.code, name: latest.name }));
+    } catch (error) {}
+    setHomeUpdate(latest, current);
+  }
+
+  function restoreBuild() {
+    if (!appVersion().native) return;
+    try {
+      var saved = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      if (!saved || typeof saved.code !== 'number' || !isFinite(saved.code) || saved.code <= 0 ||
+          typeof saved.name !== 'string' || !saved.name || typeof saved.at !== 'number' ||
+          !isFinite(saved.at) || saved.at <= 0 || saved.at > Date.now()) return;
+      lastAutoCheck = saved.at;
+      setHomeUpdate(saved, appVersion());
+    } catch (error) {}
+  }
+
+  function autoCheck() {
+    var current = appVersion();
+    if (!current.native) return Promise.resolve();
+    if (autoChecking) return autoChecking;
+    if (lastAutoCheck && Date.now() - lastAutoCheck < AUTO_EVERY_MS) return Promise.resolve();
+    autoChecking = latestBuild().then(function (latest) {
+      rememberBuild(latest, appVersion());
+      announce(latest, current);
+    }).catch(function () {}).finally(function () { autoChecking = null; });
+    return autoChecking;
   }
 
   var CSS = [
+    '#alix-home-update{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 16px;padding:14px 16px;border:1px solid var(--border,#d8e4df);border-radius:14px;background:var(--surface,#fff);color:var(--text,#101b35);}',
+    '#alix-home-update div{min-width:0;} #alix-home-update strong,#alix-home-update span{display:block;font-size:.8125rem;line-height:1.4;} #alix-home-update span{margin-top:3px;color:var(--text-muted,#5b6980);}',
+    '#alix-home-update a{flex-shrink:0;border-radius:10px;background:#087852;color:#fff;padding:10px 14px;font-size:.8125rem;font-weight:700;text-decoration:none;}',
+    '#alix-home-update a:focus-visible{outline:3px solid #349fe4;outline-offset:3px;}',
     '#alix-updates-card{margin-top:14px;padding:14px;border:1px solid var(--border,#e2e8f0);border-radius:14px;background:var(--surface,#fff);}',
     '#alix-updates-card .au-row{display:flex;align-items:center;gap:10px;}',
     '#alix-updates-card .au-info{flex:1;min-width:0;}',
@@ -213,6 +283,7 @@
 
           if (current.native) {
             if (!latest) throw new Error('Update info unavailable');
+            rememberBuild(latest, appVersion());
             if (latest.code > current.code) {
               status.className = 'au-status is-new';
               status.textContent = 'Version ' + latest.name + ' is available.';
@@ -258,6 +329,10 @@
   }
 
   function sync() {
+    var onHome = location.pathname === '/' || location.pathname === '';
+    if (onHome && !wasHome) autoCheck();
+    wasHome = onHome;
+    syncHomeUpdate();
     if (location.pathname !== '/settings') {
       var stale = document.getElementById(CARD_ID);
       if (stale) stale.remove();
@@ -280,13 +355,18 @@
     });
   }
 
+  restoreBuild();
   window.addEventListener('popstate', schedule);
   document.addEventListener('DOMContentLoaded', schedule);
   if (document.readyState !== 'loading') schedule();
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
 
-  // Quiet automatic check shortly after launch (native builds only).
+  // Recheck after launch, on return to the app, and while it stays open.
   setTimeout(autoCheck, 4000);
+  setInterval(autoCheck, AUTO_EVERY_MS);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') autoCheck();
+  });
 
   window.AlixUpdates = { check: sync, autoCheck: autoCheck, version: appVersion };
 })();

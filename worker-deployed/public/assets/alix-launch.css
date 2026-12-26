@@ -97,6 +97,13 @@
   letter-spacing: 0.2em;
   color: #9ca3af;
 }
+.alix-launch-signin {
+  color: #087456;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .alix-launch-live {
   position: absolute;
   inset: 0;
@@ -148,7 +155,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 2;
+  z-index: 4;
 }
 @media (prefers-reduced-motion: reduce) {
   .alix-launch-canvas { display: none; }

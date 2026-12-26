@@ -13,18 +13,15 @@
   window.__alixProfileV2 = true;
 
   var STYLE_ID = 'alix-profile-v2-style';
-  var TOP_ID = 'apv-top';
   var currentTab = 'posts';
   var observer = null;
   var timer = null;
   var lastPath = null;
-  var hiddenNodes = [];
+  var popTrigger = null;
 
   var ICON = {
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-2.5 8-2.5 8h17S18 15 18 8Z"/><path d="M10.2 20a2 2 0 0 0 3.6 0"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
-    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
-    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4.2L20 8.2a2 2 0 0 0-2.8-2.8L5.4 17.2 4 20Z"/><path d="m14.8 7.2 2 2"/></svg>',
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="6" r="2.4"/><circle cx="6.5" cy="12" r="2.4"/><circle cx="17" cy="18" r="2.4"/><path d="m8.7 10.8 6-3.5M8.7 13.2l6 3.5"/></svg>',
@@ -43,54 +40,15 @@ html.alix-profile-v2 .alix-topbar { display: none !important; }
 html.alix-profile-v2 #alix-back-arrow { display: none !important; }
 html.alix-profile-v2 main {
   max-width: 640px !important;
-  padding-top: calc(54px + env(safe-area-inset-top, 0px)) !important;
+  padding-top: env(safe-area-inset-top, 0px) !important;
 }
 html.alix-profile-v2 main > div.pb-6 { padding-bottom: 4px !important; }
 html.alix-profile-v2 main > div.pb-6 > .overflow-x-auto { margin-inline: 0; }
 
-/* Header */
-#${TOP_ID} {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  z-index: 42;
-  display: none;
-  align-items: center;
-  gap: 8px;
-  height: calc(54px + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 14px 0;
-  background: var(--bg, #fff);
-  background: color-mix(in srgb, var(--bg, #fff) 92%, transparent);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--border, #e5e7eb);
-}
-html.alix-profile-v2 #${TOP_ID} { display: flex; }
-#${TOP_ID} .apv-user {
-  display: flex; align-items: center; gap: 5px; min-width: 0;
-  font-size: 21px; font-weight: 750; letter-spacing: -0.02em; color: var(--text, #0f172a);
-}
-#${TOP_ID} .apv-user > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#${TOP_ID} .apv-verified { flex: 0 0 auto; }
-#${TOP_ID} .apv-verified svg { width: 18px; height: 18px; display: block; }
-#${TOP_ID} .apv-chev {
-  display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
-  border: 0; background: none; color: var(--text-muted, #64748b); cursor: pointer;
-}
-#${TOP_ID} .apv-chev svg { width: 16px; height: 16px; }
-#${TOP_ID} .apv-right { margin-left: auto; display: flex; align-items: center; gap: 2px; }
-#${TOP_ID} .apv-iconbtn {
-  display: grid; place-items: center; width: 38px; height: 38px; padding: 0;
-  border: 0; border-radius: 999px; background: none; color: var(--text, #0f172a); cursor: pointer;
-}
-#${TOP_ID} .apv-iconbtn:active { background: var(--surface-2, #f1f5f9); }
-#${TOP_ID} .apv-iconbtn svg { width: 22px; height: 22px; }
-#${TOP_ID} .apv-back { width: 34px; }
-#${TOP_ID} .apv-back svg { width: 21px; height: 21px; }
-
-/* Popover under the username chevron */
+/* Profile options */
 #apv-pop {
   position: fixed; z-index: 46;
-  top: calc(48px + env(safe-area-inset-top, 0px)); left: 14px;
+  max-width: calc(100vw - 16px); overflow-y: auto; box-sizing: border-box;
   min-width: 184px; padding: 6px;
   border-radius: 14px; border: 1px solid var(--border, #e5e7eb);
   background: var(--elevated, var(--surface, #fff));
@@ -130,7 +88,7 @@ html.alix-profile-v2 .apv-avatar > span {
   border: 0;
   object-fit: cover;
 }
-html.alix-profile-v2 .apv-avatar button[aria-label="Change profile picture"] {
+html.alix-profile-v2 .apv-avatar button.apv-story-add {
   right: -1px !important;
   bottom: -1px !important;
   width: 30px !important;
@@ -141,8 +99,8 @@ html.alix-profile-v2 .apv-avatar button[aria-label="Change profile picture"] {
   border: 3px solid var(--bg, #fff) !important;
   box-shadow: 0 2px 8px rgba(15, 23, 42, .18);
 }
-html.alix-profile-v2 .apv-avatar button[aria-label="Change profile picture"] svg { display: none !important; }
-html.alix-profile-v2 .apv-avatar button[aria-label="Change profile picture"]::after {
+html.alix-profile-v2 .apv-avatar button.apv-story-add svg { display: none !important; }
+html.alix-profile-v2 .apv-avatar button.apv-story-add::after {
   content: "+"; font-size: 21px; line-height: 1; font-weight: 400; color: #fff;
 }
 html.alix-profile-v2 main section:first-of-type dl {
@@ -164,8 +122,6 @@ html.alix-profile-v2 main section:first-of-type dl dd > span {
   letter-spacing: -0.02em;
   margin-bottom: 2px;
 }
-html.alix-profile-v2 main section:first-of-type h1,
-html.alix-profile-v2 main section:first-of-type .apv-hide { display: none !important; }
 
 /* Name, joined, bio */
 html.alix-profile-v2 main section:first-of-type > div.mt-4 { margin-top: 16px !important; }
@@ -328,130 +284,60 @@ html.alix-profile-v2 main section:first-of-type > div.mt-4 { position: relative;
     }
   }
 
-  function hideNode(node) {
-    if (!node || node.classList.contains('apv-hide')) return;
-    hiddenNodes.push({ node: node, display: node.style.display });
-    node.classList.add('apv-hide');
-    node.style.display = 'none';
+  function closePop(restoreFocus) {
+    document.getElementById('apv-pop')?.remove();
+    if (popTrigger) {
+      popTrigger.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && popTrigger.isConnected) popTrigger.focus({ preventScroll: true });
+    }
+    popTrigger = null;
   }
 
-  // Everything this layer adds lives outside the React tree. Leaving a route
-  // must take all of it away, or the next screen inherits profile tabs, action
-  // buttons and a fixed header that belong to the page that just left.
   function cleanup() {
-    ['apv-top', 'apv-actions', 'apv-tabs', 'apv-empty', 'apv-pop', 'apv-photo'].forEach(function (id) {
-      var node = document.getElementById(id);
-      if (node) node.remove();
+    closePop(false);
+    ['apv-actions', 'apv-tabs', 'apv-empty', 'apv-photo'].forEach(function (id) {
+      document.getElementById(id)?.remove();
     });
     document.documentElement.classList.remove('alix-photo-open');
-    hiddenNodes.forEach(function (entry) {
-      var node = entry.node;
-      if (!node) return;
-      node.classList.remove('apv-hide');
-      node.style.display = entry.display || '';
-    });
-    hiddenNodes = [];
   }
 
-  function buildTopbar(page, section, row) {
-    var h1 = section.querySelector('h1');
-    var user = username();
-    // The badge lives next to the username, not inside an h1.
-    var verified = section.querySelector('.alix-verified') || (h1 && h1.querySelector('.alix-verified'));
-    var actionRow = row && row.querySelector('div.ml-auto');
-    var isSelf = !!actionRow;
-    hideNode(h1);
-    hideNode(actionRow);
-
-    var top = document.getElementById(TOP_ID);
-    if (!top) {
-      top = document.createElement('header');
-      top.id = TOP_ID;
-      document.body.appendChild(top);
-    }
-    var signature = user + '|' + (verified ? verified.className : '') + '|' + isSelf;
-    if (top.dataset.sig === signature) return;
-    top.dataset.sig = signature;
-    top.innerHTML = '';
-
-    if (!isSelf) {
-      var back = document.createElement('button');
-      back.type = 'button';
-      back.className = 'apv-iconbtn apv-back';
-      back.setAttribute('aria-label', 'Back');
-      back.innerHTML = ICON.back;
-      back.addEventListener('click', function () {
-        if (history.length > 1) history.back();
-        else go('/');
-      });
-      top.appendChild(back);
-    }
-
-    var userWrap = document.createElement('div');
-    userWrap.className = 'apv-user';
-    var name = document.createElement('span');
-    name.textContent = user;
-    userWrap.appendChild(name);
-    if (verified) {
-      var v = verified.cloneNode(true);
-      v.classList.add('apv-verified');
-      userWrap.appendChild(v);
-    }
-    var chev = document.createElement('button');
-    chev.type = 'button';
-    chev.className = 'apv-chev';
-    chev.setAttribute('aria-label', 'Profile options');
-    chev.innerHTML = ICON.chevron;
-    chev.addEventListener('click', function (event) {
-      event.stopPropagation();
-      togglePop(section, isSelf);
-    });
-    userWrap.appendChild(chev);
-    top.appendChild(userWrap);
-
-    var right = document.createElement('div');
-    right.className = 'apv-right';
-    var bell = document.createElement('button');
-    bell.type = 'button';
-    bell.className = 'apv-iconbtn';
-    bell.setAttribute('aria-label', 'Notifications');
-    bell.innerHTML = ICON.bell;
-    bell.addEventListener('click', function () { go('/notifications'); });
-    var menu = document.createElement('button');
-    menu.type = 'button';
-    menu.className = 'apv-iconbtn';
-    menu.setAttribute('aria-label', 'Settings and more');
-    menu.innerHTML = ICON.menu;
-    menu.addEventListener('click', function () { go('/settings'); });
-    right.appendChild(bell);
-    right.appendChild(menu);
-    top.appendChild(right);
-  }
-
-  function togglePop(section, isSelf) {
-    var pop = document.getElementById('apv-pop');
-    if (!pop) {
-      pop = document.createElement('div');
-      pop.id = 'apv-pop';
-      document.body.appendChild(pop);
-      document.addEventListener('click', function (event) {
-        if (!pop.contains(event.target)) pop.classList.remove('on');
-      });
-    }
-    pop.innerHTML = '';
+  function togglePop(trigger, section) {
+    if (popTrigger === trigger) { closePop(true); return; }
+    closePop(false);
+    var isSelf = section.dataset.profileOwner === 'self';
+    var pop = document.createElement('div');
+    pop.id = 'apv-pop';
+    pop.setAttribute('role', 'group');
+    pop.setAttribute('aria-label', 'Profile options');
+    pop.classList.add('on');
+    document.body.appendChild(pop);
+    popTrigger = trigger;
+    trigger.setAttribute('aria-expanded', 'true');
     function item(icon, label, handler) {
       var b = document.createElement('button');
       b.type = 'button';
       b.innerHTML = icon + '<span></span>';
       b.querySelector('span').textContent = label;
-      b.addEventListener('click', function () { pop.classList.remove('on'); handler(); });
+      b.addEventListener('click', function () { closePop(true); handler(); });
       pop.appendChild(b);
     }
     item(ICON.share, 'Share profile', shareProfile);
     item(ICON.add, 'Invite people', shareProfile);
-    if (isSelf) item(ICON.edit, 'Edit profile', function () { go('/settings/profile'); });
-    item(ICON.menu, 'Settings', function () { go('/settings'); });
-    pop.classList.toggle('on');
+    if (isSelf) {
+      item(ICON.edit, 'Edit profile', function () { go('/settings/profile'); });
+      item(ICON.edit, 'Change profile picture', function () { section.querySelector('[data-apv-photo-input]')?.click(); });
+      item(ICON.bell, 'Notifications', function () { go('/notifications'); });
+      item(ICON.menu, 'Settings', function () { go('/settings'); });
+    }
+    var rect = trigger.getBoundingClientRect();
+    var width = document.documentElement.clientWidth, height = document.documentElement.clientHeight;
+    var below = Math.max(0, height - rect.bottom - 14), above = Math.max(0, rect.top - 14);
+    var up = pop.scrollHeight > below && above > below;
+    pop.style.left = Math.max(8, Math.min(rect.right - pop.offsetWidth, width - pop.offsetWidth - 8)) + 'px';
+    pop.style.maxHeight = (up ? above : below) + 'px';
+    if (up) pop.style.bottom = height - rect.top + 6 + 'px';
+    else pop.style.top = rect.bottom + 6 + 'px';
+    pop.querySelector('button')?.focus({ preventScroll: true });
   }
 
   function openPhoto(src, alt) {
@@ -489,9 +375,7 @@ html.alix-profile-v2 main section:first-of-type > div.mt-4 { position: relative;
     if (!avatar || avatar.dataset.apvZoom === '1') return;
     avatar.dataset.apvZoom = '1';
     avatar.addEventListener('click', function (event) {
-      // The change-picture control keeps its own behaviour.
-      var control = event.target.closest && event.target.closest('button');
-      if (control && control.getAttribute('aria-label') === 'Change profile picture') return;
+      if (event.target.closest && event.target.closest('button, input')) return;
       var img = avatar.querySelector('img');
       if (!img) return;
       var src = img.currentSrc || img.src;
@@ -607,8 +491,6 @@ html.alix-profile-v2 main section:first-of-type > div.mt-4 { position: relative;
     var row = section.querySelector(':scope > div');
     if (!row) return;
 
-    buildTopbar(page, section, row);
-
     var avatar = row.querySelector(':scope > div');
     if (avatar) {
       avatar.classList.add('apv-avatar');
@@ -618,18 +500,7 @@ html.alix-profile-v2 main section:first-of-type > div.mt-4 { position: relative;
     if (stats) stats.classList.add('apv-stats');
 
     var nameBlock = section.querySelector(':scope > div.mt-4');
-    if (nameBlock) {
-      var joined = null;
-      nameBlock.querySelectorAll('p').forEach(function (p) {
-        if (/^Joined\b/.test((p.textContent || '').trim())) joined = p;
-      });
-      var bio = nameBlock.querySelector('p.whitespace-pre-line');
-      if (joined && bio && joined.previousElementSibling !== nameBlock.firstElementChild) {
-        nameBlock.insertBefore(joined, bio);
-      }
-    }
-
-    var isSelf = !!row.querySelector('div.ml-auto');
+    var isSelf = section.dataset.profileOwner === 'self';
     // The music row is retired; clean up anything a previous build inserted.
     var oldMusic = document.getElementById('apv-music');
     if (oldMusic) oldMusic.remove();
@@ -657,7 +528,8 @@ html.alix-profile-v2 main section:first-of-type > div.mt-4 { position: relative;
     // Route updates are synchronous now, so the injected profile chrome must
     // leave in the same task. Waiting for the debounce left it overlapping the
     // next screen (and the reverse delayed the profile header by a frame).
-    if (!isProfile()) cleanup();
+    if (lastPath !== location.pathname || !isProfile()) cleanup();
+    lastPath = location.pathname;
     schedule();
   }
 
@@ -672,8 +544,22 @@ html.alix-profile-v2 main section:first-of-type > div.mt-4 { position: relative;
   });
   window.addEventListener('popstate', routeChanged);
   setInterval(function () {
-    if (lastPath !== location.pathname) { lastPath = location.pathname; routeChanged(); }
+    if (lastPath !== location.pathname) routeChanged();
   }, 500);
+
+  document.addEventListener('click', function (event) {
+    var trigger = event.target.closest && event.target.closest('[data-apv-options]');
+    var section = trigger?.closest('[data-profile-owner]');
+    if (trigger && section && isProfile()) togglePop(trigger, section);
+    else if (popTrigger && !document.getElementById('apv-pop')?.contains(event.target)) closePop(false);
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && popTrigger) { event.preventDefault(); closePop(true); }
+  });
+  window.addEventListener('scroll', function (event) {
+    if (popTrigger && event.target !== document.getElementById('apv-pop')) closePop(false);
+  }, true);
+  window.addEventListener('resize', function () { closePop(false); });
 
   function boot() {
     schedule();

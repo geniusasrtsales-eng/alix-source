@@ -25,22 +25,6 @@
   var EMOJI_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2a4.4 4.4 0 0 0 7.2 0"/><path d="M9 9.6h.012M15 9.6h.012"/></svg>';
   var EMOJIS = ['😀','😁','😂','🤣','😊','😍','🥰','😘','😎','🤩','🥳','😇','🙂','😉','😌','😋','😜','🤪','🤗','🤭','🤔','🫶','👍','👎','👏','🙏','💪','🔥','✨','💯','❤️','🧡','💛','💚','💙','💜','🖤','💔','💕','💖','🎉','🎊','🎁','☕','🍕','🍔','🍟','🍰','⚽','🏀','🎮','🎵','🎧','📷','📱','💻','🚀','🌈','🌟','🌸','🌍','🌙','☀️','⚡','💬'];
 
-  /* ------------------------------------------------ mic stream capture ---- */
-  (function wrapMic() {
-    try {
-      var md = navigator.mediaDevices;
-      if (!md || md.__alixC4 || typeof md.getUserMedia !== 'function') return;
-      var orig = md.getUserMedia.bind(md);
-      md.getUserMedia = function (constraints) {
-        return orig(constraints).then(function (stream) {
-          window.__alixVoiceStream = stream;
-          return stream;
-        });
-      };
-      md.__alixC4 = true;
-    } catch (e) {}
-  })();
-
   function root() { return document.getElementById(ROOT_ID); }
 
   /* -------------------------------------------------------- date pills ---- */
@@ -66,7 +50,13 @@
     emojiPop.className = 'cv2-emoji-pop';
     emojiPop.setAttribute('role', 'dialog');
     emojiPop.setAttribute('aria-label', 'Choose an emoji');
-    EMOJIS.forEach(function (ch) {
+    if (window.AlixExpressions) {
+      window.AlixExpressions.populate(emojiPop, EMOJIS, function (value) {
+        closeEmoji();
+        var input = r.querySelector('.cv2-input');
+        if (input) insertEmoji(input, value);
+      });
+    } else EMOJIS.forEach(function (ch) {
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = ch;
@@ -75,12 +65,21 @@
         event.preventDefault();
         event.stopPropagation();
         var input = r.querySelector('.cv2-input');
+        closeEmoji();
         if (input) insertEmoji(input, ch);
       });
       emojiPop.appendChild(b);
     });
     r.appendChild(emojiPop);
     return emojiPop;
+  }
+
+  function closeEmoji() {
+    if (!emojiPop || !emojiPop.classList.contains('is-open')) return;
+    emojiPop.classList.remove('is-open');
+    var trigger = emojiPop.parentElement && emojiPop.parentElement.querySelector('.cv2-emoji');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    return trigger;
   }
 
   function insertEmoji(input, ch) {
@@ -101,7 +100,8 @@
       var emojiBtn = document.createElement('button');
       emojiBtn.type = 'button';
       emojiBtn.className = 'cv2-emoji';
-      emojiBtn.setAttribute('aria-label', 'Insert emoji');
+      emojiBtn.setAttribute('aria-label', 'Insert emoji or sticker');
+      emojiBtn.setAttribute('aria-expanded', 'false');
       emojiBtn.innerHTML = EMOJI_ICON;
       emojiBtn.addEventListener('click', function (event) {
         event.preventDefault();
@@ -142,13 +142,16 @@
     }
     if (!emojiPop || !emojiPop.classList.contains('is-open')) return;
     if (event.target.closest && (event.target.closest('.cv2-emoji-pop') || event.target.closest('.cv2-emoji'))) return;
-    emojiPop.classList.remove('is-open');
+    closeEmoji();
   }, true);
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && emojiPop && emojiPop.classList.contains('is-open')) {
-      emojiPop.classList.remove('is-open');
+      event.preventDefault();
+      event.stopPropagation();
+      var trigger = closeEmoji();
+      if (trigger) trigger.focus();
     }
-  });
+  }, true);
 
   /* ---------------------------------------------------------- media fit --- */
   function fitImages(r) {
@@ -281,7 +284,7 @@
     audioEl.parentNode.replaceChild(wrap, audioEl);
 
     var st = { audio: null, duration: 0, peaks: null, ready: false, directTried: false, url: '' };
-    var me = { pause: function () { if (st.audio && !st.audio.paused) st.audio.pause(); } };
+    var me = { element: wrap, pause: function () { if (st.audio && !st.audio.paused) st.audio.pause(); } };
 
     function setDuration(d) {
       if (!d || !isFinite(d) || d <= 0) return;
@@ -315,11 +318,19 @@
     function fail() {
       wrap.classList.remove('is-loading');
       wrap.classList.add('is-fallback');
-      if (!st.ready) durEl.textContent = '';
+      st.failed = true;
+      durEl.textContent = 'Could not play · tap to retry';
+      playBtn.setAttribute('aria-label', 'Retry voice message');
     }
 
     function setupPlayer(url, blob) {
+      if (!wrap.isConnected) return;
       if (!url) return fail();
+      if (st.audio) st.audio.pause();
+      st.failed = false;
+      st.ready = false;
+      durEl.textContent = '';
+      wrap.classList.add('is-loading');
       st.url = url;
       var a = new Audio();
       a.preload = 'auto';
@@ -358,6 +369,7 @@
         if (activePlayer === me) activePlayer = null;
       });
       a.addEventListener('error', function () {
+        if (st.audio !== a || !wrap.isConnected) return;
         if (blob && !st.directTried && src) {
           st.directTried = true;
           try { a.pause(); } catch (e) {}
@@ -375,7 +387,7 @@
         if (cached.d) setDuration(cached.d);
       } else if (blob) {
         decodePeaks(blob).then(function (buffer) {
-          if (!buffer) return;
+          if (!buffer || st.audio !== a || !wrap.isConnected) return;
           var peaks = computePeaks(buffer, BAR_COUNT);
           applyPeaks(peaks);
           if (buffer.duration && isFinite(buffer.duration)) setDuration(buffer.duration);
@@ -387,7 +399,7 @@
       }
 
       setTimeout(function () {
-        if (!st.ready && a.readyState >= 1) {
+        if (st.audio === a && !st.ready && a.readyState >= 1) {
           st.ready = true;
           wrap.classList.remove('is-loading');
           if (isFinite(a.duration) && a.duration > 0) setDuration(a.duration);
@@ -398,28 +410,33 @@
     function begin() {
       if (mediaId && window.AlixMedia && typeof window.AlixMedia.loadVariant === 'function') {
         window.AlixMedia.loadVariant(spec, 'original').then(function (res) {
+          if (st.audio) return;
           if (res && res.url) {
             setupPlayer(res.url, res.blob || null);
           } else {
             setupPlayer(src, null);
           }
-        }).catch(function () { setupPlayer(src, null); });
+        }).catch(function () { if (!st.audio) setupPlayer(src, null); });
       } else if (/^blob:/.test(src)) {
         // Fresh recording preview: read the local bytes for peaks + duration.
         fetch(src).then(function (res) { return res.ok ? res.blob() : null; })
-          .then(function (blob) { setupPlayer(src, blob || null); })
-          .catch(function () { setupPlayer(src, null); });
+          .then(function (blob) { if (!st.audio) setupPlayer(src, blob || null); })
+          .catch(function () { if (!st.audio) setupPlayer(src, null); });
       } else {
         setupPlayer(src, null);
       }
     }
 
     playBtn.addEventListener('click', function () {
+      // Play in the user gesture even if the cached download is still pending.
+      if (!st.audio || st.failed) setupPlayer(src, null);
       var a = st.audio;
       if (!a) return;
       if (a.paused) {
         var pr = a.play();
-        if (pr && pr.catch) pr.catch(function () {});
+        if (pr && pr.catch) pr.catch(function (error) {
+          if (st.audio === a && error.name !== 'AbortError') fail();
+        });
       } else {
         a.pause();
       }
@@ -462,32 +479,50 @@
 
   function stopLiveWave() {
     if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
+    try { if (liveSource) liveSource.disconnect(); } catch (e) {}
     try {
-      if (liveSource) liveSource.disconnect();
-      if (liveCtx && liveCtx.state !== 'closed') liveCtx.close();
+      if (liveCtx && liveCtx.state !== 'closed') {
+        var closing = liveCtx.close();
+        if (closing && closing.catch) closing.catch(function () {});
+      }
     } catch (e) {}
     liveCtx = null; liveAnalyser = null; liveSource = null;
   }
 
-  function startLiveWave(canvas) {
+  function startLiveWave(wave, recbar) {
     stopLiveWave();
-    var stream = window.__alixVoiceStream;
+    var stream = recbar._alixVoiceStream;
+    wave.classList.add('is-fallback');
+    var canvas = wave.querySelector('canvas');
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!stream || !AC || !canvas) return;
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function fallback() {
+      stopLiveWave();
+      wave.classList.add('is-fallback');
+    }
+    // The decorative bars remain still for reduced-motion preferences.
+    if (!stream || !AC || !canvas || reduceMotion) { fallback(); return; }
+    var context;
     try {
-      liveCtx = new AC();
-      liveSource = liveCtx.createMediaStreamSource(stream);
-      liveAnalyser = liveCtx.createAnalyser();
-      liveAnalyser.fftSize = 128;
+      context = liveCtx = new AC();
+      liveSource = context.createMediaStreamSource(stream);
+      liveAnalyser = context.createAnalyser();
+      liveAnalyser.fftSize = 256;
       liveAnalyser.smoothingTimeConstant = 0.7;
       liveSource.connect(liveAnalyser);
     } catch (e) {
-      stopLiveWave();
+      fallback();
       return;
     }
-    var data = new Uint8Array(liveAnalyser.fftSize);
-    function draw() {
-      if (!liveAnalyser || !canvas.isConnected) { stopLiveWave(); return; }
+    var analyser = liveAnalyser;
+    var data = new Uint8Array(analyser.fftSize);
+    var levels = [];
+    var lastDraw = 0;
+    function draw(now) {
+      if (liveCtx !== context) return;
+      if (!wave.isConnected || recbar._alixVoiceStream !== stream) { stopLiveWave(); return; }
+      if (now - lastDraw < 50) { liveRaf = requestAnimationFrame(draw); return; }
+      lastDraw = now;
       var w = canvas.clientWidth;
       var h = canvas.clientHeight;
       if (!w || !h) { liveRaf = requestAnimationFrame(draw); return; }
@@ -497,33 +532,30 @@
         canvas.height = Math.round(h * dpr);
       }
       var ctx = canvas.getContext('2d');
+      if (!ctx) { fallback(); return; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      try { liveAnalyser.getByteTimeDomainData(data); } catch (e) { stopLiveWave(); return; }
-      var count = Math.max(18, Math.min(40, Math.floor(w / 6)));
-      var gap = 2.5;
+      try { analyser.getByteTimeDomainData(data); } catch (e) { fallback(); return; }
+      var sum = 0;
+      for (var j = 0; j < data.length; j++) {
+        var sample = (data[j] - 128) / 128;
+        sum += sample * sample;
+      }
+      levels.push(Math.min(1, Math.sqrt(sum / data.length) * 4));
+      var count = Math.max(1, Math.min(48, Math.floor(w / 5)));
+      if (levels.length > count) levels.splice(0, levels.length - count);
+      var gap = 2;
       var bw = Math.max(2, (w - gap * (count - 1)) / count);
-      for (var i = 0; i < count; i++) {
-        var start = Math.floor(i * data.length / count);
-        var end = Math.floor((i + 1) * data.length / count);
-        var sum = 0;
-        var n = 0;
-        for (var j = start; j < end; j++) {
-          var v = (data[j] - 128) / 128;
-          sum += v * v;
-          n++;
-        }
-        var rms = Math.sqrt(sum / Math.max(1, n));
-        var amp = Math.min(1, rms * 3.6);
+      for (var i = 0; i < levels.length; i++) {
+        var amp = levels[i];
         var bh = Math.max(3, amp * (h - 4));
-        var x = i * (bw + gap);
+        var x = (count - levels.length + i) * (bw + gap);
         var y = (h - bh) / 2;
-        ctx.globalAlpha = 0.5 + 0.5 * amp;
-        ctx.fillStyle = amp > 0.55 ? '#8bf0ff' : '#5ee4ff';
-        var r = Math.min(bw / 2, 2);
+        ctx.globalAlpha = 0.55 + 0.45 * amp;
+        ctx.fillStyle = '#8bf0ff';
         if (ctx.roundRect) {
           ctx.beginPath();
-          ctx.roundRect(x, y, bw, bh, r);
+          ctx.roundRect(x, y, bw, bh, Math.min(bw / 2, 2));
           ctx.fill();
         } else {
           ctx.fillRect(x, y, bw, bh);
@@ -532,7 +564,17 @@
       ctx.globalAlpha = 1;
       liveRaf = requestAnimationFrame(draw);
     }
-    liveRaf = requestAnimationFrame(draw);
+    function begin() {
+      if (liveCtx !== context || !wave.isConnected) return;
+      if (context.state !== 'running') { fallback(); return; }
+      wave.classList.remove('is-fallback');
+      liveRaf = requestAnimationFrame(draw);
+    }
+    if (context.state === 'suspended' && context.resume) {
+      context.resume().then(begin).catch(function () {
+        if (liveCtx === context) fallback();
+      });
+    } else begin();
   }
 
   function bindSlideCancel(recbar) {
@@ -540,6 +582,7 @@
     recbar.dataset.c4Slide = '1';
     var startX = 0;
     var active = false;
+    var distance = 0;
     function reset() {
       active = false;
       recbar.classList.remove('is-dragging');
@@ -548,25 +591,25 @@
       if (hint) hint.textContent = '‹ Slide to cancel';
     }
     recbar.addEventListener('pointerdown', function (e) {
-      if (e.target && e.target.closest && e.target.closest('button')) return;
+      if (recbar.dataset.recordLocked === '1' || (e.target && e.target.closest && e.target.closest('button'))) return;
+      distance = 0;
       active = true;
       startX = e.clientX;
       try { recbar.setPointerCapture(e.pointerId); } catch (err) {}
     });
     recbar.addEventListener('pointermove', function (e) {
       if (!active) return;
-      var dx = Math.min(0, e.clientX - startX);
+      var dx = distance = Math.min(0, e.clientX - startX);
       recbar.classList.toggle('is-dragging', dx < -8);
       recbar.style.setProperty('--slide', Math.max(-96, dx) + 'px');
       var hint = recbar.querySelector('.cv2-slidehint');
       if (hint) hint.textContent = dx < -72 ? 'Release to cancel' : '‹ Slide to cancel';
-      if (dx < -72) {
-        active = false;
-        var cancelBtn = recbar.querySelector('[data-rec="cancel"]');
-        if (cancelBtn) cancelBtn.click();
-      }
     });
-    recbar.addEventListener('pointerup', reset);
+    recbar.addEventListener('pointerup', function () {
+      var cancel = active && distance < -72;
+      reset();
+      if (cancel) recbar.querySelector('[data-rec="cancel"]')?.click();
+    });
     recbar.addEventListener('pointercancel', reset);
   }
 
@@ -586,6 +629,7 @@
     r.classList.toggle('cv2-rec-preview', mode === 'preview');
     r.classList.toggle('cv2-rec-busy', mode === 'busy');
 
+    if (mode !== 'rec') stopLiveWave();
     if (mode === 'preview') {
       var prevAudio = recbar.querySelector('audio');
       if (prevAudio) upgradeAudio(prevAudio, r);
@@ -617,16 +661,32 @@
       stopBtn.classList.add('primary');
       stopBtn.setAttribute('aria-label', 'Finish recording');
     }
-    var wave = document.createElement('canvas');
+    var wave = document.createElement('div');
     wave.className = 'cv2-livewave';
     wave.setAttribute('aria-hidden', 'true');
+    wave.innerHTML = '<canvas></canvas><span class="cv2-wave-fallback">' +
+      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
     recbar.insertBefore(wave, stopBtn || null);
     var hint = document.createElement('div');
     hint.className = 'cv2-slidehint';
     hint.textContent = '‹ Slide to cancel';
     recbar.appendChild(hint);
+    recbar.dataset.recordLocked = '0';
+    var lock = document.createElement('button');
+    lock.type = 'button';
+    lock.className = 'cv2-rec-lock';
+    lock.textContent = 'Lock';
+    lock.setAttribute('aria-pressed', 'false');
+    lock.addEventListener('click', function () {
+      var locked = recbar.dataset.recordLocked !== '1';
+      recbar.dataset.recordLocked = locked ? '1' : '0';
+      lock.textContent = locked ? 'Locked' : 'Lock';
+      lock.setAttribute('aria-pressed', String(locked));
+      hint.textContent = locked ? 'Recording locked' : '‹ Slide to cancel';
+    });
+    recbar.insertBefore(lock, stopBtn || null);
     bindSlideCancel(recbar);
-    startLiveWave(wave);
+    startLiveWave(wave, recbar);
   }
 
   /* -------------------------------------------------------- orchestration -- */
@@ -634,6 +694,10 @@
   function enhance() {
     pending = false;
     try {
+      if (activePlayer && !activePlayer.element.isConnected) {
+        activePlayer.pause();
+        activePlayer = null;
+      }
       var r = root();
       if (!r) {
         stopLiveWave();

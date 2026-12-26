@@ -53,7 +53,7 @@
     '.alix-at-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--border,#e2e8f0);}',
     '.alix-at-title{flex:1;min-width:0;font-weight:800;font-size:15px;}',
     '.alix-at-close{width:32px;height:32px;border-radius:999px;border:0;background:var(--surface-2,#eef2f7);color:inherit;font-size:16px;line-height:1;cursor:pointer;}',
-    '.alix-at-tabs{display:flex;gap:8px;padding:10px 16px 0;}',
+    '.alix-at-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0;}',
     '.alix-at-tab{flex:1;border:1px solid var(--border,#e2e8f0);background:transparent;color:inherit;border-radius:10px;padding:9px 10px;font:700 13px/1 inherit;cursor:pointer;}',
     '.alix-at-tab.is-on{background:var(--accent,#16c784);border-color:var(--accent,#16c784);color:#fff;}',
     '.alix-at-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 18px;}',
@@ -90,10 +90,13 @@
   }
 
   function when(value) {
-    var t = Date.parse(value);
-    if (!t) return '';
-    var d = new Date(t);
-    var days = Math.round((Date.now() - t) / 86400000);
+    if (value == null || value === '') return '';
+    var d = new Date(value);
+    if (isNaN(d)) return '';
+    var now = new Date();
+    // Compare local calendar dates, independent of hour or daylight saving.
+    var days = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) -
+      Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000;
     if (days <= 0) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     if (days === 1) return 'Yesterday';
     if (days < 7) return days + 'd ago';
@@ -132,6 +135,7 @@
       '    <button class="alix-at-tab" type="button" data-tab="notify">Notify users</button>',
       '    <button class="alix-at-tab" type="button" data-tab="email">Email</button>',
       '    <button class="alix-at-tab" type="button" data-tab="badges">Badges</button>',
+      '    <button class="alix-at-tab" type="button" data-tab="communities">Communities</button>',
       '  </div>',
       '  <div class="alix-at-body" id="alix-at-body"></div>',
       '</div>',
@@ -210,7 +214,52 @@
     if (tab === 'posts') renderPosts();
     else if (tab === 'email') renderEmailTool();
     else if (tab === 'badges') renderBadges();
+    else if (tab === 'communities') renderCommunities();
     else renderNotify();
+  }
+
+  function renderCommunities() {
+    var body = document.getElementById('alix-at-body');
+    var panel = document.createElement('section');
+    panel.innerHTML = '<form><label>Type <select aria-label="Community type"><option value="circles">Circles</option><option value="groups">Groups</option></select></label> <input type="search" maxlength="80" aria-label="Search communities" placeholder="Name or ID"> <button type="submit">Search</button></form><div class="alix-at-note" aria-live="polite"></div><div></div>';
+    body.replaceChildren(panel);
+    var form=panel.querySelector('form'), type=form.querySelector('select'), searchBox=form.querySelector('input');
+    var note=panel.children[1], list=panel.children[2], request=0;
+    async function load() {
+      var seq=++request, path='/api/admin/communities/'+type.value;
+      list.replaceChildren();note.textContent='Loading…';
+      try {
+        var response=await api(path+'?q='+encodeURIComponent(searchBox.value));
+        var result=await response.json();
+        if(!response.ok)throw new Error(result.message||'Could not load communities');
+        if(seq!==request || !panel.isConnected) return;
+        note.textContent=result.items.length ? 'Select a community to change its badge.' : 'No communities found.';
+        result.items.forEach(function(item) {
+          var row=document.createElement('p'), button=document.createElement('button');
+          row.className='alix-at-note';
+          button.type='button';
+          row.append(document.createTextNode((item.name||'Unnamed group')+' ('+item.id+') '),button);
+          var label=function(){button.textContent=item.isVerified?'Remove verification':'Verify';};
+          label();
+          button.onclick=async function(){
+            if(!confirm((item.isVerified?'Remove verification for ':'Verify ')+item.name+'?'))return;
+            button.disabled=true;
+            try{
+              var response=await api(path+'/'+encodeURIComponent(item.id)+'/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({verified:!item.isVerified})});
+              var updated=await response.json();
+              if(!response.ok)throw new Error(updated.message||'Could not update verification');
+              item=updated.item;label();note.textContent='Verification updated.';
+              if(type.value==='groups') window.dispatchEvent(new CustomEvent('alix:groups',{detail:item.id}));
+            }catch(error){note.textContent=error.message;}
+            finally{button.disabled=false;}
+          };
+          list.append(row);
+        });
+      } catch(error) { if(seq===request)note.textContent=error.message; }
+    }
+    form.onsubmit=function(event){event.preventDefault();load();};
+    type.onchange=load;
+    load();
   }
 
   function empty(text) {
@@ -686,22 +735,11 @@
       if (adminChecked) btn.classList.add('is-on');
       return;
     }
-    api('/email/admin/users')
+    api('/api/admin/users')
       .then(function (res) {
         adminProbed = true;
         adminChecked = res.ok;
-        if (!res.ok) return null;
-        return res.json();
-      })
-      .then(function (data) {
-        if (!adminChecked) return;
-        btn.classList.add('is-on');
-        if (!users && data) {
-          users = data.items || [];
-          usersError = '';
-          renderUsers();
-          renderNotifyFooter();
-        }
+        if (adminChecked) btn.classList.add('is-on');
       })
       .catch(function () { adminProbed = true; });
   }

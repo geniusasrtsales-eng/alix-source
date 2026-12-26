@@ -1,8 +1,8 @@
 /**
  * ALIX Messages v3 — inbox chrome layer.
  *
- * Adds the notification bell with its real unread count, the separate Filter
- * control with its own popover, the per-row three-dot options button (opens
+ * Adds the notification bell with its real unread count and the
+ * per-row three-dot options button (opens
  * the existing conversation actions sheet) and removes any leftover
  * promotional banner. All actions call the existing messaging layers and APIs.
  */
@@ -15,7 +15,6 @@
   var unread = null;
   var unreadAt = 0;
   var unreadBusy = false;
-  var pop = null;
 
   function isMessages() {
     return location.pathname === '/messages' || location.pathname === '/messages/';
@@ -92,118 +91,6 @@
     });
   }
 
-  /* ---------- separate filter control ---------- */
-
-  var FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
-  var CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-
-  function ensureFilter() {
-    var input = document.querySelector('main input[placeholder*="Search"]');
-    if (!input) return;
-    var rel = input.parentElement;
-    var wrap = rel && rel.parentElement;
-    if (!wrap) return;
-    wrap.classList.add('amxv-search-row');
-    var btn = wrap.querySelector('.amxv-filter-btn');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'amxv-filter-btn';
-      btn.setAttribute('aria-haspopup', 'menu');
-      btn.setAttribute('aria-expanded', 'false');
-      btn.setAttribute('aria-label', 'Filter conversations');
-      btn.innerHTML = FILTER_ICON + '<span>Filter</span>';
-      btn.addEventListener('click', function (event) {
-        event.preventDefault();
-        event.stopPropagation();
-        toggleFilter(btn);
-      });
-      wrap.appendChild(btn);
-    }
-    updateFilterBtn();
-  }
-
-  function activeFilterChip() {
-    return document.querySelector('.amx-filters .amx-filter.is-on');
-  }
-
-  function updateFilterBtn() {
-    var btn = document.querySelector('.amxv-filter-btn');
-    if (!btn) return;
-    var chip = activeFilterChip();
-    var id = chip ? chip.getAttribute('data-filter') : 'all';
-    btn.classList.toggle('is-active', id !== 'all');
-  }
-
-  function buildFilterPop() {
-    if (pop) return pop;
-    pop = document.createElement('div');
-    pop.className = 'amxv-filter-pop';
-    pop.setAttribute('role', 'menu');
-    pop.setAttribute('aria-label', 'Filter conversations');
-    pop.addEventListener('click', function (event) {
-      var item = event.target.closest('[data-filter]');
-      if (!item) return;
-      var id = item.getAttribute('data-filter');
-      var chip = document.querySelector('.amx-filters .amx-filter[data-filter="' + id + '"]');
-      if (chip) chip.click();
-      closeFilter();
-    });
-    document.body.appendChild(pop);
-    return pop;
-  }
-
-  function paintFilterPop() {
-    var p = buildFilterPop();
-    var chips = Array.prototype.slice.call(document.querySelectorAll('.amx-filters .amx-filter[data-filter]'));
-    var current = activeFilterChip();
-    var curId = current ? current.getAttribute('data-filter') : 'all';
-    p.textContent = '';
-    chips.forEach(function (chip) {
-      var id = chip.getAttribute('data-filter');
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('role', 'menuitemradio');
-      b.setAttribute('aria-checked', id === curId ? 'true' : 'false');
-      b.setAttribute('data-filter', id);
-      b.className = 'amxv-filter-item' + (id === curId ? ' is-on' : '');
-      var label = document.createElement('span');
-      label.textContent = (chip.textContent || '').trim();
-      var check = document.createElement('span');
-      check.className = 'amxv-filter-check';
-      check.innerHTML = CHECK_ICON;
-      b.appendChild(label);
-      b.appendChild(check);
-      p.appendChild(b);
-    });
-  }
-
-  function toggleFilter(btn) {
-    var p = buildFilterPop();
-    var open = !p.classList.contains('is-open');
-    if (!open) { closeFilter(); return; }
-    paintFilterPop();
-    p.classList.add('is-open');
-    var rect = btn.getBoundingClientRect();
-    var top = Math.round(rect.bottom + 8);
-    var right = Math.max(12, Math.round(window.innerWidth - rect.right));
-    var height = p.offsetHeight || 230;
-    if (top + height > window.innerHeight - 12) top = Math.max(12, Math.round(rect.top - height - 8));
-    p.style.top = top + 'px';
-    p.style.right = right + 'px';
-    btn.setAttribute('aria-expanded', 'true');
-    btn.classList.add('is-open');
-  }
-
-  function closeFilter() {
-    if (pop) pop.classList.remove('is-open');
-    var btn = document.querySelector('.amxv-filter-btn');
-    if (btn) {
-      btn.setAttribute('aria-expanded', 'false');
-      btn.classList.remove('is-open');
-    }
-  }
-
   /* ---------- per-row three-dot options ---------- */
 
   var DOTS_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>';
@@ -241,18 +128,7 @@
       }
       return;
     }
-    if (event.target.closest && event.target.closest('.amx-filter')) {
-      setTimeout(updateFilterBtn, 0);
-    }
-    if (pop && pop.classList.contains('is-open')) {
-      if (!event.target.closest('.amxv-filter-pop') && !event.target.closest('.amxv-filter-btn')) closeFilter();
-    }
   }, true);
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') closeFilter();
-  });
-  window.addEventListener('resize', closeFilter);
 
   /* ---------- leftover promotional banner (if a build renders one) ---------- */
 
@@ -275,12 +151,12 @@
   function enhance() {
     scheduled = false;
     try {
-      if (!isMessages()) {
-        closeFilter();
-        return;
-      }
+      // The old popup was attached to body and could outlive the inbox route.
+      document.querySelectorAll('.amx-filters, .amxv-filter-btn, .amxv-filter-pop').forEach(function (node) {
+        node.remove();
+      });
+      if (!isMessages()) return;
       ensureBell();
-      ensureFilter();
       ensureRowMenus();
       sweepPromo();
       if (!unreadAt || Date.now() - unreadAt > 25000) loadUnread();

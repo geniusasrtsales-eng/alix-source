@@ -68,6 +68,10 @@ public class MainActivity extends Activity {
     private static final int REQ_MEDIA_STARTUP = 4204;
     private static final int REQ_NOTIFICATIONS = 4205;
     private static final int REQ_CONTACTS = 4206;
+    private static final int REQ_INSTALL_SOURCE = 4207;
+    private static final String UPDATE_PREFS = "alix_update_download";
+    private static final String UPDATE_ID = "download_id";
+    private static final String UPDATE_RETRIED = "download_retried";
 
     private static final int NAVY = 0xFF101B35;
     private static final int BLUE = 0xFF2563EB;
@@ -88,12 +92,39 @@ public class MainActivity extends Activity {
     private long lastBackAt;
     private String downloadUrlToRetry;
     private volatile boolean inCall;
+    private boolean callVideo, callPipReady, callMuted;
+    private String liveCallId = "", liveCallLabel = "";
+    private String serviceCallId = "";
+    private int videoWidth = 16, videoHeight = 9;
+    private boolean activityResumed;
+    private boolean updatePermissionPrompted;
+    private final android.content.BroadcastReceiver updateDownloadReceiver = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (intent == null || !DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) return;
+            long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+            if (id == getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).getLong(UPDATE_ID, -1)) maybeInstallUpdate();
+        }
+    };
+    private final android.content.BroadcastReceiver callControl = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (ActiveCallService.CONTROL.equals(intent.getAction())) {
+                dispatchCallControl(intent.getStringExtra(ActiveCallService.CALL_ID),
+                        intent.getStringExtra(ActiveCallService.COMMAND));
+            }
+        }
+    };
     private AudioManager callAudioManager;
     private Object callAudioFocus;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        android.content.IntentFilter controls = new android.content.IntentFilter(ActiveCallService.CONTROL);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(callControl, controls, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(callControl, controls, getPackageName() + ".ACTIVE_CALL_INTERNAL", null);
+        android.content.IntentFilter updates = new android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(updateDownloadReceiver, updates, Context.RECEIVER_EXPORTED);
+        else registerReceiver(updateDownloadReceiver, updates);
         getWindow().setBackgroundDrawableResource(R.color.brand_navy);
         getWindow().setStatusBarColor(NAVY);
         getWindow().setNavigationBarColor(NAVY);
@@ -155,6 +186,18 @@ public class MainActivity extends Activity {
             public void registerPush() {
                 runOnUiThread(MainActivity.this::registerPushToken);
             }
+
+            @android.webkit.JavascriptInterface
+            public void setActiveConversation(String id, boolean signedIn) {
+                String active = AlixMessagingService.validId(id) ? id : "";
+                AlixMessagingService.activeConversation = active;
+                AlixMessagingService.webHandlesMessages = signedIn;
+                if (!active.isEmpty() && AlixMessagingService.chatForeground) {
+                    android.app.NotificationManager manager = getSystemService(android.app.NotificationManager.class);
+                    if (manager != null) manager.cancel(AlixMessagingService.MESSAGE_TAG_PREFIX + active,
+                            AlixMessagingService.MESSAGE_NOTIFICATION_ID);
+                }
+            }
         }, "AlixPush");
         // Lets Settings compare the installed build with the published one.
         web.addJavascriptInterface(new Object() {
@@ -162,8 +205,35 @@ public class MainActivity extends Activity {
              *  video call into picture-in-picture instead of pausing it. */
             @android.webkit.JavascriptInterface
             public void setInCall(final boolean active) {
-                inCall = active;
-                runOnUiThread(() -> applyCallAudio(active));
+                runOnUiThread(() -> {
+                    if (!trustedCallPage()) return;
+                    inCall = active;
+                    callVideo = active;
+                    callPipReady = active;
+                    applyCallAudio(active);
+                    refreshPipParams();
+                });
+            }
+
+            @android.webkit.JavascriptInterface
+            public void setLiveCall(String id, boolean live, boolean video, boolean pictureReady,
+                                    boolean muted, int width, int height, String label) {
+                runOnUiThread(() -> updateLiveCall(id, live, video, pictureReady, muted, width, height, label));
+            }
+
+            @android.webkit.JavascriptInterface
+            public void quietIncomingCall(String id) {
+                runOnUiThread(() -> {
+                    if (trustedCallPage()) CallService.quietIncoming(MainActivity.this, id);
+                });
+            }
+
+            @android.webkit.JavascriptInterface
+            public boolean supportsCallPictureInPicture() { return supportsCallPip(); }
+
+            @android.webkit.JavascriptInterface
+            public void enterCallPictureInPicture() {
+                runOnUiThread(() -> { if (trustedCallPage()) enterCallPip(); });
             }
 
             /** Switch the call output between speaker and the earpiece/headset. */
@@ -211,6 +281,32 @@ public class MainActivity extends Activity {
                 } catch (Exception error) {
                     return 0;
                 }
+            }
+            @android.webkit.JavascriptInterface
+            public boolean notifyUpdate(String version, int versionCode) {
+                try {
+                    if (version == null || !version.matches("[0-9.]{1,24}")) return false;
+                    android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    long installed = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+                    if (versionCode <= installed) return false;
+                    android.app.NotificationManager manager = getSystemService(android.app.NotificationManager.class);
+                    if (manager == null || (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled())) return false;
+                    AlixMessagingService.createChannels(MainActivity.this, AlixMessagingService.CHANNEL_SOCIAL);
+                    Intent open = new Intent(MainActivity.this, MainActivity.class)
+                            .setData(Uri.parse("https://" + SITE_HOST + "/download/"))
+                            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    int flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+                    if (Build.VERSION.SDK_INT >= 23) flags |= android.app.PendingIntent.FLAG_IMMUTABLE;
+                    android.app.PendingIntent content = android.app.PendingIntent.getActivity(MainActivity.this, 0, open, flags);
+                    android.app.Notification.Builder notification = Build.VERSION.SDK_INT >= 26
+                            ? new android.app.Notification.Builder(MainActivity.this, AlixMessagingService.CHANNEL_SOCIAL)
+                            : new android.app.Notification.Builder(MainActivity.this);
+                    manager.notify("alix-update", versionCode, notification.setSmallIcon(R.mipmap.ic_launcher)
+                            .setContentTitle("ALIX update available")
+                            .setContentText("Version " + version + " is ready to install.")
+                            .setContentIntent(content).setAutoCancel(true).build());
+                    return true;
+                } catch (Exception error) { return false; }
             }
             @android.webkit.JavascriptInterface
             public void openExternal(final String url) {
@@ -261,6 +357,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 mainFrameError = false;
+                AlixMessagingService.activeConversation = "";
+                AlixMessagingService.webHandlesMessages = false;
             }
 
             @Override
@@ -425,6 +523,16 @@ public class MainActivity extends Activity {
     }
 
     private void startDownload(String url, String userAgent, String disposition, String mime) {
+        startDownload(url, userAgent, disposition, mime, false);
+    }
+
+    private boolean isUpdateDownload(Uri source) {
+        return "https".equalsIgnoreCase(source.getScheme()) && SITE_HOST.equalsIgnoreCase(source.getHost())
+                && source.getPort() == -1 && source.getUserInfo() == null
+                && source.getPath() != null && source.getPath().matches("/download/alix-[0-9.]+\\.apk");
+    }
+
+    private void startDownload(String url, String userAgent, String disposition, String mime, boolean retry) {
         if (!url.startsWith("http")) {
             if (url.startsWith("blob:") || url.startsWith("data:")) {
                 toast("Opening this file in the browser instead");
@@ -448,11 +556,77 @@ public class MainActivity extends Activity {
             req.setMimeType(mime);
             req.setTitle(name);
             req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-            ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(req);
-            toast("Downloading \u201c" + name + "\u201d to Downloads");
+            Uri source = Uri.parse(url);
+            boolean update = isUpdateDownload(source);
+            String destination = update ? name.replaceFirst("(?i)\\.apk$", "") + "-" + System.currentTimeMillis() + ".apk" : name;
+            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, destination);
+            long downloadId = ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(req);
+            if (update) {
+                updatePermissionPrompted = false;
+                getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).edit()
+                        .putLong(UPDATE_ID, downloadId).putBoolean(UPDATE_RETRIED, retry).apply();
+            }
+            toast(retry ? "Retrying the update download…" : "Downloading \u201c" + name + "\u201d to Downloads");
         } catch (Exception e) {
             toast("Could not start that download");
+        }
+    }
+
+    private void maybeInstallUpdate() {
+        if (!activityResumed) return;
+        long id = getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).getLong(UPDATE_ID, -1);
+        if (id < 0) return;
+        DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+        if (manager == null) return;
+        try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
+            if (cursor == null || !cursor.moveToFirst()) return;
+            int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            if (status == DownloadManager.STATUS_FAILED) {
+                android.content.SharedPreferences update = getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE);
+                int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                String url = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_URI));
+                boolean transientFailure = reason == DownloadManager.ERROR_HTTP_DATA_ERROR
+                        || reason == DownloadManager.ERROR_CANNOT_RESUME || reason == 408 || reason == 429
+                        || (reason >= 500 && reason < 600);
+                update.edit().remove(UPDATE_ID).apply();
+                if (transientFailure && !update.getBoolean(UPDATE_RETRIED, false)
+                        && url != null && isUpdateDownload(Uri.parse(url))) {
+                    manager.remove(id);
+                    startDownload(url, null, null, "application/vnd.android.package-archive", true);
+                    return;
+                }
+                toast(reason == DownloadManager.ERROR_INSUFFICIENT_SPACE
+                        ? "Free up some storage to download the ALIX update."
+                        : "The update could not download. Try again from the download page.");
+                return;
+            }
+            if (status != DownloadManager.STATUS_SUCCESSFUL) return;
+            Uri apk = manager.getUriForDownloadedFile(id);
+            if (apk == null) throw new IllegalStateException("Downloaded file unavailable");
+            try (java.io.InputStream stream = getContentResolver().openInputStream(apk)) {
+                if (stream == null || stream.read() != 0x50 || stream.read() != 0x4b || stream.read() != 3 || stream.read() != 4)
+                    throw new IllegalStateException("Downloaded file is not an APK");
+            }
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                if (updatePermissionPrompted) return;
+                updatePermissionPrompted = true;
+                new AlertDialog.Builder(this).setTitle("Install ALIX update")
+                    .setMessage("Allow ALIX to open the Android installer, then confirm the update.")
+                    .setPositiveButton("Settings", (dialog, which) -> {
+                        try {
+                            startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:" + getPackageName())), REQ_INSTALL_SOURCE);
+                        } catch (Exception e) { toast("Open your downloaded APK to install the update."); }
+                    }).setNegativeButton("Later", (dialog, which) -> { }).show();
+                return;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW).setDataAndType(apk, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(install);
+            getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).edit().remove(UPDATE_ID).apply();
+        } catch (Exception e) {
+            getSharedPreferences(UPDATE_PREFS, MODE_PRIVATE).edit().remove(UPDATE_ID).apply();
+            toast("Could not open the update. Download it again.");
         }
     }
 
@@ -762,30 +936,83 @@ public class MainActivity extends Activity {
         }
     }
 
+    static String notificationPath(Intent intent) {
+        if (intent == null) return null;
+        String type = intent.getStringExtra("type");
+        String kind = intent.getStringExtra("entityType");
+        String id = intent.getStringExtra("entityId");
+        if ("message".equals(type)) {
+            String conversation = intent.getStringExtra("conversationId");
+            return AlixMessagingService.validId(conversation) ? "/messages/" + conversation : null;
+        }
+        if ("missed_call".equals(type)) return "/calls?filter=missed";
+        if (!AlixMessagingService.validId(id)) return null;
+        if ("conversation".equals(kind)) return "/messages/" + id;
+        if ("post".equals(kind)) return "/p/" + id + ("comment".equals(type) ? "?comments=1" : "");
+        if ("reel".equals(kind)) return "/reels/" + id;
+        if ("story".equals(kind)) return "/stories/" + id;
+        if ("user".equals(kind)) return "/u/" + id;
+        return null;
+    }
+
     /** Deep links from notifications open the matching screen, even on cold start. */
     private String startUrl(Intent intent) {
         Uri uri = intent == null ? null : intent.getData();
+        if (uri == null) {
+            String path = notificationPath(intent);
+            if (path != null) return "https://" + SITE_HOST + path;
+        }
         if (uri == null || uri.getHost() == null || !uri.getHost().equalsIgnoreCase(SITE_HOST)) {
             return START_URL;
         }
-        String path = uri.getEncodedPath() == null ? "/" : uri.getEncodedPath();
+        quietAnsweredNotification(uri);
+        return "https://" + SITE_HOST + pathForIntent(intent, uri);
+    }
+
+    private void quietAnsweredNotification(Uri uri) {
+        if ("https".equals(uri.getScheme()) && "1".equals(uri.getQueryParameter("answer"))) {
+            CallService.quietIncoming(this, uri.getQueryParameter("call"));
+        }
+    }
+
+    private String pathForIntent(Intent intent, Uri uri) {
+        String path = uri.getEncodedPath() == null || uri.getEncodedPath().isEmpty() ? "/" : uri.getEncodedPath();
         if (uri.getEncodedQuery() != null) path += "?" + uri.getEncodedQuery();
-        return "https://" + SITE_HOST + path;
+        String fragment = uri.getEncodedFragment();
+        if (fragment == null && intent != null) {
+            String extra = intent.getStringExtra("alix_link_fragment");
+            if (extra != null) fragment = Uri.encode(extra, "/?:@!$&'()*+,;=-._~%");
+        }
+        if (fragment != null) path += "#" + fragment;
+        return path;
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent == null || intent.getData() == null) return;
+        if (intent == null) return;
+        if (ActiveCallService.RETURN.equals(intent.getAction())) {
+            dispatchCallControl(intent.getStringExtra(ActiveCallService.CALL_ID), "return");
+            return;
+        }
         Uri uri = intent.getData();
+        if (uri == null) {
+            String path = notificationPath(intent);
+            if (path == null) return;
+            uri = Uri.parse("https://" + SITE_HOST + path);
+        }
         if (uri.getHost() != null && uri.getHost().equalsIgnoreCase(SITE_HOST)) {
-            String path = uri.getEncodedPath() == null ? "/" : uri.getEncodedPath();
-            if (uri.getEncodedQuery() != null) path += "?" + uri.getEncodedQuery();
+            quietAnsweredNotification(uri);
+            String path = pathForIntent(intent, uri);
             // Stay in the loaded app; a fresh loadUrl would restart it.
-            final String target = path.replace("'", "\\'");
+            final String target = org.json.JSONObject.quote(path);
+            boolean callLink = uri.getQueryParameter("call") != null;
             if (loadedOnce) {
                 web.evaluateJavascript(
-                        "window.AlixNav ? window.AlixNav('" + target + "') : (location.href = '" + target + "')",
+                        callLink
+                                ? "if (window.AlixCalls && window.AlixCalls.openNotification) { history.replaceState(history.state, '', " + target
+                                        + "); window.AlixCalls.openNotification(); } else location.href = " + target
+                                : "window.AlixNav ? window.AlixNav(" + target + ") : (location.href = " + target + ")",
                         null);
             } else {
                 web.loadUrl("https://" + SITE_HOST + path);
@@ -796,54 +1023,142 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        activityResumed = false;
+        AlixMessagingService.chatForeground = false;
         try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}
         // Stop WebView timers and media while the app is in the background so
         // the renderer is not killed for using memory or CPU. Calls keep their
         // audio route through the foreground service.
         if (!inCall && web != null) {
             try { web.onPause(); web.pauseTimers(); } catch (Exception ignored) {}
+        } else if (inCall) {
+            resumeCallPlayback();
         }
     }
 
-    /** Collapse an active video call into picture-in-picture on home/recents. */
+    private void resumeCallPlayback() {
+        if (inCall && trustedCallPage()) {
+            web.evaluateJavascript("window.AlixCalls && window.AlixCalls.resumeMedia && window.AlixCalls.resumeMedia()", null);
+        }
+    }
+
+    private boolean trustedCallPage() {
+        Uri page = web == null || web.getUrl() == null ? null : Uri.parse(web.getUrl());
+        return page != null && "https".equals(page.getScheme()) && SITE_HOST.equalsIgnoreCase(page.getHost());
+    }
+
+    private void updateLiveCall(String id, boolean live, boolean video, boolean pictureReady,
+                                boolean muted, int width, int height, String label) {
+        if (!trustedCallPage() || !AlixMessagingService.validId(id)) return;
+        if (!live && !id.equals(liveCallId)) return;
+        boolean changed = inCall != live;
+        liveCallId = live ? id : "";
+        liveCallLabel = label == null ? "" : label.substring(0, Math.min(80, label.length()));
+        inCall = live;
+        callVideo = live && video;
+        callPipReady = callVideo && pictureReady;
+        callMuted = muted;
+        if (width > 0 && height > 0) {
+            videoWidth = width;
+            videoHeight = height;
+        }
+        if (changed) applyCallAudio(live);
+        if (!live) {
+            serviceCallId = "";
+            stopService(new Intent(this, ActiveCallService.class));
+            if (!activityResumed && web != null) web.onPause();
+        } else {
+            ensureLiveCallService();
+            ActiveCallService.update(this, liveCallId, liveCallLabel, callVideo, callMuted);
+        }
+        refreshPipParams();
+    }
+
+    private void ensureLiveCallService() {
+        if (!activityResumed || !inCall || liveCallId.isEmpty() || liveCallId.equals(serviceCallId)) return;
+        Intent service = new Intent(this, ActiveCallService.class).putExtra(ActiveCallService.CALL_ID, liveCallId)
+                .putExtra("label", liveCallLabel).putExtra("video", callVideo).putExtra("muted", callMuted);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+            else startService(service);
+            serviceCallId = liveCallId;
+        } catch (RuntimeException error) {
+            android.util.Log.w("AlixActiveCall", "Background call service unavailable", error);
+        }
+    }
+
+    private void dispatchCallControl(String id, String action) {
+        if (!trustedCallPage() || !inCall || liveCallId.isEmpty() || !liveCallId.equals(id)) return;
+        if (!"mute".equals(action) && !"end".equals(action) && !"return".equals(action)) return;
+        web.evaluateJavascript("window.AlixCalls && window.AlixCalls.nativeAction("
+                + org.json.JSONObject.quote(id) + "," + org.json.JSONObject.quote(action) + ")", null);
+    }
+
+    private boolean supportsCallPip() {
+        return Build.VERSION.SDK_INT >= 26
+                && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    private android.app.PictureInPictureParams callPipParams() {
+        android.app.PictureInPictureParams.Builder params = new android.app.PictureInPictureParams.Builder();
+        if (Build.VERSION.SDK_INT >= 31) params.setAutoEnterEnabled(callPipReady);
+        if (!callPipReady) return params.setActions(java.util.Collections.emptyList()).build();
+        float ratio = (float) videoWidth / videoHeight;
+        params.setAspectRatio(ratio >= 0.42f && ratio <= 2.38f
+                ? new android.util.Rational(videoWidth, videoHeight) : new android.util.Rational(16, 9));
+        android.graphics.Rect visible = new android.graphics.Rect();
+        if (!isInPictureInPictureMode() && web != null && web.getGlobalVisibleRect(visible)) {
+            params.setSourceRectHint(visible);
+        }
+        if (!liveCallId.isEmpty()) {
+            String muteText = callMuted ? "Unmute" : "Mute";
+            params.setActions(java.util.Arrays.asList(
+                    new android.app.RemoteAction(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_lock_silent_mode),
+                            muteText, muteText, ActiveCallService.control(this, liveCallId, "mute")),
+                    new android.app.RemoteAction(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel),
+                            "End call", "End call", ActiveCallService.control(this, liveCallId, "end"))));
+        }
+        return params.build();
+    }
+
+    private void refreshPipParams() {
+        if (!supportsCallPip()) return;
+        try { setPictureInPictureParams(callPipParams()); } catch (RuntimeException ignored) {}
+    }
+
     @Override
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
-        enterCallPip();
+        if (Build.VERSION.SDK_INT < 31) enterCallPip();
     }
 
     private void enterCallPip() {
-        if (!inCall || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return;
-        if (isInPictureInPictureMode()) return;
-        try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                // Android 7 supports PiP without parameters on compatible devices.
-                if (getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
-                    enterPictureInPictureMode();
-                }
-                return;
-            }
-            android.app.PictureInPictureParams.Builder params =
-                    new android.app.PictureInPictureParams.Builder();
-            params.setAspectRatio(new android.util.Rational(9, 16));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // Auto-enter is API 31+; older versions still enter here, just
-                // when the user leaves the app.
-                params.setAutoEnterEnabled(true);
-            }
-            enterPictureInPictureMode(params.build());
-        } catch (RuntimeException ignored) {
-            /* device without PiP support: stay in the app */
-        }
+        if (!inCall || !callPipReady || !supportsCallPip() || isInPictureInPictureMode()) return;
+        try { enterPictureInPictureMode(callPipParams()); } catch (RuntimeException ignored) {}
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean pip, android.content.res.Configuration configuration) {
+        super.onPictureInPictureModeChanged(pip, configuration);
+        if (trustedCallPage()) web.evaluateJavascript(
+                "window.AlixCalls && window.AlixCalls.nativePip(" + pip + ")", null);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        activityResumed = true;
+        maybeInstallUpdate();
+        ensureLiveCallService();
+        refreshPipParams();
+        AlixMessagingService.chatForeground = true;
         if (web != null) {
             try { web.resumeTimers(); web.onResume(); } catch (Exception ignored) {}
         }
-        if (inCall) applyCallAudio(true);
+        if (inCall) {
+            applyCallAudio(true);
+            resumeCallPlayback();
+        }
         // Re-arm ringing after the app comes back from the background.
         if (loadedOnce) {
             CallService.ensure(this);
@@ -864,6 +1179,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        unregisterReceiver(callControl);
+        unregisterReceiver(updateDownloadReceiver);
+        stopService(new Intent(this, ActiveCallService.class));
         try {
             if (web != null) {
                 web.setWebChromeClient(null);
@@ -1142,10 +1460,15 @@ public class MainActivity extends Activity {
                         AudioFocusRequest req = new AudioFocusRequest.Builder(
                                 AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                                 .setAudioAttributes(attrs)
-                                .setAcceptsDelayedFocusGain(false)
+                                .setOnAudioFocusChangeListener(change -> {
+                                    if (change == AudioManager.AUDIOFOCUS_GAIN) runOnUiThread(this::resumeCallPlayback);
+                                })
+                                .setAcceptsDelayedFocusGain(true)
                                 .build();
                         callAudioFocus = req;
-                        am.requestAudioFocus(req);
+                        if (am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_FAILED) {
+                            callAudioFocus = null;
+                        }
                     }
                 } else {
                     am.requestAudioFocus(null, AudioManager.STREAM_VOICE_CALL,

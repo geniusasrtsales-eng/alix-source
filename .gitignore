@@ -1,2 +1,4 @@
 /.wrangler/
 /tests/node_modules/
+
+/worker-source/web-push/node_modules/

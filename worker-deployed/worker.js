@@ -1,3 +1,5 @@
+import { inlineUploadMime, matchesUploadHeader, scanUpload, scanUploadError, uploadMime } from "../worker-source/alix-upload-policy.mjs";
+
 // _worker.js
 var API_ORIGIN = "https://alix-api.geraldmariba.workers.dev";
 var EMAIL_ORIGIN = "https://alix-email.geraldmariba.workers.dev";
@@ -13,6 +15,46 @@ async function sessionUser(request, env) {
     return (await res.json()).user || null;
   } catch (e) {
     return null;
+  }
+}
+
+// Read only a small prefix through a clone. Cancel without waiting for the
+// original stream, which is still needed by R2.
+async function chatUploadHeader(request) {
+  const reader = request.clone().body.getReader();
+  const prefix = new Uint8Array(16);
+  let length = 0;
+  try {
+    while (length < prefix.length) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, prefix.length - length);
+      prefix.set(chunk, length);
+      length += chunk.length;
+    }
+    return prefix.subarray(0, length);
+  } finally {
+    void reader.cancel().catch(() => {});
+  }
+}
+
+async function readChatUpload(request, limit) {
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return new Blob(chunks);
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
   }
 }
 
@@ -223,43 +265,76 @@ async function serveMedia(request, env, url, ctx) {
   ).bind(id).first();
   if (!row || row.status !== "ready") return mediaNotFound();
 
+  const groupPhoto = row.r2_key.startsWith("groups/");
+  if (groupPhoto) {
+    const member = await sessionUser(request, env);
+    if (!member || !await env.DB.prepare("SELECT 1 FROM conversations g WHERE g.is_group=1 AND g.id=?1 AND g.avatar_url=?3 AND (EXISTS(SELECT 1 FROM conversation_participants p WHERE p.conversation_id=g.id AND p.user_id=?2) OR EXISTS(SELECT 1 FROM group_requests r WHERE r.conversation_id=g.id AND r.user_id=?2 AND r.invited_by IS NOT NULL))").bind(row.r2_key.split("/")[1],member.id,"/media/"+id+"?variant=avatar").first()) return mediaNotFound();
+  }
+  var publiclyAttached = false;
   if (row.purpose !== "avatar") {
     var cookie = request.headers.get("cookie") || "";
-    // One query checks post, reel and story attachment together, and the
-    // session lookup runs at the same time instead of before it.
-    var checks = await Promise.all([
-      env.DB.prepare(
-        "select (exists(select 1 from post_media pm join posts p on p.id = pm.post_id where pm.media_id = ?1 and p.deleted_at is null and p.is_archived = 0) or exists(select 1 from reels where media_id = ?1 and deleted_at is null) or exists(select 1 from stories where media_id = ?1 and deleted_at is null and expires_at > ?2)) as live",
-      ).bind(id, Date.now()).first(),
-      cookie ? sessionUser(request, env) : Promise.resolve(null),
-    ]);
-    if (!checks[0] || !checks[0].live) return mediaNotFound();
-
-    var viewer = checks[1];
+    var viewer = cookie ? await sessionUser(request, env) : null;
     var allowed = await canViewOwner(env, viewer ? viewer.id : null, row.owner_id, row.owner_exists !== null && row.owner_exists !== undefined, row.owner_private);
-    if (!allowed) return mediaNotFound();
+    var access = await env.DB.prepare(
+      "SELECT " +
+      "EXISTS(SELECT 1 FROM post_media pm JOIN posts p ON p.id = pm.post_id WHERE pm.media_id = ?1 AND p.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=p.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND p.is_archived = 0 AND p.circle_id IS NULL AND (p.user_id = ?3 OR p.visibility = 'public' OR (p.visibility = 'followers' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id = ?3 AND f.following_id = p.user_id)))) OR EXISTS(SELECT 1 FROM reels WHERE media_id = ?1 AND deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='reel' AND mc.target_id=reels.id AND mc.state IN ('UNDER_REVIEW','REMOVED'))) OR EXISTS(SELECT 1 FROM stories s WHERE s.deleted_at IS NULL AND s.expires_at > ?2 AND (s.media_id = ?1 OR s.id IN (SELECT story_id FROM story_assets WHERE media_id = ?1)) AND (s.audience = 'default' OR (s.user_id = ?3 AND s.circle_id IS NULL) OR (s.audience = 'followers' AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id = ?3 AND f.following_id = s.user_id)))) AS allowed, " +
+      "EXISTS(SELECT 1 FROM circle_groups g WHERE g.avatar_media_id = ?1 AND g.deleted_at IS NULL AND (EXISTS(SELECT 1 FROM circle_members cm WHERE cm.circle_id = g.id AND cm.user_id = ?3) OR EXISTS(SELECT 1 FROM circle_invitations ci WHERE ci.circle_id = g.id AND ci.invitee_id = ?3 AND ci.status = 'pending'))) OR EXISTS(SELECT 1 FROM post_media pm JOIN posts p ON p.id = pm.post_id JOIN circle_groups g ON g.id = p.circle_id JOIN circle_members cm ON cm.circle_id = g.id AND cm.user_id = ?3 WHERE pm.media_id = ?1 AND p.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=p.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND p.is_archived = 0 AND g.deleted_at IS NULL) OR EXISTS(SELECT 1 FROM stories s JOIN circle_members cm ON cm.circle_id=s.circle_id JOIN circle_groups cg ON cg.id=s.circle_id WHERE cg.deleted_at IS NULL AND cm.user_id=?3 AND s.deleted_at IS NULL AND s.expires_at>?2 AND (s.media_id=?1 OR EXISTS(SELECT 1 FROM story_assets sa WHERE sa.media_id=?1 AND sa.story_id=s.id)) AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=?3 AND blocked_id=s.user_id) OR (blocked_id=?3 AND blocker_id=s.user_id))) OR EXISTS(SELECT 1 FROM stories s JOIN conversation_participants p ON p.conversation_id=s.group_id JOIN conversations g ON g.id=s.group_id AND g.is_group=1 WHERE p.user_id=?3 AND s.deleted_at IS NULL AND s.expires_at>?2 AND (s.media_id=?1 OR EXISTS(SELECT 1 FROM story_assets sa WHERE sa.media_id=?1 AND sa.story_id=s.id)) AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker_id=?3 AND blocked_id=s.user_id) OR (blocked_id=?3 AND blocker_id=s.user_id))) AS circle_access, " +
+      "EXISTS(SELECT 1 FROM post_media pm JOIN posts p ON p.id = pm.post_id WHERE pm.media_id = ?1 AND p.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='post' AND mc.target_id=p.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND p.is_archived = 0 AND p.circle_id IS NULL AND p.visibility = 'public') OR EXISTS(SELECT 1 FROM reels WHERE media_id = ?1 AND deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='reel' AND mc.target_id=reels.id AND mc.state IN ('UNDER_REVIEW','REMOVED'))) OR EXISTS(SELECT 1 FROM stories s WHERE s.deleted_at IS NULL AND s.expires_at > ?2 AND (s.media_id = ?1 OR s.id IN (SELECT story_id FROM story_assets WHERE media_id = ?1)) AND s.audience = 'default') AS public_content"
+    ).bind(id, Date.now(), viewer ? viewer.id : null).first();
+    if (!access || (!(allowed && access.allowed) && !access.circle_access)) return mediaNotFound();
+    publiclyAttached = !!(allowed && access.public_content);
   }
 
   var variant = url.searchParams.get("variant");
   var key = variant === "thumb" && row.thumb_key ? row.thumb_key : row.r2_key;
-  var isPublic = row.purpose === "avatar" || (row.owner_exists !== null && row.owner_exists !== undefined && row.owner_private === 0);
+  var isPublic = (!groupPhoto && row.purpose === "avatar") || (publiclyAttached && row.owner_exists !== null && row.owner_exists !== undefined && row.owner_private === 0);
 
   // Public media is cached at the edge: each video/photo is downloaded from R2
   // once per colo instead of once per viewer.
   var useCache = isPublic && request.method === "GET" && !request.headers.get("range");
-  var cacheKey = new Request(url.origin + url.pathname + (variant ? "?variant=" + variant : ""), { method: "GET" });
+  // Separate posters used to be cached with the video's content type. Give
+  // them a new edge key so the corrected response is visible immediately.
+  var cacheVariant = variant ? "?variant=" + variant : "";
+  if (variant === "thumb" && row.thumb_key && row.thumb_key !== row.r2_key) cacheVariant += "&poster=2";
+  var cacheKey = new Request(url.origin + url.pathname + cacheVariant, { method: "GET" });
   if (useCache) {
     var cached = await caches.default.match(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      if (row.purpose === "avatar") return cached;
+      const response = new Response(cached.body,cached);
+      response.headers.set("cache-control","public, max-age=0, must-revalidate");
+      return response;
+    }
   }
-  var rangeHeader = request.headers.get("range");
-  var obj = rangeHeader
-    ? await env.MEDIA.get(key, { range: request.headers })
-    : await env.MEDIA.get(key);
+  var rangeHeader = request.headers.get("range") || "";
+  var useRange = !request.headers.get("if-range") && /^bytes=(?:\d+-\d*|-\d+)$/i.test(rangeHeader);
+  var obj;
+  try {
+    obj = useRange ? await env.MEDIA.get(key, { range: request.headers }) : await env.MEDIA.get(key);
+  } catch (error) {
+    if (!useRange || !String(error && error.message || "").endsWith("(10039)")) throw error;
+    var metadata = await env.MEDIA.head(key);
+    if (!metadata) return mediaNotFound();
+    return new Response(null, { status: 416, headers: {
+      "content-range": "bytes */" + metadata.size,
+      "cache-control": isPublic ? "public, max-age=0, must-revalidate" : "private, no-store"
+    } });
+  }
   if (!obj) return mediaNotFound();
+  var rangeParts = useRange && /^bytes=(?:(\d+)-(\d*)|-(\d+))$/i.exec(rangeHeader);
+  if (rangeParts && ((rangeParts[1] && (Number(rangeParts[1]) >= obj.size ||
+      (rangeParts[2] && Number(rangeParts[2]) < Number(rangeParts[1])))) ||
+      (rangeParts[3] && Number(rangeParts[3]) === 0))) {
+    if (obj.body) obj.body.cancel().catch(function () {});
+    return new Response(null, { status: 416, headers: {
+      "content-range": "bytes */" + obj.size,
+      "cache-control": isPublic ? "public, max-age=0, must-revalidate" : "private, no-store"
+    } });
+  }
 
   var headers = new Headers();
-  headers.set("content-type", row.mime_type || obj.httpMetadata?.contentType || "application/octet-stream");
+  var isSeparateThumb = variant === "thumb" && row.thumb_key && row.thumb_key !== row.r2_key;
+  headers.set("content-type", isSeparateThumb ? (obj.httpMetadata?.contentType || "application/octet-stream") : (row.mime_type || obj.httpMetadata?.contentType || "application/octet-stream"));
   headers.set("accept-ranges", "bytes");
   headers.set("etag", obj.httpEtag);
   headers.set("x-content-type-options", "nosniff");
@@ -267,14 +342,14 @@ async function serveMedia(request, env, url, ctx) {
 
   headers.set(
     "cache-control",
-    row.purpose === "avatar"
+    row.purpose === "avatar" && !groupPhoto
       ? "public, max-age=604800"
       : isPublic
-        ? "public, max-age=86400"
-        : "private, max-age=600",
+        ? "public, max-age=0, must-revalidate"
+        : "private, no-store",
   );
 
-  if (rangeHeader && obj.range && typeof obj.range.offset === "number") {
+  if (useRange && obj.range && typeof obj.range.offset === "number") {
     var offset = obj.range.offset;
     var length = typeof obj.range.length === "number" ? obj.range.length : obj.size - offset;
     var end = offset + length - 1;
@@ -286,7 +361,9 @@ async function serveMedia(request, env, url, ctx) {
   headers.set("content-length", String(obj.size));
   var response = new Response(request.method === "HEAD" ? null : obj.body, { status: 200, headers: headers });
   if (useCache && ctx && typeof ctx.waitUntil === "function") {
-    ctx.waitUntil(caches.default.put(cacheKey, response.clone()));
+    const edgeCopy = response.clone();
+    if (row.purpose !== "avatar") edgeCopy.headers.set("cache-control","public, max-age=86400");
+    ctx.waitUntil(caches.default.put(cacheKey, edgeCopy));
   }
   return response;
 }
@@ -771,6 +848,11 @@ async function handleContacts(request, env, url) {
 var worker_default = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/.well-known/assetlinks.json") {
+      return Response.json([{ relation: ["delegate_permission/common.handle_all_urls"],
+        target: { namespace: "android_app", package_name: "com.alix.app", sha256_cert_fingerprints: ["D3:28:48:6D:74:79:91:F1:0E:EB:7B:55:13:4E:A1:FB:16:A9:3B:16:CD:58:45:38:4A:AA:96:F1:4A:A1:B9:CE"] } }],
+        { headers: { "cache-control": "public, max-age=3600" } });
+    }
     if (request.method === "GET" && (url.pathname === "/create" || url.pathname === "/create/")) {
       var createRes = await env.ASSETS.fetch(
         new Request(new URL("/create-studio", url).toString(), request)
@@ -782,6 +864,18 @@ var worker_default = {
     if (request.method === "GET" && url.pathname === "/download") {
       url.pathname = "/download/";
       return Response.redirect(url.toString(), 301);
+    }
+    if ((request.method === "GET" || request.method === "HEAD") && /^\/download\/[^/]+\.apk$/i.test(url.pathname)) {
+      const apk = await env.ASSETS.fetch(request);
+      const mime = (apk.headers.get("content-type") || "").split(";")[0].toLowerCase();
+      if (!apk.ok || !["application/vnd.android.package-archive", "application/octet-stream"].includes(mime)) {
+        return new Response("APK not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+      }
+      const headers = new Headers(apk.headers);
+      headers.set("content-type", "application/vnd.android.package-archive");
+      headers.set("content-disposition", 'attachment; filename="' + url.pathname.split('/').pop().replace(/[^a-z0-9._-]/gi, '') + '"');
+      headers.set("x-content-type-options", "nosniff");
+      return new Response(apk.body, { status: apk.status, headers });
     }
     // Source download: the archive lives in R2 and is only streamed after the
     // password below is verified server-side, so the file is never a public
@@ -840,10 +934,10 @@ var worker_default = {
     }
     // Standalone destination pages and email-link aliases.
     if (request.method === "GET" && (url.pathname === "/calls" || url.pathname === "/calls/")) {
-      return env.ASSETS.fetch(new Request(new URL("/calls/index.html", url).toString(), request));
+      return env.ASSETS.fetch(new Request(new URL("/calls/", url).toString(), request));
     }
     if (request.method === "GET" && (url.pathname === "/support" || url.pathname === "/support/")) {
-      return env.ASSETS.fetch(new Request(new URL("/support/index.html", url).toString(), request));
+      return env.ASSETS.fetch(new Request(new URL("/support/", url).toString(), request));
     }
     if (request.method === "GET" && (url.pathname === "/explore" || url.pathname === "/explore/")) {
       var searchUrl = new URL("/search" + url.search, url);
@@ -855,10 +949,10 @@ var worker_default = {
     if (request.method === "GET" && (url.pathname === "/events" || url.pathname === "/events/")) {
       return Response.redirect(new URL("/notifications", url).toString(), 302);
     }
-    // Standalone new-message page. Cloudflare assets do not serve directory
-    // indexes for this path, so route it explicitly before the SPA fallback.
+    // Fetch the canonical directory URL: the asset router redirects explicit
+    // index.html URLs back to this path.
     if (request.method === "GET" && (url.pathname === "/messages/new" || url.pathname === "/messages/new/")) {
-      var newChatUrl = new URL("/messages/new/index.html", url);
+      var newChatUrl = new URL("/messages/new/", url);
       return env.ASSETS.fetch(new Request(newChatUrl.toString(), request));
     }
     // People directory for the new-message page. Read-only, authenticated,
@@ -937,52 +1031,51 @@ var worker_default = {
         headers: { "content-type": "application/json" },
       });
     }
-    // Live typing state: stored in D1 and read by both chat participants.
+    // Typing is ephemeral and visible only to current conversation members.
     var typingMatch = /^\/api\/conversations\/([^/]+)\/typing$/.exec(url.pathname);
-    if (typingMatch && request.method === "POST") {
+    var typingWrite = typingMatch && request.method === "POST";
+    if (typingWrite || (url.pathname === "/api/typing" && request.method === "GET")) {
       var typer = await sessionUser(request, env);
-      var typingRaw = await request.text();
-      var typingBody = {};
-      try { typingBody = JSON.parse(typingRaw || "{}"); } catch (e) { typingBody = {}; }
-      if (typer) {
-        await fetch(EMAIL_ORIGIN + "/admin/typing", {
-          method: "POST",
-          headers: { "x-alix-key": EMAIL_ADMIN_KEY, "content-type": "application/json" },
-          body: JSON.stringify({
-            conversationId: typingMatch[1],
-            userId: typer.id,
-            typing: Boolean(typingBody.typing),
-          }),
-        }).catch(function () {});
+      if (!typer) return mfaJson({ error: "Sign in required" }, 401);
+      var typingConversation = typingWrite ? typingMatch[1] : url.searchParams.get("conversation");
+      if (!await chatMembership(typer.id, typingConversation)) {
+        return mfaJson({ error: "Conversation not found" }, 404);
       }
-      var typingUpstream = new Request(API_ORIGIN + url.pathname + url.search, {
-        method: "POST",
-        headers: request.headers,
-        body: typingRaw,
-      });
-      if (env.API) env.API.fetch(typingUpstream).catch(function () {});
-      return new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
-    }
-    if (url.pathname === "/api/typing" && request.method === "GET") {
-      var watcher = await sessionUser(request, env);
-      if (!watcher) {
-        return new Response(JSON.stringify({ userIds: [] }), {
-          status: 401,
-          headers: { "content-type": "application/json" },
-        });
+      if (typingWrite) {
+        var typingBody = await request.json().catch(function () { return null; });
+        if (!typingBody || typeof typingBody.typing !== "boolean") {
+          return mfaJson({ error: "Expected a typing state" }, 400);
+        }
       }
-      var conversation = url.searchParams.get("conversation") || "";
-      var stateRes = await fetch(
-        EMAIL_ORIGIN + "/admin/typing?conversationId=" + encodeURIComponent(conversation),
-        { headers: { "x-alix-key": EMAIL_ADMIN_KEY } },
-      );
-      return new Response(stateRes.body, {
-        status: stateRes.status,
-        headers: { "content-type": "application/json" },
-      });
+      var runTyping = async function () {
+        if (typingWrite) {
+          if (typingBody.typing) {
+            await env.DB.prepare(
+              "INSERT INTO typing_state (conversation_id, user_id, typing, at) VALUES (?, ?, 1, ?) " +
+              "ON CONFLICT(conversation_id, user_id) DO UPDATE SET typing = 1, at = excluded.at",
+            ).bind(typingConversation, typer.id, Date.now()).run();
+          } else {
+            await env.DB.prepare("DELETE FROM typing_state WHERE conversation_id = ? AND user_id = ?")
+              .bind(typingConversation, typer.id).run();
+          }
+          publishChatEvent(typingConversation, { type: "typing" }, typer.id);
+          return mfaJson({ ok: true });
+        }
+        var active = await env.DB.prepare(
+          "SELECT t.user_id FROM typing_state t JOIN conversation_participants p " +
+          "ON p.conversation_id = t.conversation_id AND p.user_id = t.user_id " +
+          "WHERE t.conversation_id = ? AND t.user_id != ? AND t.typing = 1 AND t.at > ?",
+        ).bind(typingConversation, typer.id, Date.now() - 5000).all();
+        return mfaJson({ userIds: active.results.map(function (row) { return row.user_id; }) });
+      };
+      try { return await runTyping(); } catch (error) {
+        if (!String(error).includes("no such table: typing_state")) throw error;
+        await env.DB.prepare(
+          "CREATE TABLE IF NOT EXISTS typing_state (conversation_id TEXT NOT NULL, user_id TEXT NOT NULL, " +
+          "typing INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (conversation_id, user_id))",
+        ).run();
+        return runTyping();
+      }
     }
     // Create studio drafts: private to the signed-in user, stored in D1.
     if (url.pathname === "/api/studio/drafts" || url.pathname.startsWith("/api/studio/drafts/")) {
@@ -1038,7 +1131,27 @@ var worker_default = {
         return draftJson({ error: { code: "unavailable", message: "Drafts are unavailable right now" } }, 503);
       }
     }
-    // Text-only posts are not supported by the live API (it requires media).
+    if (url.pathname === "/api/email/unsubscribe" && request.method === "POST") {
+      if (request.headers.get("origin") !== url.origin) return alixJson({ error: "Open email preferences on ALIX." }, 403);
+      var subscriber = await sessionUser(request, env);
+      if (!subscriber) return alixJson({ error: "Sign in to update your email preferences." }, 401);
+      // Older clients submitted no body to unsubscribe their signed-in account.
+      var unsubscribeBody = await request.text();
+      if (unsubscribeBody) {
+        var requestedEmail;
+        try { requestedEmail = JSON.parse(unsubscribeBody)?.email; } catch {}
+        if (typeof requestedEmail !== "string" || requestedEmail.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(requestedEmail.trim())) {
+          return alixJson({ error: "Enter a valid email address." }, 400);
+        }
+        if (requestedEmail.trim().toLowerCase() !== subscriber.email?.trim().toLowerCase()) {
+          return alixJson({ error: "This email does not match your signed-in account." }, 409);
+        }
+      }
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS email_unsubscribes (user_id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)").run();
+      await env.DB.prepare("INSERT OR IGNORE INTO email_unsubscribes (user_id, created_at) VALUES (?, ?)").bind(subscriber.id, Date.now()).run();
+      return alixJson({ ok: true });
+    }
+    // Normalize legacy clients before forwarding all posts to the API.
     if (url.pathname === "/api/posts" && request.method === "POST") {
       var raw = await request.text();
       var payload = null;
@@ -1049,25 +1162,7 @@ var worker_default = {
         payload.caption = "";
         raw = JSON.stringify(payload);
       }
-      if (payload && !Array.isArray(payload.mediaIds)) payload.mediaIds = [];
-      if (payload && (!Array.isArray(payload.mediaIds) || payload.mediaIds.length === 0)) {
-        var poster = await sessionUser(request, env);
-        if (!poster) {
-          return new Response(
-            JSON.stringify({ error: { code: "unauthorized", message: "You need to sign in" } }),
-            { status: 401, headers: { "content-type": "application/json" } },
-          );
-        }
-        var textRes = await fetch(EMAIL_ORIGIN + "/admin/text-post", {
-          method: "POST",
-          headers: { "x-alix-key": EMAIL_ADMIN_KEY, "content-type": "application/json" },
-          body: JSON.stringify({ userId: poster.id, caption: payload.caption }),
-        });
-        return new Response(textRes.body, {
-          status: textRes.status,
-          headers: { "content-type": "application/json" },
-        });
-      }
+      if (payload && !Array.isArray(payload.mediaIds)) { payload.mediaIds = []; raw = JSON.stringify(payload); }
       var forward = new Request(API_ORIGIN + url.pathname + url.search, {
         method: "POST",
         headers: request.headers,
@@ -1185,7 +1280,7 @@ var worker_default = {
     }
     /* ---------------- chat attachments (voice notes, files, images) ---------------- */
     function chatJson(payload, status) {
-      return new Response(JSON.stringify(payload), { status: status || 200, headers: { "content-type": "application/json" } });
+      return alixJson(payload, status);
     }
     async function chatMembership(userId, conversationId) {
       if (!userId || !conversationId || !env.DB) return false;
@@ -1194,17 +1289,40 @@ var worker_default = {
       ).bind(conversationId, userId).first();
       return !!(row && row.ok);
     }
+    async function groupCanSend(uid, cid) {
+      const g = await env.DB.prepare("SELECT g.created_by,g.group_policy,p.group_admin FROM conversations g JOIN conversation_participants p ON p.conversation_id=g.id WHERE g.id=? AND p.user_id=? AND g.is_group=1").bind(cid,uid).first();
+      if (!g || g.created_by===uid) return true;
+      const send = JSON.parse(g.group_policy).send || "member";
+      return send==="member" || (send==="admin" && !!g.group_admin);
+    }
+    function publishChatEvent(conversationId, event, exceptUserId) {
+      if (!env.PRESENCE || !ctx?.waitUntil || !conversationId) return;
+      ctx.waitUntil(env.DB.prepare(
+        "SELECT user_id FROM conversation_participants WHERE conversation_id = ?"
+      ).bind(conversationId).all().then(function (members) {
+        return Promise.allSettled((members.results || []).filter(function (member) {
+          return member.user_id !== exceptUserId;
+        }).map(function (member) {
+          var hub = env.PRESENCE.get(env.PRESENCE.idFromName(member.user_id));
+          return hub.fetch("https://presence.internal/push", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ...event, conversationId }),
+          });
+        }));
+      }).catch(function () { /* polling remains available */ }));
+    }
     /* ---------------- public reels discovery ---------------- */
     if (url.pathname === "/api/reels/public") {
       var pubUser = await sessionUser(request, env);
       var limit = Math.min(parseInt(url.searchParams.get("limit") || "24", 10) || 24, 50);
       var pubRows = await env.DB.prepare(
-        "SELECT r.id, r.user_id, r.media_id, r.caption, r.audio_title, r.like_count, r.comment_count, r.created_at, " +
+        "SELECT r.id, r.user_id, r.media_id, r.caption, r.audio_title, r.like_count, r.comment_count, r.view_count, r.created_at, " +
         "u.username, u.full_name, u.is_verified, u.verification_color, p.avatar_media_id, " +
         "m.kind, m.width, m.height, m.duration_ms, m.blurhash, m.thumb_key " +
         "FROM reels r JOIN users u ON u.id = r.user_id JOIN media m ON m.id = r.media_id " +
         "LEFT JOIN user_profiles p ON p.user_id = r.user_id " +
-        "WHERE r.deleted_at IS NULL AND m.status = 'ready' AND u.is_private = 0 AND u.status = 'active' " +
+        "WHERE r.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM moderation_cases mc WHERE mc.kind='reel' AND mc.target_id=r.id AND mc.state IN ('UNDER_REVIEW','REMOVED')) AND m.status = 'ready' AND u.is_private = 0 AND u.status = 'active' " +
         "ORDER BY r.created_at DESC LIMIT ?",
       ).bind(limit).all();
       var rows = pubRows.results || [];
@@ -1231,6 +1349,7 @@ var worker_default = {
             caption: r.caption || "",
             audioTitle: r.audio_title || null,
             likeCount: r.like_count || 0,
+            viewCount: r.view_count || 0,
             commentCount: r.comment_count || 0,
             likedByMe: liked.has(r.id),
             savedByMe: saved.has(r.id),
@@ -1248,128 +1367,13 @@ var worker_default = {
               kind: r.kind,
               url: "/media/" + r.media_id,
               thumbUrl: r.thumb_key ? "/media/" + r.media_id + "?variant=thumb" : null,
+              hasThumbnail: !!r.thumb_key,
               width: r.width, height: r.height,
               durationMs: r.duration_ms, blurhash: r.blurhash,
             },
           };
         }),
       });
-    }
-
-    /* ---------------- group chats ---------------- */
-    function groupId() {
-      return crypto.randomUUID().replace(/-/g, "").toUpperCase().slice(0, 26);
-    }
-    if (url.pathname === "/api/chat/groups" && request.method === "POST") {
-      var grpUser = await sessionUser(request, env);
-      if (!grpUser) return chatJson({ error: { code: "unauthorized", message: "You need to sign in" } }, 401);
-      var grpBody = {};
-      try { grpBody = await request.json(); } catch (e) { grpBody = {}; }
-      var grpTitle = String(grpBody.title || "").trim().slice(0, 80) || "New group";
-      var grpMembers = Array.isArray(grpBody.userIds) ? grpBody.userIds.filter(function (v) { return typeof v === "string" && /^[0-9A-Z]{26}$/.test(v) && v !== grpUser.id; }) : [];
-      grpMembers = Array.from(new Set(grpMembers)).slice(0, 49);
-      if (!grpMembers.length) return chatJson({ error: "Pick at least one member" }, 400);
-      var gid = groupId();
-      var gat = Date.now();
-      var allMembers = [grpUser.id].concat(grpMembers);
-      // Commit the conversation and its initial membership together.
-      await env.DB.batch([
-        env.DB.prepare("INSERT INTO conversations (id, is_group, title, created_by, last_message_at, created_at) VALUES (?, 1, ?, ?, ?, ?)")
-          .bind(gid, grpTitle, grpUser.id, gat, gat),
-        ...allMembers.map(function (uid) {
-          return env.DB.prepare("INSERT INTO conversation_participants (conversation_id, user_id, joined_at, last_read_at, unread_count) VALUES (?, ?, ?, ?, 0)")
-            .bind(gid, uid, gat, uid === grpUser.id ? gat : null);
-        })
-      ]);
-      return chatJson({ id: gid, title: grpTitle, members: allMembers.length });
-    }
-    var grpMatch = /^\/api\/chat\/groups\/([0-9A-Z]{26})(\/(members|leave|remove|title|photo))?$/.exec(url.pathname);
-    if (grpMatch) {
-      var gUser = await sessionUser(request, env);
-      if (!gUser) return chatJson({ error: { code: "unauthorized", message: "You need to sign in" } }, 401);
-      var gId = grpMatch[1];
-      var convRow = await env.DB.prepare("SELECT id, is_group, title, created_by, avatar_url FROM conversations WHERE id = ?").bind(gId).first();
-      if (!convRow || !convRow.is_group) return chatJson({ error: "Group not found" }, 404);
-      if (!(await chatMembership(gUser.id, gId))) return chatJson({ error: "Not a member" }, 403);
-      var gBody = {};
-      // Photo uploads are multipart; reading them as JSON first would consume
-      // the body and make the file unavailable.
-      if (!(request.method === "POST" && grpMatch[3] === "photo")) {
-        try { gBody = await request.json(); } catch (e) { gBody = {}; }
-      }
-
-      if (request.method === "GET" && !grpMatch[2]) {
-        var gParts = await env.DB.prepare(
-          "SELECT u.id, u.username, u.full_name, u.is_verified FROM conversation_participants p JOIN users u ON u.id = p.user_id WHERE p.conversation_id = ?",
-        ).bind(gId).all();
-        var myMembership = await env.DB.prepare("SELECT is_muted FROM conversation_participants WHERE conversation_id = ? AND user_id = ?").bind(gId, gUser.id).first();
-        return chatJson({
-          id: gId,
-          title: convRow.title,
-          avatarUrl: convRow.avatar_url || null,
-          createdBy: convRow.created_by,
-          isAdmin: convRow.created_by === gUser.id,
-          muted: !!(myMembership && myMembership.is_muted),
-          participants: (gParts.results || []).map(function (r) { return { id: r.id, username: r.username, fullName: r.full_name, isVerified: !!r.is_verified }; }),
-        });
-      }
-
-      if (request.method === "POST" && grpMatch[3] === "photo") {
-        // Creator-only, enforced here rather than in the client.
-        if (convRow.created_by !== gUser.id) {
-          return chatJson({ error: { code: "forbidden", message: "Only the group creator can change the photo" } }, 403);
-        }
-        var photoForm;
-        try { photoForm = await request.formData(); } catch (e) { photoForm = null; }
-        var photo = photoForm && photoForm.get("file");
-        if (!photo || typeof photo === "string") return chatJson({ error: "Choose an image" }, 400);
-        var photoType = String(photo.type || "");
-        if (!/^image\/(png|jpe?g|webp)$/.test(photoType)) {
-          return chatJson({ error: "Use a PNG, JPEG or WebP image" }, 400);
-        }
-        if (photo.size > 5 * 1024 * 1024) return chatJson({ error: "Image must be under 5 MB" }, 413);
-        var photoMediaId = groupId();
-        var photoKey = "groups/" + gId + "/avatar-" + Date.now() + "-" + photoMediaId;
-        await env.MEDIA.put(photoKey, await photo.arrayBuffer(), {
-          httpMetadata: { contentType: photoType },
-        });
-        await env.DB.prepare(
-          "INSERT INTO media (id, owner_id, kind, purpose, r2_key, mime_type, size_bytes, status, visibility, created_at) VALUES (?, ?, 'image', 'avatar', ?, ?, ?, 'ready', 'public', ?)",
-        ).bind(photoMediaId, gUser.id, photoKey, photoType, photo.size, Date.now()).run();
-        var photoUrl = "/media/" + photoMediaId + "?variant=avatar";
-        await env.DB.prepare("UPDATE conversations SET avatar_url = ? WHERE id = ?").bind(photoUrl, gId).run();
-        return chatJson({ ok: true, avatarUrl: photoUrl });
-      }
-
-      if (request.method === "POST" && grpMatch[3] === "title") {
-        var newTitle = String(gBody.title || "").trim().slice(0, 80);
-        if (!newTitle) return chatJson({ error: "Title is required" }, 400);
-        await env.DB.prepare("UPDATE conversations SET title = ? WHERE id = ?").bind(newTitle, gId).run();
-        return chatJson({ ok: true, title: newTitle });
-      }
-
-      if (request.method === "POST" && grpMatch[3] === "members") {
-        var addId = String(gBody.userId || "");
-        if (!/^[0-9A-Z]{26}$/.test(addId)) return chatJson({ error: "Invalid member" }, 400);
-        var exists = await env.DB.prepare("SELECT 1 AS ok FROM users WHERE id = ?").bind(addId).first();
-        if (!exists) return chatJson({ error: "Account not found" }, 404);
-        await env.DB.prepare("INSERT OR IGNORE INTO conversation_participants (conversation_id, user_id, joined_at, unread_count) VALUES (?, ?, ?, 0)").bind(gId, addId, Date.now()).run();
-        return chatJson({ ok: true, userId: addId });
-      }
-
-      if (request.method === "POST" && grpMatch[3] === "leave") {
-        await env.DB.prepare("DELETE FROM conversation_participants WHERE conversation_id = ? AND user_id = ?").bind(gId, gUser.id).run();
-        return chatJson({ ok: true, left: true });
-      }
-
-      if (request.method === "POST" && grpMatch[3] === "remove") {
-        if (convRow.created_by !== gUser.id) return chatJson({ error: "Only the group creator can remove members" }, 403);
-        var rmId = String(gBody.userId || "");
-        if (!rmId || rmId === convRow.created_by) return chatJson({ error: "Invalid member" }, 400);
-        await env.DB.prepare("DELETE FROM conversation_participants WHERE conversation_id = ? AND user_id = ?").bind(gId, rmId).run();
-        return chatJson({ ok: true, removed: rmId });
-      }
-      return chatJson({ error: "Not found" }, 404);
     }
 
     if (url.pathname === "/api/chat/clear" && request.method === "POST") {
@@ -1379,6 +1383,7 @@ var worker_default = {
       try { clrBody = await request.json(); } catch (e) { clrBody = {}; }
       var clrConv = String(clrBody.conversationId || "");
       if (!(await chatMembership(clrUser.id, clrConv))) return chatJson({ error: "Not a member" }, 403);
+      if (await env.DB.prepare("SELECT 1 FROM conversations WHERE id=? AND is_group=1").bind(clrConv).first()) return chatJson({error:"Group history is shared"},403);
       var clrAtts = await env.DB.prepare("SELECT r2_key FROM chat_attachments WHERE conversation_id = ?").bind(clrConv).all();
       for (const row of (clrAtts.results || [])) {
         try { await env.MEDIA.delete(row.r2_key); } catch (e) {}
@@ -1399,36 +1404,45 @@ var worker_default = {
       if (!upUser) return chatJson({ error: { code: "unauthorized", message: "You need to sign in" } }, 401);
       var upConv = url.searchParams.get("conversation") || "";
       if (!(await chatMembership(upUser.id, upConv))) return chatJson({ error: "Not a member" }, 403);
+      if (!await groupCanSend(upUser.id,upConv)) return chatJson({error:"Only permitted members can send attachments"},403);
       var kind = url.searchParams.get("kind") || "file";
       if (["audio", "image", "video", "file"].indexOf(kind) === -1) kind = "file";
       var upName = (url.searchParams.get("name") || "attachment").slice(0, 180);
-      var upMime = (url.searchParams.get("mime") || "application/octet-stream").slice(0, 120);
+      var upMime = uploadMime(url.searchParams.get("mime") || request.headers.get("content-type"));
+      var generic = kind === "file";
+      if (!generic && !inlineUploadMime(kind, upMime)) return chatJson({ error: "Unsupported attachment type" }, 415);
+      if (generic && !env.UPLOAD_SCANNER) return chatJson({ error: "File attachments require malware scanning. Try sending a supported photo, video or voice note." }, 503);
+      if (!env.UPLOAD_SCANNER && env.UPLOAD_SCANNER_REQUIRED === "true") return chatJson({ error: scanUploadError(503) }, 503);
+      if (generic) upMime = "application/octet-stream";
       var upDuration = Number(url.searchParams.get("duration") || 0) || 0;
-      var upMaxBytes = (kind === "video" || kind === "file") ? 100 * 1024 * 1024 : 25 * 1024 * 1024;
+      var upMaxBytes = (kind === "video" || generic) ? 100 * 1024 * 1024 : 25 * 1024 * 1024;
       var upDeclared = Number(request.headers.get("content-length") || 0) || 0;
-      if (upDeclared > upMaxBytes) return chatJson({ error: "File is larger than " + Math.round(upMaxBytes / 1048576) + "MB" }, 413);
+      var tooBig = { error: "File is larger than " + Math.round(upMaxBytes / 1048576) + "MB" };
+      if (upDeclared > upMaxBytes) return chatJson(tooBig, 413);
       if (!env.MEDIA) return chatJson({ error: "Storage unavailable" }, 503);
+      if (!request.body) return chatJson({ error: "Empty file" }, 400);
+      var upBlob = upDeclared > 0 ? null : await readChatUpload(request, upMaxBytes);
+      if (upDeclared <= 0 && !upBlob) return chatJson(tooBig, 413);
+      var upSize = upBlob ? upBlob.size : upDeclared;
+      if (!upSize) return chatJson({ error: "Empty file" }, 400);
+      if (!generic && !matchesUploadHeader(upBlob
+        ? new Uint8Array(await upBlob.slice(0, 16).arrayBuffer())
+        : await chatUploadHeader(request), upMime)) return chatJson({ error: "Attachment does not match its file type" }, 415);
       var upId = crypto.randomUUID().replace(/-/g, "").toUpperCase().slice(0, 26);
       var upKey = "chat/" + upConv + "/" + upId;
-      var upSize = 0;
-      if (upDeclared > 0 && request.body) {
-        // Stream straight into R2 so large videos do not use Worker memory.
-        await env.MEDIA.put(upKey, request.body, {
-          httpMetadata: { contentType: upMime, cacheControl: "private, max-age=3600" },
-          customMetadata: { ownerId: upUser.id, conversationId: upConv, mediaId: upId },
-        });
-        upSize = upDeclared;
-      } else {
-        var upBytes = await request.arrayBuffer();
-        if (!upBytes || upBytes.byteLength === 0) return chatJson({ error: "Empty file" }, 400);
-        if (upBytes.byteLength > upMaxBytes) return chatJson({ error: "File is larger than " + Math.round(upMaxBytes / 1048576) + "MB" }, 413);
-        await env.MEDIA.put(upKey, upBytes, {
-          httpMetadata: { contentType: upMime, cacheControl: "private, max-age=3600" },
-          customMetadata: { ownerId: upUser.id, conversationId: upConv, mediaId: upId },
-        });
-        upSize = upBytes.byteLength;
+      await env.MEDIA.put(upKey, upBlob || request.body, {
+        httpMetadata: { contentType: upMime, cacheControl: "private, no-store" },
+        customMetadata: { ownerId: upUser.id, conversationId: upConv, mediaId: upId },
+      });
+      // An object without a database record cannot be requested by anyone.
+      if (env.UPLOAD_SCANNER) {
+        const stored = await env.MEDIA.get(upKey);
+        const scan = stored?.body ? await scanUpload(env, stored.body, upMime, generic) : 503;
+        if (scan !== 204) {
+          await env.MEDIA.delete(upKey);
+          return chatJson({ error: scanUploadError(scan) }, scan);
+        }
       }
-      if (!upSize) return chatJson({ error: "Empty file" }, 400);
       var upAt = Date.now();
       await env.DB.prepare(
         "INSERT INTO chat_attachments (id, conversation_id, message_id, user_id, kind, name, mime, size, duration_ms, r2_key, created_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1451,11 +1465,17 @@ var worker_default = {
       if (!env.MEDIA) return chatJson({ error: "Storage unavailable" }, 503);
       var vDeclared = Number(request.headers.get("content-length") || 0) || 0;
       if (vDeclared > 3 * 1024 * 1024) return chatJson({ error: "Preview is too large" }, 413);
-      var vBytes = await request.arrayBuffer();
-      if (!vBytes || vBytes.byteLength === 0) return chatJson({ error: "Empty file" }, 400);
-      if (vBytes.byteLength > 3 * 1024 * 1024) return chatJson({ error: "Preview is too large" }, 413);
+      if (!request.body) return chatJson({ error: "Empty file" }, 400);
+      var vBlob = await readChatUpload(request, 3 * 1024 * 1024);
+      if (!vBlob) return chatJson({ error: "Preview is too large" }, 413);
+      if (!vBlob.size) return chatJson({ error: "Empty file" }, 400);
+      var vBytes = await vBlob.arrayBuffer();
       var vType = String(request.headers.get("content-type") || "image/jpeg").split(";")[0].trim().toLowerCase();
-      if (vType.indexOf("image/") !== 0) return chatJson({ error: "Variants must be images" }, 400);
+      if (!inlineUploadMime("image", vType) || !matchesUploadHeader(new Uint8Array(vBytes), vType)) {
+        return chatJson({ error: "Preview must be a supported image" }, 415);
+      }
+      const vScan = await scanUpload(env, env.UPLOAD_SCANNER ? vBlob.stream() : null, vType);
+      if (vScan !== 204) return chatJson({ error: scanUploadError(vScan) }, vScan);
       await env.MEDIA.put(vRow.r2_key + "." + vVariant, vBytes, {
         httpMetadata: { contentType: vType, cacheControl: "private, max-age=3600" },
         customMetadata: { ownerId: vUser.id, mediaId: variantMatch[1], variant: vVariant },
@@ -1486,7 +1506,8 @@ var worker_default = {
       var msg = await env.DB.prepare("SELECT conversation_id, sender_id FROM messages WHERE id = ?").bind(msgId).first();
       if (!att || !msg || att.conversation_id !== msg.conversation_id) return chatJson({ error: "Invalid attachment" }, 400);
       if (!(await chatMembership(linkUser.id, att.conversation_id))) return chatJson({ error: "Not a member" }, 403);
-      if (msg.sender_id !== linkUser.id) return chatJson({ error: "Not your message" }, 403);
+      if (!await groupCanSend(linkUser.id,att.conversation_id)) return chatJson({error:"Cannot send attachments"},403);
+      if (msg.sender_id !== linkUser.id || att.user_id !== linkUser.id) return chatJson({ error: "Not your attachment or message" }, 403);
       await env.DB.prepare("UPDATE chat_attachments SET message_id = ? WHERE id = ?").bind(msgId, attId).run();
       return chatJson({ ok: true, id: attId, messageId: msgId });
     }
@@ -1495,7 +1516,7 @@ var worker_default = {
       var dlUser = await sessionUser(request, env);
       if (!dlUser) return chatJson({ error: { code: "unauthorized", message: "You need to sign in" } }, 401);
       var dlRow = await env.DB.prepare(
-        "SELECT conversation_id, name, mime, size, r2_key FROM chat_attachments WHERE id = ?",
+        "SELECT conversation_id, name, kind, mime, size, r2_key FROM chat_attachments WHERE id = ?",
       ).bind(attMatch[1]).first();
       if (!dlRow) return chatJson({ error: "Not found" }, 404);
       if (!(await chatMembership(dlUser.id, dlRow.conversation_id))) return chatJson({ error: "Not found" }, 404);
@@ -1510,7 +1531,7 @@ var worker_default = {
         dlObj = await env.MEDIA.get(dlRow.r2_key + "." + dlVariant);
         if (dlObj) {
           dlIsVariant = true;
-          dlType = (dlObj.httpMetadata && dlObj.httpMetadata.contentType) || "image/jpeg";
+          dlType = (dlObj.httpMetadata && dlObj.httpMetadata.contentType) || "application/octet-stream";
           dlRange = undefined;
         } else if (String(dlRow.mime || "").indexOf("image/") === 0) {
           // Older uploads have no stored variant; the image itself is the fallback.
@@ -1524,11 +1545,19 @@ var worker_default = {
       }
       if (!dlObj) return chatJson({ error: "Not found" }, 404);
       var dlHeaders = new Headers();
-      dlHeaders.set("content-type", dlType);
+      dlType = uploadMime(dlType);
+      var dlInline = inlineUploadMime(dlIsVariant ? "image" : dlRow.kind, dlType);
+      dlHeaders.set("content-type", dlInline ? dlType : "application/octet-stream");
+      dlHeaders.set("x-content-type-options", "nosniff");
+      dlHeaders.set("content-security-policy", "default-src 'none'; sandbox");
       dlHeaders.set("accept-ranges", "bytes");
-      dlHeaders.set("cache-control", dlIsVariant || dlFallback ? "private, max-age=86400" : "private, max-age=3600");
+      dlHeaders.set("cache-control", "private, no-store");
       if (dlFallback) dlHeaders.set("x-alix-variant", "original");
-      dlHeaders.set("content-disposition", 'inline; filename="' + String(dlRow.name || "attachment").replace(/["\\]/g, "") + '"');
+      const dlName = String(dlRow.name || "attachment");
+      const dlAscii = dlName.replace(/[^a-zA-Z0-9 ._()-]/g, "_");
+      const dlEncoded = encodeURIComponent(dlName.toWellFormed()).replace(/['()*]/g, c => "%" + c.charCodeAt(0).toString(16));
+      dlHeaders.set("content-disposition", (dlInline ? "inline" : "attachment") +
+        '; filename="' + dlAscii + `"; filename*=UTF-8''` + dlEncoded);
       if (dlObj.httpEtag) dlHeaders.set("etag", dlObj.httpEtag);
       var dlStatus = 200;
       var dlLength = dlObj.size;
@@ -1546,23 +1575,32 @@ var worker_default = {
       return new Response(request.method === "HEAD" ? null : dlObj.body, { status: dlStatus, headers: dlHeaders });
     }
 
-    // Chat phase 1 (reactions, replies, edits, deletes, pin/mute/archive).
+    // Chat extras live in the existing email/chat sidecar.
+    function chatSidecar(path, body) {
+      var init = { headers: { "x-alix-key": env.EMAIL_ADMIN_KEY || EMAIL_ADMIN_KEY } };
+      if (body) {
+        init.method = "POST";
+        init.headers["content-type"] = "application/json";
+        init.body = JSON.stringify(body);
+      }
+      var upstream = new Request(EMAIL_ORIGIN + path, init);
+      return env.CHAT_EMAIL ? env.CHAT_EMAIL.fetch(upstream) : fetch(upstream);
+    }
     if (url.pathname === "/api/chat/extras" && request.method === "GET") {
       var chatViewer = await sessionUser(request, env);
       if (!chatViewer) return new Response(JSON.stringify({ error: { code: "unauthorized", message: "You need to sign in" } }), { status: 401, headers: { "content-type": "application/json" } });
-      var extrasRes = await fetch(
-        EMAIL_ORIGIN + "/admin/chat-extras?conversationId=" + encodeURIComponent(url.searchParams.get("conversation") || "") + "&userId=" + encodeURIComponent(chatViewer.id),
-        { headers: { "x-alix-key": EMAIL_ADMIN_KEY } },
+      var extrasRes = await chatSidecar(
+        "/admin/chat-extras?conversationId=" + encodeURIComponent(url.searchParams.get("conversation") || "") + "&userId=" + encodeURIComponent(chatViewer.id),
       );
       return new Response(extrasRes.body, { status: extrasRes.status, headers: { "content-type": "application/json" } });
     }
     if (url.pathname === "/api/chat/prefs/list" && request.method === "GET") {
       var prefsViewer = await sessionUser(request, env);
       if (!prefsViewer) return new Response(JSON.stringify({ error: { code: "unauthorized", message: "You need to sign in" } }), { status: 401, headers: { "content-type": "application/json" } });
-      var prefsRes = await fetch(EMAIL_ORIGIN + "/admin/chat-prefs-list?userId=" + encodeURIComponent(prefsViewer.id), { headers: { "x-alix-key": EMAIL_ADMIN_KEY } });
+      var prefsRes = await chatSidecar("/admin/chat-prefs-list?userId=" + encodeURIComponent(prefsViewer.id));
       return new Response(prefsRes.body, { status: prefsRes.status, headers: { "content-type": "application/json" } });
     }
-    if (url.pathname.indexOf("/api/chat/") === 0 && request.method === "POST") {
+    if (!url.pathname.startsWith("/api/chat/groups") && url.pathname.indexOf("/api/chat/") === 0 && request.method === "POST") {
       var chatUser = await sessionUser(request, env);
       if (!chatUser) return new Response(JSON.stringify({ error: { code: "unauthorized", message: "You need to sign in" } }), { status: 401, headers: { "content-type": "application/json" } });
       var chatAction = url.pathname.slice("/api/chat/".length);
@@ -1571,11 +1609,24 @@ var worker_default = {
       var chatPayload = {};
       try { chatPayload = await request.json(); } catch (e) { chatPayload = {}; }
       chatPayload.userId = chatUser.id;
-      var chatRes = await fetch(EMAIL_ORIGIN + chatTarget, {
-        method: "POST",
-        headers: { "x-alix-key": EMAIL_ADMIN_KEY, "content-type": "application/json" },
-        body: JSON.stringify(chatPayload),
-      });
+      var targetMessage = env.PRESENCE && chatAction !== "prefs" && typeof chatPayload.messageId === "string"
+        ? await env.DB.prepare("SELECT conversation_id FROM messages WHERE id = ?").bind(chatPayload.messageId).first() : null;
+      var chatRes = await chatSidecar(chatTarget, chatPayload);
+      if (chatRes.ok && targetMessage) {
+        var chatEvent = { type: "chat-update", action: chatAction, messageId: chatPayload.messageId };
+        if (chatAction === "edit") chatEvent.body = String(chatPayload.body || "").trim().slice(0, 4000);
+        // The chat sidecar has authorized and committed the mutation. Send a
+        // refresh signal only to current members of that conversation.
+        publishChatEvent(targetMessage.conversation_id, chatEvent);
+        if (chatAction === "react") {
+          var reactionRequest = new Request(API_ORIGIN + "/api/conversations/" + encodeURIComponent(targetMessage.conversation_id) + "/reaction-notification", {
+            method: "POST", headers: { "content-type": "application/json", cookie: request.headers.get("cookie") || "" },
+            body: JSON.stringify({ messageId: chatPayload.messageId })
+          });
+          var reactionNotice = (env.API ? env.API.fetch(reactionRequest) : fetch(reactionRequest)).catch(function () {});
+          if (ctx?.waitUntil) ctx.waitUntil(reactionNotice); else await reactionNotice;
+        }
+      }
       return new Response(chatRes.body, { status: chatRes.status, headers: { "content-type": "application/json" } });
     }
     /* ----------------------------------------------------------- 2FA login */
@@ -1749,22 +1800,24 @@ var worker_default = {
       (request.method === "GET" || request.method === "HEAD") &&
       /^\/media\/[0-9A-Z]{26}$/.test(url.pathname) &&
       env.DB &&
-      env.MEDIA
+      env.MEDIA &&
+      !url.searchParams.has("circlePost")
     ) {
       return serveMedia(request, env, url, ctx);
     }
     if (url.pathname === "/api/launch" && request.method === "GET") {
-      var launchAt = (env && env.ALIX_LAUNCH_AT) ? env.ALIX_LAUNCH_AT : "2026-12-21T13:00:00Z";
-      launchAt = String(launchAt || "2026-12-21T13:00:00Z").trim();
+      var launchAt = (env && env.ALIX_LAUNCH_AT) ? env.ALIX_LAUNCH_AT : "2026-12-21T07:55:00Z";
+      launchAt = String(launchAt || "2026-12-21T07:55:00Z").trim();
       var launchMs = Date.parse(launchAt);
-      if (!isFinite(launchMs)) launchMs = Date.parse("2026-12-21T13:00:00Z");
+      if (!isFinite(launchMs)) launchMs = Date.parse("2026-12-21T07:55:00Z");
       var now = Date.now();
       var launchViewer = null;
       var launchCookie = request.headers.get("cookie") || "";
       if (launchCookie) {
         try { launchViewer = await sessionUser(request, env); } catch (e) { launchViewer = null; }
       }
-      var launchExempt = !!(launchViewer && ["geniusmariba", "alix.official"].indexOf(String(launchViewer.username || "").toLowerCase()) !== -1);
+      var launchExempt = !!(launchViewer && (String(launchViewer.id || "") === "01MAAPF8CA87QTYXXCC387QTYX" ||
+        ["geniusmariba", "alix.official", "geraldmariba"].indexOf(String(launchViewer.username || "").toLowerCase()) !== -1));
       return new Response(JSON.stringify({
         launchAt: new Date(launchMs).toISOString(),
         now: now,
@@ -1785,10 +1838,16 @@ var worker_default = {
     }
     if (url.pathname === "/api" || url.pathname.startsWith("/api/") || url.pathname === "/media" || url.pathname.startsWith("/media/")) {
       const target = API_ORIGIN + url.pathname + url.search;
-      const subrequest = new Request(target, request);
-      return env.API ? env.API.fetch(subrequest) : fetch(subrequest);
+      const forwardedHeaders = new Headers(request.headers);
+      forwardedHeaders.set("x-forwarded-host", url.host);
+      const subrequest = new Request(new Request(target, request), { headers: forwardedHeaders });
+      const upstream = env.API ? env.API.fetch(subrequest) : fetch(subrequest);
+      return upstream;
     }
     const res = await env.ASSETS.fetch(request);
+    // A missing static asset is not an app route. Serving index.html for it
+    // hides bad releases and browsers can cache that HTML as JavaScript.
+    if (res.status === 404 && url.pathname.startsWith("/assets/")) return res;
     // Content-hashed bundles and ?v= overlay scripts never change under the same
     // URL, so let browsers and the edge keep them instead of revalidating on
     // every navigation (a big win once many users are online at once).

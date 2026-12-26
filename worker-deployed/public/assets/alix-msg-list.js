@@ -102,6 +102,17 @@
       var a = document.createElement('a');
       a.href = '/messages/' + idOf(c);
       a.textContent = titleOf(c);
+      var badge = window.AlixBadge;
+      if (c.isGroup && c.isVerified && badge) {
+        var mark = document.createElement('span');
+        mark.className = 'alix-verified';
+        mark.setAttribute('role', 'img');
+        mark.setAttribute('aria-label', 'Verified group');
+        mark.style.cssText = 'display:inline-flex;vertical-align:middle;margin-inline-start:4px';
+        var fill = badge.color('blue');
+        mark.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="' + fill + '" d="' + badge.seal + '"/><path fill="' + badge.ink(fill) + '" d="' + badge.tick + '"/></svg>';
+        a.appendChild(mark);
+      }
       a.style.cssText = 'display:block;padding:12px 4px;border-bottom:1px solid rgba(0,0,0,.07);color:inherit;text-decoration:none;font-size:14.5px';
       a.addEventListener('click', closeTray);
       card.appendChild(a);
@@ -126,13 +137,16 @@
     return n;
   }
   function openGroupSheet() {
+    if (!window.AlixGroups) { window.alert('Group tools could not load. Refresh and try again.'); return; }
     var scrim = el('div', 'position:fixed;inset:0;z-index:85;background:rgba(4,10,20,.55);display:flex;align-items:flex-end;justify-content:center');
     var card = el('div', 'width:100%;max-width:520px;max-height:85dvh;overflow:auto;background:#fff;color:#101b35;border-radius:16px 16px 0 0;padding:16px');
     card.appendChild(el('div', 'font-weight:700;font-size:15px;margin-bottom:10px', 'New group'));
     var title = document.createElement('input');
     title.placeholder = 'Group name';
     title.style.cssText = 'width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,0,0,.15);font:inherit;font-size:14px;margin-bottom:10px';
+    card.className='ag-composer';
     card.appendChild(title);
+    const options=window.AlixGroups.fields(card);
     var search = document.createElement('input');
     search.placeholder = 'Search people by username…';
     search.style.cssText = 'width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,0,0,.15);font:inherit;font-size:14px';
@@ -185,18 +199,10 @@
       if (!ids.length) { create.textContent = 'Pick at least one member'; return; }
       create.disabled = true;
       create.textContent = 'Creating…';
-      fetch('/api/chat/groups', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.value.trim() || 'New group', userIds: ids }),
-      }).then(function (r) { return r.json(); }).then(function (out) {
-        if (!out || !out.id) { create.disabled = false; create.textContent = (out && out.error) || 'Could not create group'; return; }
-        (window.AlixNav || function (p) { location.href = p; })('/messages/' + out.id);
-      }).catch(function () {
-        create.disabled = false;
-        create.textContent = 'Could not create group';
-      });
+      window.AlixGroups.create(ids,title.value,options).then(id=>{
+        scrim.remove();
+        (window.AlixNav || (p=>location.assign(p)))('/messages/'+id);
+      }).catch(err=>{create.disabled=false;create.textContent=err.message;});
     });
     card.appendChild(create);
     var cancel = el('button', 'margin-top:8px;width:100%;padding:10px;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:transparent;color:inherit;font:inherit;cursor:pointer', 'Cancel');
@@ -274,22 +280,8 @@
   };
 
   var seenByName = {};
-  function clearListHeight() {
-    document.querySelectorAll('main').forEach(function (main) {
-      if (main.style.maxHeight) main.style.maxHeight = '';
-      if (main.style.overflowY) main.style.overflowY = '';
-      if (main.style.height) main.style.height = '';
-      if (main.style.minHeight) main.style.minHeight = '';
-    });
-  }
-
   function patchList() {
-    if (!/^\/messages\/?$/.test(location.pathname)) {
-      // The old inline max-height survived SPA navigation and left a blank
-      // strip below Feed and Profile. Never keep it once Messages is closed.
-      clearListHeight();
-      return;
-    }
+    if (!/^\/messages\/?$/.test(location.pathname)) return;
     var anchors = Array.prototype.slice.call(document.querySelectorAll('a[href^="/messages/"]'));
     if (!anchors.length) return;
     seenByName = {};
@@ -314,18 +306,7 @@
         a.style.display = '';
       }
     });
-    var listEl = anchors[0].closest('main') || anchors[0].parentElement;
-    if (listEl) {
-      // Fill the screen below the sticky top bar. The old fixed max-height
-      // stopped the list early and left a dead strip under the last contact.
-      var topbar = document.querySelector('header.alix-topbar');
-      var topbarHeight = topbar ? Math.round(topbar.getBoundingClientRect().height) : 0;
-      listEl.style.maxHeight = 'none';
-      listEl.style.height = 'calc(100dvh - ' + topbarHeight + 'px)';
-      listEl.style.minHeight = '0';
-      listEl.style.overflowY = 'auto';
-      listEl.style.webkitOverflowScrolling = 'touch';
-    }
+
   }
 
   function renderListChrome() { renderArchivedChip(); renderGroupButton(); setTimeout(patchList, 800); }

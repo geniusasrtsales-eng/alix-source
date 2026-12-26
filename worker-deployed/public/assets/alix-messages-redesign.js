@@ -14,6 +14,7 @@
   var conversations = null;
   var meId = null;
   var loading = false;
+  var retryAfter = 0;
   var railKey = '';
   var menu = null;
   var lastHeader = null;
@@ -161,15 +162,29 @@
 
   /* ---------- recent contacts ---------- */
 
+  var conversationVersion = 0;
+  var realtimeBound = false;
+  var wasInbox = false;
+  function invalidateConversations() {
+    conversationVersion += 1;
+    conversations = null;
+    retryAfter = 0;
+    if (isMessages()) loadConversations();
+  }
   function loadConversations() {
-    if (conversations || loading) return;
+    if (conversations || loading || Date.now() < retryAfter) return;
     loading = true;
+    var version = conversationVersion;
     Promise.all([api('/api/conversations'), api('/api/auth/session')]).then(function (res) {
-      if (res[0] && Array.isArray(res[0].items)) conversations = res[0].items;
+      if (version === conversationVersion && res[0] && Array.isArray(res[0].items)) conversations = res[0].items;
       meId = (res[1] && res[1].user && res[1].user.id) || meId;
       loading = false;
+      if (version !== conversationVersion) { loadConversations(); return; }
       renderRail();
-      if (!conversations && isMessages()) setTimeout(loadConversations, 1800);
+      if (!conversations && isMessages()) {
+        retryAfter = Date.now() + 5000;
+        setTimeout(loadConversations, 5100);
+      }
     });
   }
 
@@ -189,8 +204,9 @@
 
   function avatarMarkup(item, name, size) {
     var other = (item.participants || [])[0] || {};
-    if (other.avatarUrl) {
-      return '<span class="amx-avatar" style="width:' + size + 'px;height:' + size + 'px"><img src="' + esc(other.avatarUrl) + '" alt="" loading="lazy" />' +
+    var photo = item.isGroup ? item.avatarUrl : other.avatarUrl;
+    if (photo) {
+      return '<span class="amx-avatar" style="width:' + size + 'px;height:' + size + 'px"><img src="' + esc(photo) + '" alt="" loading="lazy" />' +
         (item.unreadCount ? '<span class="amx-unread-dot">' + (item.unreadCount > 9 ? '9+' : item.unreadCount) + '</span>' : '') + '</span>';
     }
     return '<span class="amx-avatar" style="width:' + size + 'px;height:' + size + 'px">' + esc(String(name).charAt(0).toUpperCase()) +
@@ -215,7 +231,7 @@
     var host = railHost(ctx);
     if (!host || !conversations) return;
     var key = conversations.map(function (c) {
-      return c.id + ':' + (c.unreadCount || 0) + ':' + ((c.lastMessage && (c.lastMessage.createdAt || c.lastMessage.body)) || '');
+      return c.id + ':' + c.title + ':' + !!c.isVerified + ':' + (c.avatarUrl || '') + ':' + (c.unreadCount || 0) + ':' + ((c.lastMessage && (c.lastMessage.createdAt || c.lastMessage.body)) || '');
     }).join(',');
     var existing = document.querySelector('.amx-rail');
     if (existing && railKey === key) return;
@@ -239,12 +255,41 @@
       a.title = name + ': ' + preview;
       a.innerHTML = avatarMarkup(item, name, 58) +
         '<span class="amx-person-name">' + esc(shortName) + '</span>';
+      if (item.isGroup && item.isVerified && window.AlixBadge) {
+        var badge = window.AlixBadge, nameEl = a.querySelector('.amx-person-name');
+        var icon = document.createElement('span');
+        icon.className = 'amx-group-verified';
+        icon.setAttribute('role', 'img');
+        icon.setAttribute('aria-label', 'Verified group');
+        icon.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="' + badge.color('blue') + '" d="' + badge.seal + '"/><path fill="' + badge.ink(badge.color('blue')) + '" d="' + badge.tick + '"/></svg>';
+        nameEl.after(icon);
+      }
       a.addEventListener('click', function (event) {
         event.preventDefault();
         if (typeof window.AlixNav === 'function') window.AlixNav('/messages/' + encodeURIComponent(item.id));
         else location.assign('/messages/' + encodeURIComponent(item.id));
       });
-      rail.appendChild(a);
+      var other = (item.participants || []).find(function (person) { return person.id !== meId; });
+      if(item.isGroup) { var groupAvatar = a.querySelector('.amx-avatar'); groupAvatar.dataset.storyGroup = item.id; window.AlixGroups?.avatar(groupAvatar,item); }
+      else if (other?.username) {
+        var storyAvatar = a.querySelector('.amx-avatar');
+        storyAvatar.setAttribute('data-story-user', other.username);
+        storyAvatar.setAttribute('data-alix-story-avatar', '1');
+      }
+      if (item.isGroup || (other?.id && other.username)) {
+        var wrap = document.createElement('div');
+        wrap.className = 'alix-pp-rail-item';
+        var peek = document.createElement('button');
+        peek.type = 'button';
+        peek.className = 'alix-pp-trigger alix-pp-rail-trigger';
+        peek.setAttribute('aria-label', item.isGroup?'Preview group '+name:'Preview profile of ' + other.username);
+        peek.setAttribute('aria-haspopup', 'dialog');
+        if (item.isGroup) { peek.dataset.alixMessageGroupStory = item.id; peek.dataset.alixGroupName = name; }
+        else peek.dataset.alixMessageStory = other.username;
+        peek.addEventListener('click', function () { if(item.isGroup) window.AlixGroups?.open(peek,item); else window.AlixProfilePreview?.open(peek, other, item.id); });
+        wrap.append(a, peek);
+        rail.appendChild(wrap);
+      } else rail.appendChild(a);
     });
 
     var divider = document.createElement('div');
@@ -263,13 +308,14 @@
   }
 
   function renderEmpty() {
-    if (!isMessages() || !conversations || conversations.length) {
+    var host = emptyHost();
+    if (!isMessages() || !host || host.dataset.inboxState !== 'empty' ||
+        !conversations || conversations.length) {
       var old = document.querySelector('.amx-empty');
       if (old) old.remove();
       return;
     }
-    var host = emptyHost();
-    if (!host || host.querySelector('.amx-empty')) return;
+    if (host.querySelector('.amx-empty')) return;
     var el = document.createElement('div');
     el.className = 'amx-empty';
     el.innerHTML =
@@ -303,6 +349,7 @@
   function enhanceSafe() {
     document.body.classList.toggle('alix-route-messages', isMessages());
     if (!isMessages()) {
+      wasInbox = false;
       closeMenu();
       var rail = document.querySelector('.amx-rail');
       if (rail) rail.remove();
@@ -310,6 +357,17 @@
     }
     var ctx = pageRoot();
     if (!ctx) return;
+    if (!wasInbox) {
+      wasInbox = true;
+      invalidateConversations();
+    }
+    if (!realtimeBound && window.AlixRealtime?.subscribe) {
+      realtimeBound = true;
+      window.AlixRealtime.subscribe(function (event) {
+        if (event.type !== 'group') return;
+        invalidateConversations();
+      });
+    }
     lastHeader = ctx.header;
     enhanceHeader(ctx);
     enhanceSearch();
@@ -317,6 +375,12 @@
     renderRail();
     renderEmpty();
   }
+
+  window.addEventListener('alix:groups', invalidateConversations);
+  window.addEventListener('alix:group-photo', function (event) {
+    var item = (conversations || []).find(function (c) { return c.id === event.detail.id; });
+    if (item) { item.avatarUrl = event.detail.avatarUrl; schedule(); }
+  });
 
   function schedule() {
     if (scheduled) return;

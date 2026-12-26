@@ -39,6 +39,9 @@
   line-clamp: 6;
   overflow: hidden;
 }
+.alix-text-only .alix-tp-copy.alix-caption-clamp {
+  display: -webkit-box;
+}
 
 .alix-feed-tag { color: var(--link, #0b7a86); font-weight: 650; }
 html.dark .alix-feed-tag { color: #6ee7d4; }
@@ -74,7 +77,7 @@ html.dark .alix-see-more { color: #6ee7d4; }
 
 /* Text-only cards: room to breathe around the copy, controls and comments. */
 .alix-text-only .alix-tp-body {
-  padding: 6px 16px 12px !important;
+  padding: 8px 18px 14px !important;
 }
 .alix-text-only .alix-tp-actions {
   margin: 2px 10px 4px !important;
@@ -89,7 +92,7 @@ html.dark .alix-see-more { color: #6ee7d4; }
 /* Coloured text posts keep their chosen panel. */
 .alix-text-only .alix-post-caption.alix-text-post-panel {
   margin: 8px 14px 10px !important;
-  padding: 26px 22px !important;
+  padding: clamp(18px, 5vw, 26px) clamp(16px, 4vw, 24px) !important;
   border-radius: 15px !important;
 }
 
@@ -99,4 +102,28 @@ html.dark .alix-see-more { color: #6ee7d4; }
 }
 @media (prefers-reduced-motion: reduce) {
   .alix-see-more { transition: none; }
+}
+
+/* Keep the feed's shared width and chrome; only tune the reading surface. */
+body.route-home .alix-feed-card.alix-text-only .alix-tp-body .alix-tp-text {
+  font-size: 1rem !important;
+  line-height: 1.6 !important;
+  color: var(--text) !important;
+}
+body.route-home .alix-feed-card.alix-text-only .alix-see-more {
+  min-height: 36px;
+}
+
+.alix-text-only .alix-text-post-panel .alix-text-post-copy,
+body.route-home .alix-feed-card.alix-text-only .alix-tp-body .alix-tp-text {
+  font-size: clamp(0.975rem, 2.8vw, 1.0625rem) !important;
+  line-height: 1.55 !important;
+  letter-spacing: normal;
+}
+.alix-text-only .alix-text-post-panel :is(.alix-text-post-copy, .alix-feed-tag, .alix-feed-mention, .alix-see-more) {
+  color: inherit !important;
+}
+.alix-text-only .alix-text-post-panel :is(.alix-feed-tag, .alix-feed-mention, .alix-see-more) {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }

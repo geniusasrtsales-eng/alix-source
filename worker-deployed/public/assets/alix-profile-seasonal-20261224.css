@@ -1,0 +1,70 @@
+/* Edit profile: comfortable controls and a clear hierarchy in both themes. */
+.alix-profile-edit { max-width: 740px; margin-inline: auto; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+.alix-profile-edit > header { margin-bottom: 20px; }
+.alix-profile-edit > header > a { width: 44px; height: 44px; }
+.alix-profile-edit > header h1 { font-size: 1.25rem; letter-spacing: -.02em; }
+.alix-profile-edit-form { gap: 16px; }
+.alix-profile-edit-form .alix-card { border: 1px solid var(--border, #dce4e9); border-radius: 16px; background: var(--surface, #fff); overflow: hidden; }
+.alix-profile-edit .alp-cover-edit-preview { height: clamp(135px, 34vw, 205px); }
+.alix-profile-edit .alp-cover-edit-info { gap: 12px; padding: 16px; }
+.alix-profile-edit .alp-cover-edit-info p + p { font-size: 13px; line-height: 1.45; }
+.alix-profile-edit .alp-cover-edit-actions button { min-height: 44px; padding-inline: 14px; }
+.alix-profile-edit-photo { padding: 16px; }
+.alix-profile-edit-photo p + p { font-size: 13px; line-height: 1.45; }
+.alix-profile-edit-photo button[aria-label^="Change profile picture"],
+.alix-profile-edit-photo button[aria-label^="Updating profile picture"] { width: 40px; height: 40px; }
+.alix-profile-edit-fields { padding: 18px 16px; gap: 16px; }
+.alix-profile-edit-section-title { margin: 0 0 2px; color: var(--text, #172033); font-size: 15px; font-weight: 700; }
+.alix-profile-edit-fields label { color: var(--text, #172033); font-size: 14px; }
+.alix-profile-edit-fields input, .alix-profile-edit-fields textarea { min-height: 46px; font-size: 16px; border: 1px solid var(--border, #dce4e9); }
+.alix-profile-edit-fields textarea { min-height: 104px; line-height: 1.45; }
+.alix-profile-edit-fields :is(input, textarea):focus-visible,
+.alix-profile-edit :is(button, a):focus-visible { outline: 2px solid #1987d7; outline-offset: 3px; }
+.alix-profile-edit-actions > button { min-height: 46px; }
+@media (min-width: 768px) {
+  .alix-profile-edit { padding: 24px 0 48px; }
+  .alix-profile-edit-photo, .alix-profile-edit-fields { padding: 20px; }
+}
+
+/* The page already has a labeled back link, including on direct entry. */
+body:has(.alix-profile-edit > header > a) > #alix-ui-back { display: none; }
+.alix-profile-edit > header > a {
+  flex: 0 0 44px;
+  border: 1px solid var(--border, #dce4e9);
+  background: var(--surface, #fff);
+  border-radius: 12px;
+}
+.alix-profile-edit-photo button[aria-label^="Change profile picture"],
+.alix-profile-edit-photo button[aria-label^="Updating profile picture"] { width: 44px; height: 44px; }
+
+/* Keep decorations anchored to their controls and clear of clipped edges. */
+html.alix-christmas-2026 a[aria-label="ALIX home"]:not(.alix-topbar-brand),
+html.alix-christmas-2026 .alix-topbar-wordmark,
+html.alix-christmas-2026 .alix-home-stories .alix-story-ring { position: relative; }
+html.alix-christmas-2026 a[aria-label="ALIX home"]:not(.alix-topbar-brand)::after,
+html.alix-christmas-2026 .alix-topbar-wordmark::after,
+html.alix-christmas-2026 .alix-home-stories .alix-story-ring::after,
+html.alix-christmas-2026.alix-profile-v2 main [data-profile-owner] .apv-avatar::after {
+  content: "";
+  position: absolute;
+  background: url('/assets/alix-festive-hat-20261224b.svg') center / contain no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #40121c80);
+  z-index: 3;
+}
+html.alix-christmas-2026 a[aria-label="ALIX home"]:not(.alix-topbar-brand)::after { width: 25px; height: 20px; top: -3px; right: -9px; }
+html.alix-christmas-2026 .alix-topbar-wordmark::after { width: 31px; height: 24px; top: -9px; right: -19px; }
+html.alix-christmas-2026 .alix-home-stories .alix-stories-track { padding-top: 17px; }
+html.alix-christmas-2026 .alix-home-stories .alix-story-ring { overflow: visible; }
+html.alix-christmas-2026 .alix-home-stories .alix-story-ring::after { width: 38px; height: 30px; top: -9px; right: 0; }
+html.alix-christmas-2026.alix-profile-v2 main [data-profile-owner] .apv-avatar::after {
+  width: 49px;
+  height: 38px;
+  top: -10px;
+  right: 0;
+}
+
+/* Keep the SVG decoration when the dark theme removes decorative gradients. */
+html.dark.alix-christmas-2026 body :is(a[aria-label="ALIX home"]:not(.alix-topbar-brand), .alix-topbar-wordmark, .alix-home-stories .alix-story-ring, main [data-profile-owner] .apv-avatar)::after {
+  background-image: url('/assets/alix-festive-hat-20261224b.svg') !important;
+}

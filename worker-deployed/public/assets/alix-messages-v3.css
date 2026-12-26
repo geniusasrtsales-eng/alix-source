@@ -21,27 +21,31 @@ body.alix-route-messages {
 }
 
 html.dark body.alix-route-messages {
-  --mv3-bg: #0a1122;
-  --mv3-surface: #0f182c;
-  --mv3-chip-bg: #141f3a;
-  --mv3-chip-border: #243352;
-  --mv3-divider: #1b2742;
+  --mv3-bg: var(--bg);
+  --mv3-surface: var(--surface);
+  --mv3-chip-bg: var(--surface-2);
+  --mv3-chip-border: var(--border);
+  --mv3-divider: var(--border);
   --mv3-blue: #3b82f6;
   --mv3-blue-strong: #2f6fde;
   --mv3-blue-soft: rgba(59, 130, 246, 0.14);
   --mv3-blue-ring: rgba(59, 130, 246, 0.4);
   --mv3-text: var(--text, #eef2f9);
   --mv3-muted: var(--text-muted, #9aa8c4);
-  --mv3-subtle: #7f8fae;
+  --mv3-subtle: var(--text-subtle);
   --mv3-hover: rgba(255, 255, 255, 0.045);
   --mv3-online: #34d399;
   --mv3-danger: #f87171;
 }
 
-/* ---------- 1. no oversized ALIX top bar on the Messages page (mobile) --- */
+/* The inbox owns its viewport from the first render. Its conversation list
+   scrolls inside the panel, while the heading and search stay in place. */
 @media (max-width: 767px) {
-  body.alix-route-messages header.alix-topbar {
-    display: none !important;
+  html.alix-tabbar-on #root > .min-h-full.alix-inbox-shell { padding-bottom: 0 !important; }
+  main[data-alix-path="/messages"] > .alix-inbox-panel,
+  main[data-alix-path="/messages/"] > .alix-inbox-panel {
+    height: 100vh !important;
+    height: 100dvh !important;
   }
 }
 
@@ -377,9 +381,9 @@ body.alix-route-messages main ul.flex.flex-col > li > a {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px !important;
-  min-height: 72px;
-  padding: 10px 46px 10px 16px !important;
+  gap: 14px !important;
+  min-height: 80px;
+  padding: 13px 46px 13px 16px !important;
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
@@ -400,8 +404,8 @@ body.alix-route-messages main ul.flex.flex-col > li > a:active {
 body.alix-route-messages main ul.flex.flex-col > li > a::after {
   content: "";
   position: absolute;
-  left: 80px;
-  right: 0;
+  left: 82px;
+  right: 16px;
   bottom: 0;
   height: 1px;
   background: var(--mv3-divider) !important;
@@ -423,7 +427,7 @@ body.alix-route-messages main ul.flex.flex-col > li > a img:first-child {
 .alix-online-dot {
   position: absolute;
   left: 58px;
-  bottom: 8px;
+  bottom: 12px;
   width: 13px;
   height: 13px;
   border-radius: 999px;
@@ -557,6 +561,20 @@ body.alix-route-messages main ul.flex.flex-col > li > a span[class*="rounded-ful
   box-shadow: none !important;
 }
 
+/* The profile tap target overlays the avatar without occupying another row. */
+body.alix-route-messages main ul.flex.flex-col > li > button.alix-pp-inbox-trigger {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  min-height: 0;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  translate: 0 -50%;
+}
+body.amx-selecting .alix-pp-inbox-trigger { display: none !important; }
+
 /* compact three-dot row options (beats the old row-button rules) */
 body.alix-route-messages main ul.flex.flex-col > li > button.amxv-row-more,
 .amxv-row-more {
@@ -660,3 +678,33 @@ html.dark .alix-msg-fab:hover { background: #2f6fde !important; }
   .alix-msg-fab,
   body.alix-route-messages main ul.flex.flex-col > li > a { transition: none !important; }
 }
+
+/* A separate path to Circles, alongside the inbox search. */
+.alix-inbox-search-row { display:flex; align-items:center; gap:8px; min-width:0; }
+.alix-inbox-search-field { flex:1 1 auto; min-width:0; }
+.alix-inbox-circles {
+  position:relative; isolation:isolate; overflow:hidden; display:inline-flex; flex:0 0 auto;
+  align-items:center; justify-content:center; gap:5px; min-height:44px; padding:0 11px;
+  border:1px solid #439c87; border-radius:13px; color:#fff;
+  background:#08644b;
+  font-size:13px; font-weight:750; line-height:1; text-decoration:none;
+  box-shadow:0 2px 8px #073d3929;
+  transition:transform .15s ease, box-shadow .15s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.alix-inbox-circles > * { position:relative; z-index:1; }
+.alix-inbox-circles::after {
+  content:""; position:absolute; inset:-30% auto -30% -65%; width:36%;
+  transform:translateX(0) skewX(-20deg);
+  background-color:#ffffff2e;
+  animation:alix-circles-shine 7s ease-in-out infinite;
+  pointer-events:none;
+}
+.alix-inbox-circles:hover, html.dark body .alix-inbox-circles { color:#fff; }
+.alix-inbox-circles:hover { box-shadow:0 3px 12px #073d3950; }
+.alix-inbox-circles:active { transform:scale(.97); }
+.alix-inbox-circles:focus-visible { outline:3px solid #79d8ba; outline-offset:3px; }
+@keyframes alix-circles-shine { 0%,65% { transform:translateX(0) skewX(-20deg); } 90%,100% { transform:translateX(550%) skewX(-20deg); } }
+@media (max-width:359px) { .alix-inbox-circles { padding-inline:8px; font-size:12px; } }
+@media (prefers-reduced-motion:reduce) { .alix-inbox-circles { transition:none; } .alix-inbox-circles::after { animation:none; } }
+@media (forced-colors:active) { .alix-inbox-circles, html.dark body .alix-inbox-circles { border:1px solid ButtonText; color:LinkText; background:Canvas; } .alix-inbox-circles::after { display:none; } }

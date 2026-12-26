@@ -1,0 +1,34 @@
+.ax-safety {
+  color:var(--text,#152237); background:var(--surface,#fff);
+  font:inherit; font-size:14px; line-height:1.5; overflow-wrap:anywhere;
+  width:min(100%,760px); margin:auto; padding:20px 16px 110px;
+}
+dialog.ax-safety {
+  width:min(440px,94vw); max-height:90dvh; padding:22px;
+  border:1px solid var(--border,#dde4eb); border-radius:20px; box-shadow:0 18px 60px #06142826;
+}
+dialog.ax-safety::backdrop { background:#04132b99 }
+.ax-safety h1,.ax-safety h2,.ax-safety h3 {font-weight:750; line-height:1.25; letter-spacing:-.02em; margin:16px 0 10px}
+.ax-safety h1 {font-size:25px}
+.ax-safety h2 {font-size:21px}
+.ax-safety h3 {font-size:17px}
+.ax-safety p,.ax-safety article {white-space:pre-wrap;margin:8px 0}
+.ax-safety small,.ax-safety p {color:var(--text-muted,#53647c)}
+.ax-safety a,.ax-safety span {color:var(--accent-strong,#047755);font-weight:650}
+.ax-safety article {padding:12px; border-inline-start:3px solid #16b789;background:var(--surface-2,#eff5fa)}
+.ax-safety :is(select,textarea,button) {font:inherit;background:var(--surface-2,#f1f5f9);color:inherit;border-radius:11px;padding:10px 13px;min-height:44px}
+.ax-safety :is(select,textarea) {width:100%;margin:8px 0;border:1px solid var(--border,#ccd6e1);font-size:16px}
+.ax-safety button {cursor:pointer;font-weight:600}
+.ax-safety button:disabled {opacity:.55}
+.ax-safety .actions {display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.ax-safety .primary,.ax-safety [aria-pressed=true] {background:#145bce;color:white}
+.ax-safety .danger {background:#af253c;color:white}
+.ax-safety [role=alert] {color:#ed5063}
+.ax-safety .review-card {display:grid;gap:3px;width:100%;margin:10px 0;text-align:left;border:1px solid var(--border,#dfe8f0)}
+.ax-safety :is(img,video) {width:100%;max-height:46vh;object-fit:contain;background:#101318;border-radius:12px;margin:10px 0}
+@media(prefers-reduced-motion:no-preference){
+  .ax-safety {animation:ax-review-in .2s ease-out}
+  .ax-safety button {transition:transform .12s ease,background-color .18s}
+  .ax-safety button:active {transform:scale(.98)}
+}
+@keyframes ax-review-in {from{opacity:0;transform:translateY(7px)}}

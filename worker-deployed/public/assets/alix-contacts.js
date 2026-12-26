@@ -34,6 +34,8 @@
     meId: '',
     settings: null,
     privacy: { showOnline: 'everyone', showLastSeen: 'everyone' },
+    settingsReady: false,
+    privacyReady: false,
     conversations: [],
     convByUser: {},
     conversationContacts: [],
@@ -46,6 +48,7 @@
     search: '',
     searchResults: [],
     searchLoading: false,
+    searchError: '',
     searchCache: {},
     permission: 'idle',
     permissionNote: '',
@@ -53,7 +56,9 @@
     inviteMessage: DEFAULT_INVITE,
     countryCode: '254',
     referral: { code: '', link: REF_ORIGIN + '/register' },
-    sheet: null
+    sheet: null,
+    sheetFocus: null,
+    sheetBackground: []
   };
 
   function h(tag, className, text) {
@@ -215,12 +220,13 @@
     var then = new Date(iso).getTime();
     if (!then) return '';
     var diff = Math.max(0, Date.now() - then);
-    if (diff < 45000) return 'Last seen just now';
+    if (diff < 60000) return 'Last seen just now';
     var mins = Math.floor(diff / 60000);
     if (mins < 60) return 'Last seen ' + mins + (mins === 1 ? ' minute ago' : ' minutes ago');
     var d = new Date(then);
     var now = new Date();
-    var yest = new Date(now.getTime() - 86400000);
+    var yest = new Date(now);
+    yest.setDate(yest.getDate() - 1);
     var clock = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     if (d.toDateString() === now.toDateString()) return 'Last seen today at ' + clock;
     if (d.toDateString() === yest.toDateString()) return 'Last seen yesterday at ' + clock;
@@ -355,12 +361,13 @@
     var existing = state.convByUser[user.id];
     if (existing) { go('/messages/' + existing); return; }
     state.busyOpen = true;
+    var openedFrom = location.href;
     req('/api/conversations', { method: 'POST', body: { userId: user.id } }).then(function (data) {
       var cid = data && (data.id || (data.conversation && data.conversation.id));
       if (!cid) throw new Error('Could not open conversation');
       state.convByUser[user.id] = cid;
       state.busyOpen = false;
-      go('/messages/' + cid);
+      if (location.href === openedFrom) go('/messages/' + cid);
     }).catch(function (err) {
       state.busyOpen = false;
       toastMsg(err && err.message ? err.message : 'Could not open conversation');
@@ -381,8 +388,10 @@
     var refRes = results[5];
     var me = session && session.user ? session.user : session;
     if (me && me.id) state.meId = me.id;
-    if (settingsRes) state.settings = settingsRes;
-    if (privacyRes && privacyRes.privacy) state.privacy = privacyRes.privacy;
+    state.settingsReady = !!settingsRes;
+    state.privacyReady = !!(privacyRes && privacyRes.privacy);
+    if (state.settingsReady) state.settings = settingsRes;
+    if (state.privacyReady) state.privacy = privacyRes.privacy;
     if (refRes && refRes.code) state.referral = { code: refRes.code, link: REF_ORIGIN + '/signup/' + encodeURIComponent(refRes.code) };
     var items = (convRes && convRes.items) || [];
     state.conversations = items;
@@ -418,6 +427,8 @@
     return Promise.all(all).then(function (results) {
       state.loading = false;
       var cache = readCache();
+      state.settingsReady = !!results[1];
+      state.privacyReady = !!(results[2] && results[2].privacy);
       // Not signed in: hide the overlay so the app's login redirect is visible.
       if (!results[0] && !cache) {
         state.active = false;
@@ -471,6 +482,10 @@
   }
 
   function requestContacts() {
+    if (!state.settingsReady) {
+      toastMsg('Contact settings are unavailable. Try Refresh.');
+      return;
+    }
     if (!state.settings || !state.settings.contactDiscoveryEnabled) {
       toastMsg('Contact discovery is turned off');
       openPrivacySheet();
@@ -639,6 +654,7 @@
     if (cached && Date.now() - cached.ts < 2 * 60 * 1000) {
       state.searchResults = cached.items;
       state.searchLoading = false;
+      state.searchError = '';
       render();
       return;
     }
@@ -650,12 +666,14 @@
       if (state.search.trim().toLowerCase() === key) {
         state.searchResults = items;
         state.searchLoading = false;
+        state.searchError = '';
         render();
       }
     }).catch(function () {
       if (state.search.trim().toLowerCase() === key) {
         state.searchResults = [];
         state.searchLoading = false;
+        state.searchError = 'Could not search ALIX right now. Check your connection and try again.';
         render();
       }
     });
@@ -732,7 +750,7 @@
   }
 
   function renderSyncCard(container) {
-    if (!state.settings) return;
+    if (!state.settingsReady || !state.settings) return;
     if (!state.settings.contactDiscoveryEnabled) {
       var off = h('div', 'ac-card ac-sync-card');
       off.appendChild(svg(ICONS.phone, 'ac-card-icon'));
@@ -920,10 +938,20 @@
       });
       container.appendChild(inv);
     }
-    if (!grouped.length && !inviteMatches.length && !state.searchLoading) {
+    if (state.searchError) {
+      var searchError = h('div', 'ac-banner ac-banner-error');
+      searchError.setAttribute('role', 'status');
+      searchError.appendChild(h('span', null, state.searchError));
+      var retrySearch = h('button', 'ac-btn ac-btn-small', 'Retry search');
+      retrySearch.type = 'button';
+      retrySearch.addEventListener('click', function () { state.searchError = ''; runSearch(state.search.trim()); });
+      searchError.appendChild(retrySearch);
+      container.appendChild(searchError);
+    }
+    if (!grouped.length && !inviteMatches.length && !state.searchLoading && !state.searchError) {
       var empty = h('div', 'ac-empty-state');
-      empty.appendChild(h('strong', null, 'No results for “' + state.search.trim() + '”'));
-      empty.appendChild(h('p', null, 'Check the spelling, try a username, or invite them to ALIX.'));
+      empty.appendChild(h('strong', null, q.length < 2 ? 'Type at least 2 characters to search ALIX' : 'No results for “' + state.search.trim() + '”'));
+      empty.appendChild(h('p', null, q.length < 2 ? 'You can also search your contacts by name.' : 'Check the spelling, try a username, or invite them to ALIX.'));
       if (state.suggestions.length) {
         empty.appendChild(h('p', 'ac-empty-sub', 'People you may know'));
         state.suggestions.slice(0, 4).forEach(function (u) {
@@ -966,6 +994,20 @@
       return;
     }
 
+    var phoneCard = h('div', 'ac-card ac-number-card');
+    phoneCard.appendChild(svg(ICONS.phone, 'ac-card-icon'));
+    var numberText = h('div', 'ac-card-body');
+    numberText.appendChild(h('strong', null, 'Your phone number'));
+    numberText.appendChild(h('p', null, !state.settingsReady
+      ? 'Phone settings are unavailable. Refresh to try again.' : state.settings?.hasPhone
+      ? 'Saved number ending in ' + (state.settings.phoneLast4 || '••••')
+      : 'Add a number to help contacts find you. It is never shown on your profile.'));
+    phoneCard.appendChild(numberText);
+    var editPhone = h('button', 'ac-btn ac-btn-primary ac-card-actions', !state.settingsReady ? 'Refresh' : state.settings?.hasPhone ? 'Edit number' : 'Add number');
+    editPhone.type = 'button';
+    editPhone.addEventListener('click', function () { if (state.settingsReady) openPrivacySheet(true); else loadBase(); });
+    phoneCard.appendChild(editPhone);
+    content.appendChild(phoneCard);
     renderSyncCard(content);
     renderQuickActions(content);
 
@@ -1009,14 +1051,22 @@
     privacyLink.type = 'button';
     privacyLink.appendChild(svg(ICONS.shield, 'ac-privacy-link-icon'));
     privacyLink.appendChild(h('span', null, 'Contact privacy settings'));
-    privacyLink.addEventListener('click', openPrivacySheet);
+    privacyLink.addEventListener('click', function () { openPrivacySheet(); });
     content.appendChild(privacyLink);
   }
 
   /* ------------------------------------------------------------- privacy sheet */
-  function closeSheet() {
+  function closeSheet(restoreFocus) {
+    if (!state.sheet) return;
     if (state.sheet && state.sheet.parentNode) state.sheet.parentNode.removeChild(state.sheet);
     state.sheet = null;
+    state.sheetBackground.forEach(function (entry) { entry.node.inert = entry.value; });
+    state.sheetBackground = [];
+    if (restoreFocus !== false && state.active) {
+      var target = state.sheetFocus && state.sheetFocus.isConnected ? state.sheetFocus : state.root.querySelector('.ac-header [aria-label="Contact privacy settings"]');
+      if (target) target.focus({ preventScroll: true });
+    }
+    state.sheetFocus = null;
   }
 
   function saveContactSettings(patch) {
@@ -1051,7 +1101,16 @@
       if (pair[0] === value) opt.selected = true;
       sel.appendChild(opt);
     });
-    sel.addEventListener('change', function () { onChange(sel.value); });
+    var savedValue = value;
+    sel.addEventListener('change', function () {
+      var nextValue = sel.value;
+      sel.disabled = true;
+      Promise.resolve().then(function () { return onChange(nextValue); }).then(function () {
+        savedValue = nextValue;
+      }).catch(function () {
+        sel.value = savedValue;
+      }).finally(function () { sel.disabled = false; });
+    });
     wrap.appendChild(sel);
     return wrap;
   }
@@ -1073,10 +1132,12 @@
     return row;
   }
 
-  function openPrivacySheet() {
-    closeSheet();
+  function openPrivacySheet(focusPhone = false) {
+    if (!state.active) return;
+    var returnFocus = state.sheet ? state.sheetFocus : document.activeElement;
+    closeSheet(false);
+    state.sheetFocus = returnFocus;
     var overlay = h('div', 'ac-sheet-overlay');
-    overlay.addEventListener('click', function (ev) { if (ev.target === overlay) closeSheet(); });
     var sheet = h('div', 'ac-sheet');
     sheet.setAttribute('role', 'dialog');
     sheet.setAttribute('aria-modal', 'true');
@@ -1092,20 +1153,64 @@
     sheet.appendChild(head);
     var body = h('div', 'ac-sheet-body');
 
+    function mountSheet(initialFocus) {
+      sheet.appendChild(body);
+      overlay.appendChild(sheet);
+      state.sheetBackground = Array.from(state.root.children).map(function (node) {
+        var entry = { node: node, value: node.inert };
+        node.inert = true;
+        return entry;
+      });
+      state.root.appendChild(overlay);
+      state.sheet = overlay;
+      overlay.addEventListener('click', function (ev) { if (ev.target === overlay) closeSheet(); });
+      sheet.addEventListener('keydown', function (event) {
+        if (event.defaultPrevented) return;
+        if (event.key === 'Escape') { event.preventDefault(); closeSheet(); return; }
+        if (event.key !== 'Tab') return;
+        var items = Array.from(sheet.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')).filter(function (item) {
+          return !item.disabled && item.tabIndex >= 0 && item.getClientRects().length;
+        });
+        if (!items.length) { event.preventDefault(); close.focus(); return; }
+        var first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      });
+      (initialFocus || close).focus({ preventScroll: true });
+    }
+
+    if (!state.settingsReady || !state.privacyReady) {
+      var unavailable = h('p', 'ac-sheet-note', 'Privacy settings could not be loaded. Refresh and try again.');
+      unavailable.setAttribute('role', 'status');
+      body.appendChild(unavailable);
+      var retryPrivacy = h('button', 'ac-btn ac-btn-primary', 'Retry');
+      retryPrivacy.type = 'button';
+      retryPrivacy.addEventListener('click', function () {
+        retryPrivacy.disabled = true;
+        loadBase().then(function () {
+          if (!state.active) { closeSheet(false); return; }
+          if (state.sheet === overlay && state.settingsReady && state.privacyReady) openPrivacySheet(focusPhone);
+        }).finally(function () { retryPrivacy.disabled = false; });
+      });
+      body.appendChild(retryPrivacy);
+      mountSheet(close);
+      return;
+    }
+
     var settings = state.settings || { discoverByPhone: 'everyone', contactDiscoveryEnabled: true, hasPhone: false, phoneLast4: null };
     body.appendChild(toggleControl('Use contact discovery', 'Allow ALIX to find your contacts on ALIX using scrambled phone numbers.', !!settings.contactDiscoveryEnabled, function (v) {
       saveContactSettings({ contactDiscoveryEnabled: v }).then(function (data) {
         state.settings = data;
         if (!v) { state.permission = 'idle'; state.localContacts = []; state.phoneMatches = []; state.inviteContacts = []; state.permissionNote = ''; }
-        closeSheet();
+        if (state.sheet === overlay) closeSheet();
         render();
         toastMsg(v ? 'Contact discovery turned on' : 'Contact discovery turned off');
-      }).catch(function () { openPrivacySheet(); });
+      }).catch(function () { if (state.sheet === overlay) openPrivacySheet(); });
     }));
     body.appendChild(selectControl('Who can find me by phone', settings.discoverByPhone || 'everyone', [
       ['everyone', 'Everyone'], ['nobody', 'Nobody']
     ], function (v) {
-      saveContactSettings({ discoverByPhone: v }).then(function (data) {
+      return saveContactSettings({ discoverByPhone: v }).then(function (data) {
         state.settings = data;
         toastMsg('Phone discoverability updated');
       });
@@ -1119,28 +1224,50 @@
       : 'Add your number so contacts can find you on ALIX. It is stored as a secure hash and never shown to other users.'));
     phoneRow.appendChild(phoneText);
     body.appendChild(phoneRow);
-    var phoneInputWrap = h('div', 'ac-phone-input-wrap');
+    var phoneInputWrap = h('form', 'ac-phone-input-wrap');
     var phoneInput = h('input', 'ac-input');
     phoneInput.type = 'tel';
     phoneInput.inputMode = 'tel';
     phoneInput.placeholder = '+' + (state.countryCode || '254') + '712345678';
     phoneInput.setAttribute('aria-label', 'Your phone number');
     phoneInput.autocomplete = 'tel';
+    phoneInput.setAttribute('aria-describedby', 'ac-phone-error');
+    var phoneError = h('p', 'ac-phone-error');
+    phoneError.id = 'ac-phone-error';
+    phoneError.setAttribute('role', 'status');
+    phoneInput.addEventListener('input', function () {
+      phoneError.textContent = '';
+      phoneInput.removeAttribute('aria-invalid');
+    });
     var phoneSave = h('button', 'ac-btn ac-btn-primary', 'Save number');
-    phoneSave.type = 'button';
-    phoneSave.addEventListener('click', function () {
-      var val = phoneInput.value.trim();
+    phoneSave.type = 'submit';
+    phoneInput.required = true;
+    phoneInputWrap.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (phoneSave.disabled) return;
+      var input = phoneInput.value.trim();
+      var val = /^[+0-9().\s-]+$/.test(input) && normalizePhone(input, state.countryCode);
+      if (!val || !/^\+[1-9]\d{7,14}$/.test(val)) {
+        phoneError.textContent = 'Enter a valid phone number with its country code.';
+        phoneInput.setAttribute('aria-invalid', 'true');
+        phoneInput.focus();
+        return;
+      }
+      phoneSave.disabled = true;
       saveContactSettings({ phone: val }).then(function (data) {
         state.settings = data;
         phoneInput.value = '';
-        toastMsg(val ? 'Phone number saved' : 'Phone number removed');
-        openPrivacySheet();
+        toastMsg('Phone number saved');
+        if (state.sheet === overlay) openPrivacySheet();
         render();
-      }).catch(function () {});
+      }).catch(function () {
+        phoneError.textContent = 'Could not save your number. Check your connection and try again.';
+      }).finally(function () { phoneSave.disabled = false; });
     });
     phoneInputWrap.appendChild(phoneInput);
     phoneInputWrap.appendChild(phoneSave);
     body.appendChild(phoneInputWrap);
+    body.appendChild(phoneError);
     if (settings.hasPhone) {
       var removePhone = h('button', 'ac-btn ac-btn-small ac-btn-danger', 'Remove phone number');
       removePhone.type = 'button';
@@ -1148,7 +1275,7 @@
         saveContactSettings({ phone: '' }).then(function (data) {
           state.settings = data;
           toastMsg('Phone number removed');
-          openPrivacySheet();
+          if (state.sheet === overlay) openPrivacySheet();
           render();
         }).catch(function () {});
       });
@@ -1160,21 +1287,15 @@
     body.appendChild(selectControl('Who can see my online status', state.privacy.showOnline || 'everyone', [
       ['everyone', 'Everyone'], ['followers', 'Followers'], ['nobody', 'Nobody']
     ], function (v) {
-      savePrivacy({ showOnline: v }).then(function () { toastMsg('Online status updated'); });
+      return savePrivacy({ showOnline: v }).then(function () { toastMsg('Online status updated'); });
     }));
     body.appendChild(selectControl('Who can see my last seen', state.privacy.showLastSeen || 'everyone', [
       ['everyone', 'Everyone'], ['followers', 'Followers'], ['nobody', 'Nobody']
     ], function (v) {
-      savePrivacy({ showLastSeen: v }).then(function () { toastMsg('Last seen updated'); });
+      return savePrivacy({ showLastSeen: v }).then(function () { toastMsg('Last seen updated'); });
     }));
 
-    sheet.appendChild(body);
-    overlay.appendChild(sheet);
-    document.body.appendChild(overlay);
-    state.sheet = overlay;
-    overlay.addEventListener('click', function (ev) {
-      if (ev.target === overlay) closeSheet();
-    });
+    mountSheet(focusPhone ? phoneInput : close);
   }
 
   /* ------------------------------------------------------------- shell */
@@ -1195,6 +1316,12 @@
     header.appendChild(back);
     header.appendChild(h('h1', 'ac-title', 'Contacts'));
     var actions = h('div', 'ac-header-actions');
+    var calls = h('a', 'ac-icon-btn');
+    calls.href = '/calls?from=contacts';
+    calls.setAttribute('aria-label', 'Call history');
+    calls.title = 'Calls';
+    calls.appendChild(svg(ICONS.phone));
+    actions.appendChild(calls);
     var refresh = h('button', 'ac-icon-btn');
     refresh.type = 'button';
     refresh.setAttribute('aria-label', 'Refresh contacts');
@@ -1207,7 +1334,7 @@
     privacy.setAttribute('aria-label', 'Contact privacy settings');
     privacy.title = 'Privacy';
     privacy.appendChild(svg(ICONS.shield));
-    privacy.addEventListener('click', openPrivacySheet);
+    privacy.addEventListener('click', function () { openPrivacySheet(); });
     actions.appendChild(privacy);
     header.appendChild(actions);
     root.appendChild(header);
@@ -1224,10 +1351,9 @@
       state.search = input.value || '';
       if (state.searchTimer) clearTimeout(state.searchTimer);
       var q = state.search.trim();
-      if (q.length < 2) {
-        state.searchResults = [];
-        state.searchLoading = false;
-      }
+      state.searchResults = [];
+      state.searchError = '';
+      state.searchLoading = q.length >= 2;
       render();
       if (q.length >= 2) {
         state.searchTimer = setTimeout(function () {
@@ -1245,6 +1371,7 @@
       state.search = '';
       state.searchResults = [];
       state.searchLoading = false;
+      state.searchError = '';
       clearBtn.hidden = true;
       render();
       input.focus();

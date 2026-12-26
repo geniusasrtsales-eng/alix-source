@@ -355,13 +355,17 @@
 /* Feed cards, tabs, story rail and intro stay in the original design.  */
 /* ------------------------------------------------------------------ */
 html.alix-home-glow { background: var(--bg, #f6f8fb); }
-html.alix-home-glow body {
-  background:
-    radial-gradient(900px 520px at 8% -8%, rgba(20, 99, 224, 0.11), transparent 62%),
-    radial-gradient(760px 460px at 92% 4%, rgba(14, 159, 118, 0.10), transparent 60%),
-    radial-gradient(600px 420px at 50% 110%, rgba(72, 224, 176, 0.07), transparent 65%),
-    var(--bg, #f6f8fb) !important;
-  background-attachment: fixed !important;
+html.alix-home-glow:not(.dark):not([data-theme="dark"]) {
+  --bg: #fff;
+  background: #fff;
+}
+html.alix-home-glow:not(.dark):not([data-theme="dark"]) body,
+html.alix-home-glow:not(.dark):not([data-theme="dark"]) .alix-home-header {
+  background: #fff !important;
+}
+html.alix-home-glow:not(.dark):not([data-theme="dark"]) body::before,
+html.alix-home-glow:not(.dark):not([data-theme="dark"]) .alix-ambient {
+  display: none;
 }
 html.alix-home-glow body::before {
   content: "";
@@ -475,4 +479,58 @@ html.dark.alix-home-glow body {
   .alix-ambient i { animation: none !important; }
   html.alix-home-glow .alix-feed-card,
   html.alix-home-glow .alix-feed-card .alix-post-actions > * { transition: none !important; }
+}
+
+/* Keep the story viewer and add action as separate, usable controls. */
+.alix-own-story { position: relative; }
+.alix-own-story-main {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.alix-own-story-add {
+  position: absolute;
+  top: 54px;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+}
+button.alix-own-story-add {
+  top: 43px;
+  right: -11px;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+button.alix-own-story-add::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent, #10b981);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+button.alix-own-story-add svg { position: relative; }
+.alix-own-story-main:focus-visible,
+.alix-own-story-add:focus-visible,
+.alixx-comments-more:focus-visible {
+  outline: 2px solid var(--accent, #16a34a);
+  outline-offset: 3px;
+}
+.alixx-comments-more { min-height: 40px; padding: 8px 0; }
+@media (max-width: 767px) {
+  .alix-own-story-add { top: 58px; }
+  button.alix-own-story-add { top: 47px; }
 }

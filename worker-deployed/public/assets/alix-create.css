@@ -22,7 +22,7 @@
   --cs-shadow: 0 1px 2px rgba(16, 27, 53, 0.05), 0 10px 30px -18px rgba(16, 27, 53, 0.25);
   --cs-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
-html.dark {
+html.dark, html:has(.cs-editor) {
   --cs-bg: #0b1220;
   --cs-surface: #121a2b;
   --cs-surface-2: #1b2740;
@@ -302,7 +302,7 @@ a { color: var(--cs-blue); }
 .cs-phone-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, 0.6); font-size: 12px; padding: 20px; }
 .cs-phone-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 12, 24, 0.25), transparent 30%, rgba(5, 12, 24, 0.72)); pointer-events: none; }
 .cs-phone-cap { position: absolute; left: 12px; right: 12px; bottom: 12px; color: #fff; font-size: 12px; line-height: 1.4; max-height: 40%; overflow: hidden; white-space: pre-wrap; word-break: break-word; z-index: 2; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
-.cs-phone-overlay { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 84%; text-align: center; font-weight: 800; font-size: 17px; line-height: 1.25; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); z-index: 2; word-break: break-word; }
+.cs-phone-overlay { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); padding: 1.5rem 8%; background: linear-gradient(to bottom, transparent, rgba(0,0,0,.96) 1.5rem, rgba(0,0,0,.96) calc(100% - 1.5rem), transparent); text-align: center; font-weight: 800; font-size: 17px; line-height: 1.25; z-index: 2; word-break: break-word; }
 .cs-phone-dots { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 4px; z-index: 3; }
 .cs-phone-dots i { flex: 1; height: 2.5px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); }
 .cs-phone-dots i.is-on { background: #fff; }
@@ -401,3 +401,227 @@ a { color: var(--cs-blue); }
 }
 
 @media (hover: none) { .cs-tile-bottom { opacity: 1; } .cs-tile-shade { opacity: .35; } }
+
+.cs-editor { color-scheme: dark; --cs-studio-edge: #31414b; }
+.cs-editor .cs-panel { background: #131d24; color: #f2fffb; border-color: var(--cs-studio-edge); }
+.cs-editor .cs-panel :is(.cs-input,.cs-select,.cs-textarea,.cs-drop) { background: #1b2933; color: #f2fffb; border-color: var(--cs-studio-edge); }
+.cs-editor .cs-panel :is(.cs-label,.cs-panel-title,.cs-hint,.cs-panel-note,.cs-count,.cs-drop small) { color: #c3d2da; }
+.cs-editor .cs-panel .cs-drop--compact { padding: 8px; min-height: auto; display: flex; justify-content: center; }
+.cs-drop--compact > :is(.cs-drop-ic,b,small) { display: none; }
+.cs-setting { border-top: 1px solid var(--cs-studio-edge); }
+.cs-setting summary { cursor: pointer; padding: 11px 0; font-weight: 650; }
+.cs-setting audio { width: 100%; }
+.cs-mode-nav { display: flex; justify-content: center; gap: 6px; padding: 12px; margin: 12px auto 0; border-radius: 24px; background: #13232d; width: max-content; max-width: 100%; }
+.cs-mode-nav button { min-height: 42px; padding-inline: 15px; border: 0; background: transparent; color: #b2c9d5; border-radius: 22px; font-weight: 650; cursor: pointer; }
+.cs-mode-nav button[aria-current] { background: #185d5b; color: white; }
+@media (max-width: 540px) {
+  .cs-editor { padding-inline: 10px; }
+  .cs-editor .cs-editor-head { gap: 6px; }
+  .cs-editor .cs-editor-head [data-action=save-draft] svg { display: none; }
+  .cs-editor .cs-media { grid-template-columns: repeat(auto-fill,minmax(85px,1fr)); }
+}
+
+.cs-editor-head [data-action=publish] { margin-left: auto; }
+.cs-editor .cs-setting[open] summary { color: #87e4ca; }
+@media (max-width: 540px) { .cs-editor-title { min-width: 92px; } }
+.cs-post-intro { display: grid; grid-template-columns: minmax(84px, 27%) minmax(0, 1fr); align-items: start; gap: 12px; }
+.cs-post-cover { aspect-ratio: 1; overflow: hidden; display: grid; place-items: center; border-radius: 12px; background: #1e2e36; }
+.cs-post-cover :is(img,video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cs-post-intro .cs-field { margin-top: 0; min-width: 0; }
+.cs-post-intro .cs-tools { flex-wrap: wrap; }
+.cs-editor .cs-post-intro textarea { resize: none; min-height: 86px; }
+@media(max-width: 420px) {
+  .cs-post-intro { gap: 8px; }
+  .cs-post-cover button { padding-inline: 4px; font-size: .72rem; }
+}
+
+/* New Post: charcoal composer, joined settings and a device media strip. */
+html:has(.cs-post-intro) {
+  --bg: #121212; --cs-bg: #121212; --cs-ink: #f6f6f6; --cs-muted: #bdbdbd;
+  --cs-surface: #212121; --cs-surface-2: #292929; --cs-line: #383838; --cs-line-strong: #4b4b4b;
+  color-scheme: dark;
+}
+:is(.cs-editor--post,.cs-editor--carousel) {
+  --cs-studio-edge: #424242;
+  max-width: 570px; min-height: 100dvh; display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px calc(env(safe-area-inset-bottom, 0px) + 6px);
+  color: #f7f7f7;
+}
+:is(.cs-editor--post,.cs-editor--carousel) .cs-editor-head {
+  flex-wrap: nowrap; min-height: 47px; margin: 0 0 12px; gap: 10px;
+}
+:is(.cs-editor--post,.cs-editor--carousel) .cs-editor-grid { grid-template-columns: minmax(0,1fr); flex: 1; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-col { gap: 12px; min-height: 100%; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-editor-title { order: 0; min-width: 0; flex: 1; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-editor-title h1 { font-size: 18px; }
+:is(.cs-editor--post,.cs-editor--carousel) :is(.cs-btn--icon,.cs-gallery-control) { background: transparent; border: 0; color: #f7f7f7; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-btn--icon svg { width: 22px; height: 22px; }
+:is(.cs-editor--post,.cs-editor--carousel) [data-action=publish] {
+  min-height: 34px; color: #fff; background: #3359a4; background-image: linear-gradient(125deg,#147bad,#5b48b3) !important;
+  padding-inline: 12px; border: 1px solid #729cee65; border-radius: 9px;
+}
+:is(.cs-editor--post,.cs-editor--carousel) .cs-save-state:not(.is-ok,.is-err) { display: none; }
+.cs-post-intro { grid-template-columns: minmax(90px,34%) minmax(0,1fr); gap: 11px; align-items: stretch; }
+.cs-post-cover { background: #232323; border-radius: 9px; }
+.cs-post-cover video { min-width: 0; }
+.cs-post-intro .cs-field {
+  border: 1px solid #3d3d3d; border-radius: 10px; background: #212121;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.cs-post-intro .cs-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+.cs-editor .cs-post-intro textarea { resize: none; min-height: 78px; flex: 1; padding: 8px; background: transparent; border: 0; color: #fff; }
+.cs-post-intro .cs-field-foot { position: relative; display: block; padding: 2px 7px 5px; margin: 0; }
+.cs-post-intro .cs-tools { flex-wrap: nowrap; overflow-x: auto; min-width: 0; scrollbar-width: none; }
+.cs-post-intro .cs-chip { flex: none; background: #303030; color: #efebe9; border: 0; }
+.cs-post-intro .cs-count { position: absolute; right: 6px; bottom: calc(100% + 2px); background: #212121; opacity: 0; pointer-events: none; }
+.cs-post-intro :is(.cs-field:focus-within .cs-count,.cs-count.is-near,.cs-count.is-over) { opacity: 1; }
+.cs-post-settings { background: #242425; background-image: linear-gradient(145deg,#262728,#212122 75%,#27282a) !important; border: 1px solid #424242; border-radius: 13px; }
+.cs-post-settings .cs-setting { border-color: #414141; }
+.cs-post-settings .cs-setting:first-child { border-top: 0; }
+.cs-post-settings summary { display: flex; align-items: center; gap: 9px; padding: 9px; min-height: 43px; color: #f2f2f2; font-size: 14px; font-weight: 500; }
+.cs-post-settings summary::-webkit-details-marker,.cs-post-preview summary::-webkit-details-marker { display: none; }
+.cs-post-settings summary > span { flex: 1; }
+.cs-post-settings summary > small { max-width: 44%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #dedede; background: #ffffff12; padding: 3px 6px; border-radius: 5px; }
+.cs-post-settings summary svg { width: 21px; height: 21px; flex: none; }
+.cs-post-settings summary svg:last-child { width: 14px; height: 14px; color: #c8c8c8; }
+.cs-post-settings details[open] summary svg:last-child { transform: rotate(90deg); }
+.cs-post-settings .cs-setting:first-child summary svg:first-child { color: #63a9ee; }
+.cs-post-settings .cs-field { padding: 2px 10px 10px; margin: 0; }
+.cs-post-preview > summary { cursor: pointer; list-style: none; color: #d0d0d0; font-size: 12px; padding: 5px 0; min-height: 28px; }
+.cs-post-preview[open] > summary { color: #fff; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery { margin-top: auto; padding: 0; background: transparent; border: 0; box-shadow: none; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery .cs-panel-head { gap: 3px; margin-bottom: 4px; }
+.cs-gallery .cs-panel-head .cs-hint { margin-left: auto; }
+.cs-gallery-control { display: grid; place-items: center; width: 38px; height: 40px; cursor: pointer; }
+.cs-gallery-control svg { width: 21px; height: 21px; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery .cs-drop { min-height: 58px; padding: 8px; background: #202020; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery .cs-drop :is(.cs-drop-ic,b,small,.cs-drop-actions) { display: none; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery .cs-drop::before { content: "Drop media here or use the gallery button"; color: #c5c5c5; font-size: 12px; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery .cs-drop--compact { min-height: 30px; padding: 4px; margin-bottom: 4px; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery .cs-drop--compact::before { content: "Drop more media"; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-media { grid-template-columns: repeat(auto-fill,minmax(92px,1fr)); gap: 4px; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-tile { border-radius: 7px; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-mode-nav { background: #2f2e2c; padding: 2px 10px; margin: 6px 0 0 auto; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-mode-nav button { background: none; color: #c2bfbb; min-height: 38px; font-size: 12px; text-transform: uppercase; position: relative; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-mode-nav [aria-current] { background: none; color: #fff; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-mode-nav [aria-current]::after { content: ""; position: absolute; left: calc(50% - 2px); bottom: 4px; width: 4px; height: 4px; background: #fff; border-radius: 50%; }
+html.dark:has(.cs-post-intro) { --bg: #121212; }
+/* The reference's Share and settings surfaces keep their colors in every theme. */
+html.dark body #cs-root .cs-post-settings { background-image: linear-gradient(145deg,#262728,#212122 75%,#27282a) !important; }
+html.dark body #cs-root :is(.cs-editor--post,.cs-editor--carousel) [data-action=publish] { background-image: linear-gradient(125deg,#147bad,#5b48b3) !important; }
+
+/* Keep the reference layout, with clear edges and legible editor controls. */
+.cs-post-cover { outline: 1px solid #ffffff20; outline-offset: -1px; }
+.cs-post-intro .cs-field:focus-within { overflow: visible; border-color: #79a9ec; }
+.cs-post-intro .cs-chip:hover { background: #3a444c; }
+.cs-post-settings .cs-setting[open] { background-color: #ffffff08; }
+.cs-post-settings :is(summary,.cs-input,.cs-select):focus-visible { outline: 2px solid #91baff; outline-offset: -2px; border-radius: 8px; }
+.cs-music-note { margin: 0; padding: 0 12px 13px; color: #d2d4d5; font-size: 13px; }
+.cs-post-settings .cs-field { display: grid; gap: 5px; }
+.cs-post-settings .cs-field audio { max-width: 100%; }
+.cs-editor--post .cs-gallery .cs-order-badge,.cs-editor--carousel .cs-gallery .cs-order-badge { background: #216ca7; color: #fff; }
+
+/* Give the publishing workspace room to breathe on desktop. */
+@media (min-width: 1024px) {
+  :is(.cs-editor--post,.cs-editor--carousel) {
+    max-width: 1070px;
+    min-height: 0;
+    margin: 36px auto;
+    padding: 22px 28px 20px;
+    border: 1px solid #393b3c;
+    border-radius: 20px;
+    background: #191a1b;
+    box-shadow: 0 20px 65px #0006;
+  }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-editor-head {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #373839;
+  }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-editor-title h1 { font-size: 20px; }
+  :is(.cs-editor--post,.cs-editor--carousel) [data-action=publish] { padding-inline: 20px; min-height: 40px; }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-col {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr);
+    grid-template-areas: "cover caption" "cover settings" "gallery preview";
+    grid-template-rows: auto auto auto;
+    min-height: 0;
+    align-items: start;
+    gap: 16px 24px;
+  }
+  :is(.cs-editor--post,.cs-editor--carousel) :is(.cs-post-caption,.cs-post-intro) { display: contents; }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-post-cover {
+    grid-area: cover;
+    width: 100%;
+    max-height: min(51vh, 460px);
+    aspect-ratio: 1;
+    border-radius: 14px;
+  }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-post-cover button { padding: 12px 18px; }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-post-intro .cs-field {
+    grid-area: caption;
+    min-height: 164px;
+    border-radius: 14px;
+  }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-post-intro textarea { min-height: 118px; padding: 14px; }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-post-settings { grid-area: settings; border-radius: 14px; overflow: hidden; }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-post-settings summary { min-height: 52px; padding-inline: 15px; }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-post-preview { grid-area: preview; border: 1px solid #373839; border-radius: 12px; padding: 8px 12px; }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-gallery { grid-area: gallery; width: 100%; margin: 0; }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-media { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+  :is(.cs-editor--post,.cs-editor--carousel) .cs-mode-nav { margin-top: 20px; }
+}
+
+/* Give the media picker a clear name and enough contrast in the composer. */
+:is(.cs-editor--post,.cs-editor--carousel) .cs-post-cover .cs-add-media {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  width: calc(100% - 16px);
+  min-height: 76px;
+  padding: 9px 4px;
+  background: #075d4d;
+  color: #fff;
+  border: 1px solid #63c9aa;
+  font-size: 12px;
+  font-weight: 700;
+}
+.cs-post-cover .cs-add-media svg { width: 24px; height: 24px; flex: none; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 7px;
+  background: #25353d;
+  color: #fff;
+  border: 1px solid #5a6d73;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.cs-gallery-control svg { width: 19px; height: 19px; flex: none; }
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery .cs-drop::before {
+  content: "Choose Photos or Camera, or drop media here";
+  color: #e1e7e6;
+}
+:is(.cs-editor--post,.cs-editor--carousel) .cs-gallery .cs-drop--compact::before { content: "Add more media"; }
+.cs-add-media:focus-visible, .cs-gallery-control:focus-visible { outline: 3px solid #80e3c5; outline-offset: 2px; }
+@media (forced-colors: active) {
+  .cs-post-cover .cs-add-media, .cs-gallery-control { border: 1px solid ButtonText; }
+}
+
+/* Settings cards keep their contents distinct when expanded. */
+.cs-post-settings .cs-setting summary { transition: background-color .18s ease, color .18s ease; }
+.cs-post-settings .cs-setting summary:hover { background: #ffffff0d; }
+.cs-post-settings .cs-setting[open] { background: #263331; }
+.cs-post-settings .cs-setting[open] summary { color: #d8fff0; }
+.cs-post-settings .cs-setting summary svg:last-child { transition: transform .18s ease; }
+.cs-post-settings .cs-field :is(.cs-input,.cs-select) { min-height: 44px; background: #172827; color: #fff; border-color: #729288; }
+.cs-post-settings .cs-field :is(.cs-input,.cs-select)::placeholder { color: #bbcbc7; opacity: 1; }
+.cs-post-settings .cs-field .cs-label { color: #e0f1eb; }
+@media (prefers-reduced-motion: reduce) { .cs-post-settings .cs-setting summary, .cs-post-settings .cs-setting summary svg:last-child { transition: none; } }

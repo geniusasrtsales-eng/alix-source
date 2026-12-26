@@ -126,6 +126,21 @@
       parsed.end = end;
       found.push(parsed);
     }
+    // Recognize ordinary domains in messages without treating email addresses
+    // or a fragment inside an already-detected URL as a separate link.
+    var bareRe = /(^|[\s([{])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?(?:[/?#][^\s<>"'`]*)?)/gi;
+    while ((m = bareRe.exec(text))) {
+      var bareStart = m.index + m[1].length;
+      var bareText = trimTrailing(m[2]);
+      var bareEnd = bareStart + bareText.length;
+      if (found.some(function (f) { return bareStart < f.end && bareEnd > f.start; })) continue;
+      var parsedBare = parseLink('https://' + bareText, undefined, false);
+      if (!parsedBare) continue;
+      parsedBare.start = bareStart;
+      parsedBare.end = bareEnd;
+      parsedBare.text = bareText;
+      found.push(parsedBare);
+    }
     // Relative ALIX deep links: /u/name, /p/id, /reels/id, /circles/..., /stories/...
     var relRe = /(^|[\s(])(\/(?:u|p|reels|circles|stories)\/[A-Za-z0-9_\-\.\/]+(?:\?[^\s<>"'`]*)?(?:#[^\s<>"'`]*)?)/g;
     while ((m = relRe.exec(text))) {
@@ -170,6 +185,11 @@
     if (window.AlixApp && typeof window.AlixApp.openExternal === 'function') {
       try { window.AlixApp.openExternal(target); return; } catch (e) {}
     }
+    // A direct navigation lets mobile operating systems resolve verified links
+    // to their installed apps, with the ordinary web URL as the fallback.
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      try { location.assign(target); return; } catch (e) {}
+    }
     var win = null;
     try { win = window.open(target, '_blank', 'noopener,noreferrer'); } catch (e) {}
     if (!win) {
@@ -211,14 +231,17 @@
         a.setAttribute('data-internal', '1');
         a.setAttribute('aria-label', 'Open ' + link.text + ' in ALIX');
       } else {
-        a.target = '_blank';
+        a.target = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? '_self' : '_blank';
         a.rel = 'noopener noreferrer nofollow ugc';
         a.setAttribute('data-external', '1');
       }
       a.addEventListener('click', function (event) {
         if (opts.onClick && opts.onClick(link, event) === false) return;
-        event.preventDefault();
         event.stopPropagation();
+        // Native anchor navigation gives the browser an opportunity to resolve
+        // external links to installed apps; the Android bridge uses ACTION_VIEW.
+        if (!link.internal && !(window.AlixApp && typeof window.AlixApp.openExternal === 'function')) return;
+        event.preventDefault();
         openLink(link.href);
       });
       container.appendChild(a);

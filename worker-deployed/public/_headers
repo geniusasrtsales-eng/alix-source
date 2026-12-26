@@ -1,0 +1,3 @@
+/download/*.apk
+  Content-Disposition: attachment
+  X-Content-Type-Options: nosniff

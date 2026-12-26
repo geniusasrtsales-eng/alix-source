@@ -31,7 +31,11 @@ final class CallNotification {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(context, channel)
                 : new Notification.Builder(context);
+        android.os.Bundle extras = new android.os.Bundle();
+        extras.putString(NotificationActionReceiver.EXTRA_CALL_ID, callId);
         builder
+                .addExtras(extras)
+                .setOnlyAlertOnce(true)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(voice ? "Incoming voice call" : "Incoming video call")
                 .setContentText(callerName == null || callerName.isEmpty() ? "ALIX" : callerName)
@@ -72,7 +76,7 @@ final class CallNotification {
         return PendingIntent.getActivity(context, callId == null ? 43 : callId.hashCode() + 43, ring, flags);
     }
 
-    /** A broadcast action for Answer / Decline / Mute on the notification. */
+    /** Answer opens the app directly; Decline and Mute run in the background. */
     private static Notification.Action action(Context context, int icon, String label,
                                               String action, String callId,
                                               String callerName, boolean voice) {
@@ -84,8 +88,10 @@ final class CallNotification {
                 .putExtra(NotificationActionReceiver.EXTRA_CALLER, callerName);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent pending = PendingIntent.getBroadcast(
-                context, (action + callId).hashCode(), intent, flags);
+        PendingIntent pending = NotificationActionReceiver.ANSWER.equals(action)
+                ? PendingIntent.getActivity(context, (action + callId).hashCode(),
+                        NotificationActionReceiver.answerIntent(context, callId, voice ? "voice" : "video"), flags)
+                : PendingIntent.getBroadcast(context, (action + callId).hashCode(), intent, flags);
         return new Notification.Action.Builder(icon, label, pending).build();
     }
 }

@@ -132,7 +132,7 @@
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  color: #0b7a86;
+  color: var(--accent-strong, #0b7a57);
   background: linear-gradient(135deg, rgba(22, 199, 132, 0.16), rgba(37, 99, 235, 0.12));
 }
 #alix-contacts-page .ac-card-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -183,11 +183,11 @@
 #alix-contacts-page .ac-btn:disabled { opacity: 0.55; cursor: default; }
 #alix-contacts-page .ac-btn-primary {
   border-color: transparent;
-  background: linear-gradient(135deg, #16c784, #0ea5a8);
+  background: var(--accent, #16c784);
   color: #041f18;
   box-shadow: 0 1px 3px rgba(22, 199, 132, 0.28);
 }
-#alix-contacts-page .ac-btn-primary:hover { filter: brightness(1.04); background: linear-gradient(135deg, #16c784, #0ea5a8); }
+#alix-contacts-page .ac-btn-primary:hover { filter: brightness(1.04); background: var(--accent, #16c784); }
 #alix-contacts-page .ac-btn-small { height: 30px; padding: 0 10px; font-size: 0.75rem; border-radius: 8px; }
 #alix-contacts-page .ac-btn-danger { color: #c02327; }
 #alix-contacts-page .ac-btn-invite {
@@ -227,7 +227,7 @@ html.dark #alix-contacts-page .ac-btn-invite { color: #6ee7b7; }
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  color: #0b7a86;
+  color: var(--accent-strong, #0b7a57);
   background: linear-gradient(135deg, rgba(22, 199, 132, 0.14), rgba(37, 99, 235, 0.1));
 }
 #alix-contacts-page .ac-quick-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -260,7 +260,7 @@ html.dark #alix-contacts-page .ac-btn-invite { color: #6ee7b7; }
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.06em;
-  color: #0b7a86;
+  color: var(--accent-strong, #0b7a57);
   border-bottom: 1px solid color-mix(in srgb, var(--border, #e2e8f0) 65%, transparent);
   background: color-mix(in srgb, #16c784 4%, var(--surface, #fff));
 }
@@ -286,7 +286,7 @@ html.dark #alix-contacts-page .ac-btn-invite { color: #6ee7b7; }
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: linear-gradient(140deg, #1d6f66, #12284a);
+  background: color-mix(in srgb, var(--accent, #16c784) 35%, #101318);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -400,7 +400,7 @@ html.dark #alix-contacts-page .ac-banner-error { color: #ff9da0; }
   font-weight: 650;
   cursor: pointer;
 }
-#alix-contacts-page .ac-privacy-link:hover { color: #0b7a86; }
+#alix-contacts-page .ac-privacy-link:hover { color: var(--accent-strong, #0b7a57); }
 #alix-contacts-page .ac-privacy-link-icon { display: grid; }
 
 /* Privacy sheet */
@@ -510,3 +510,32 @@ html.dark #alix-contacts-page .ac-banner-error { color: #ff9da0; }
   #alix-contacts-page .ac-toast { animation: none; }
   #alix-contacts-page .ac-switch, #alix-contacts-page .ac-switch-knob { transition: none; }
 }
+
+html.dark #alix-contacts-page .ac-btn-danger { color: #ff9da0; }
+#alix-contacts-page .ac-card-icon,
+#alix-contacts-page .ac-quick-icon {
+  background: color-mix(in srgb, var(--accent, #16c784) 15%, var(--surface));
+}
+
+/* Contacts controls and readable, theme-aware feedback. */
+#alix-contacts-page .ac-icon-btn { width: 44px; height: 44px; }
+#alix-contacts-page .ac-search-box { min-height: 46px; }
+#alix-contacts-page .ac-search-input, #alix-contacts-page .ac-input { font-size: 16px; }
+#alix-contacts-page .ac-search-clear { width: 40px; height: 40px; right: 2px; }
+#alix-contacts-page .ac-quick-text strong { font-size: .84rem; line-height: 1.25; }
+#alix-contacts-page .ac-quick-text span { font-size: .75rem; line-height: 1.4; }
+#alix-contacts-page .ac-switch::before { content: ''; position: absolute; inset: -9px 0; }
+#alix-contacts-page .ac-phone-error { margin: 0; color: #a12132; font-size: .8rem; line-height: 1.4; }
+html.dark #alix-contacts-page .ac-phone-error { color: #ffb3ba; }
+#alix-contacts-page .ac-phone-error:empty { display: none; }
+#alix-contacts-page :is(button,a,input,select,textarea):focus-visible { outline: 2px solid #006e51; outline-offset: 2px; }
+html.dark #alix-contacts-page :is(button,a,input,select,textarea):focus-visible { outline-color: #a4f4d3; }
+#alix-contacts-page .ac-search-box:focus-within { border-color: var(--accent-strong, #0b7a57); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #16c784) 25%, transparent); }
+@media (max-width: 340px) { #alix-contacts-page .ac-quick-btn { padding-inline: 8px; } }
+@media (max-width: 360px) {
+  #alix-contacts-page .ac-number-card { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; }
+  #alix-contacts-page .ac-number-card .ac-card-actions { grid-column: 2; justify-self: start; min-height: 44px; }
+}
+html:not(.dark) #alix-contacts-page :is(.ac-section-sub,.ac-row-local) { color: #58677e; }
+html:not(.dark) #alix-contacts-page .ac-search-input::placeholder { color: #58677e; opacity: 1; }
+html.dark #alix-contacts-page .ac-search-input::placeholder { color: #bcc8d4; opacity: 1; }

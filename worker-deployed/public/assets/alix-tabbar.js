@@ -39,6 +39,9 @@
   var me = null;
   var nav = null;
   var profileLink = null;
+  var mePromise = null;
+  var meCheckedAt = 0;
+  var navIntent = 0;
 
   function injectStyle() {
     if (document.getElementById(STYLE_ID)) return;
@@ -47,6 +50,7 @@
     style.textContent = `
 /* The bundle's tab bar is replaced by the five-tab bar below. */
 nav.alix-bottom-nav { display: none !important; }
+body:is(.alix-route-login, .alix-route-register) :is(#alix-tabbar, #alix-create-fab) { display: none !important; }
 #alix-back-arrow { display: none !important; }
 
 #${NAV_ID} {
@@ -215,7 +219,7 @@ nav.alix-bottom-nav { display: none !important; }
 #${NAV_ID} .atb-badge.is-on { opacity: 1; transform: scale(1); }
 
 .dark #${NAV_ID} .atb-pill {
-  background: #0b1220;
+  background: var(--surface);
   border-color: rgba(255, 255, 255, 0.06);
   box-shadow:
     0 20px 44px -18px rgba(0, 0, 0, 0.85),
@@ -225,7 +229,7 @@ nav.alix-bottom-nav { display: none !important; }
 .dark #${NAV_ID} .atb-item.is-active { color: #34d399; }
 .dark #${NAV_ID} .atb-item.is-active .atb-icon { background: color-mix(in srgb, #34d399 16%, transparent); }
 .dark #${NAV_ID} .atb-item.is-active .atb-bubble { fill: color-mix(in srgb, #34d399 22%, transparent); }
-.dark #${NAV_ID} .atb-badge { background: #3b82f6; box-shadow: 0 0 0 2px #0b1220; }
+.dark #${NAV_ID} .atb-badge { background: #3b82f6; box-shadow: 0 0 0 2px var(--surface); }
 
 /* Pages that show the bar (including profile and search) reserve its space,
    even where the immersive layout normally gives it back. */
@@ -263,18 +267,28 @@ html.alix-tabbar-on #root > .min-h-full {
     // again as soon as it is foregrounded.
     if (document.hidden) return;
     var path = location.pathname || '/';
-    var visible = isVisible(path);
+    var eligible = isVisible(path);
+    if (/^\/(login|register)(\/|$)/.test(path)) {
+      me = null;
+      meCheckedAt = 0;
+    } else if (eligible && !me && Date.now() - meCheckedAt > 5000) {
+      loadMe();
+    }
+    var visible = eligible && !!me;
     nav.classList.toggle('is-visible', visible);
     var fab = document.getElementById('alix-create-fab');
-    // Top-left create shortcut: feed, search, notifications. Profile pages
-    // have their own header controls, and messages has "New group" already.
-    var showFab = visible && !/^\/(u|profile|messages|reels|create|settings|search)(\/|$)/.test(path);
-    if (fab) fab.classList.toggle('on', showFab);
+    // Home owns its create shortcut in the sticky header.
+    if (fab) fab.classList.remove('on');
     document.documentElement.classList.toggle('alix-tabbar-on', visible);
     document.documentElement.classList.toggle('alix-on-profile', /^\/(u|profile)\//.test(path));
     TABS.forEach(function (tab) {
       var link = nav.querySelector('[data-tab="' + tab.key + '"]');
-      if (link) link.classList.toggle('is-active', tab.match(path));
+      if (link) {
+        var active = tab.match(path);
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
     });
   }
 
@@ -287,20 +301,43 @@ html.alix-tabbar-on #root > .min-h-full {
   }
 
   function loadMe() {
-    return fetch('/api/auth/session', { credentials: 'include', headers: { accept: 'application/json' } })
-      .then(function (res) { return res.ok ? res.json() : null; })
+    if (mePromise) return mePromise;
+    meCheckedAt = Date.now();
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 8000);
+    mePromise = fetch('/api/auth/session', {
+      credentials: 'include', headers: { accept: 'application/json' }, signal: controller.signal
+    }).then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
-        var user = (data && (data.user || data)) || null;
-        if (user && (user.username || user.id)) {
+        var user = data && data.user;
+        if (user && user.username && !/^\/(login|register)(\/|$)/.test(location.pathname)) {
           me = user;
           setProfile(user);
+          sync();
+          return user;
         }
-        return me;
-      })
-      .catch(function () { return null; });
+        return null;
+      }).catch(function () { return null; })
+      .finally(function () { clearTimeout(timeout); mePromise = null; });
+    return mePromise;
+  }
+
+  function clearProfilePending() {
+    if (!nav) return;
+    var link = nav.querySelector('[data-tab="profile"]');
+    if (!link) return;
+    link.removeAttribute('aria-busy');
+    var label = link.querySelector('.atb-label');
+    if (label) label.textContent = 'Profile';
   }
 
   function go(path) {
+    if (path === location.pathname + location.search + location.hash) {
+      var scroller = document.querySelector('#alix-search-page');
+      if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (typeof window.AlixNav === 'function') window.AlixNav(path);
     else location.assign(path);
   }
@@ -356,15 +393,21 @@ html.alix-tabbar-on #root > .min-h-full {
       link.addEventListener('click', function (event) {
         event.preventDefault();
         event.stopPropagation();
+        var intent = ++navIntent;
+        clearProfilePending();
         if (tab.key === 'profile') {
           if (me && me.username) {
             go('/u/' + encodeURIComponent(me.username));
             return;
           }
+          link.setAttribute('aria-busy', 'true');
+          label.textContent = 'Opening…';
           loadMe().then(function (user) {
+            if (intent !== navIntent) return;
+            clearProfilePending();
             if (user && user.username) go('/u/' + encodeURIComponent(user.username));
             else toast('Could not open your profile');
-          }).catch(function () { toast('Could not open your profile'); });
+          });
           return;
         }
         go(link.getAttribute('href') || tab.href);
@@ -441,12 +484,14 @@ html.alix-tabbar-on #root > .min-h-full {
     var original = history[name];
     if (typeof original !== 'function') return;
     history[name] = function () {
+      var before = location.pathname;
       var result = original.apply(this, arguments);
-      setTimeout(sync, 0);
+      if (location.pathname !== before) { navIntent += 1; clearProfilePending(); }
+      sync();
       return result;
     };
   });
-  window.addEventListener('popstate', function () { setTimeout(sync, 0); });
+  window.addEventListener('popstate', function () { navIntent += 1; clearProfilePending(); sync(); });
   setInterval(sync, 700);
 
   if (document.readyState === 'loading') {

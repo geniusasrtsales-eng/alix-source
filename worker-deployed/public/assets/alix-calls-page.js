@@ -14,13 +14,15 @@
   if (window.__alixCallsPage) return;
   window.__alixCallsPage = true;
 
-  var CACHE_KEY = 'alix.calls.cache.v1';
+  // Discard the legacy shared cache; call history belongs to the signed-in account.
+  try { localStorage.removeItem('alix.calls.cache.v1'); } catch (e) {}
   var page = null;
+  var rankedRoute = '';
   var state = {
     items: null,
     loading: false,
     error: '',
-    filter: 'all',
+    filter: new URLSearchParams(location.search).get('filter') === 'missed' ? 'missed' : 'all',
     search: '',
     searchOpen: false,
     sheet: null,
@@ -140,25 +142,12 @@
 
   /* ---------------------------------------------------------------- data --- */
 
-  function loadCache() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-      if (raw && Array.isArray(raw.items)) return raw.items;
-    } catch (e) {}
-    return null;
-  }
-
-  function saveCache(items) {
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), items: items.slice(0, 60) }));
-    } catch (e) {}
-  }
-
   function api(path, options) {
     var opts = options || {};
     return fetch(path, {
       method: opts.method || 'GET',
       credentials: 'include',
+      cache: 'no-store',
       headers: opts.body ? { 'content-type': 'application/json' } : { accept: 'application/json' },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     }).then(function (res) {
@@ -178,7 +167,6 @@
     api('/api/calls/history?limit=60').then(function (data) {
       state.items = (data && data.items) || [];
       state.loading = false;
-      saveCache(state.items);
       render();
     }).catch(function (err) {
       state.loading = false;
@@ -214,7 +202,7 @@
   }
 
   function isMissed(item) {
-    return item.direction === 'incoming' && item.myStatus === 'invited' && !item.durationSeconds;
+    return item.status === 'ended' && item.direction === 'incoming' && item.myStatus === 'invited';
   }
 
   function directionLabel(item) {
@@ -224,13 +212,13 @@
   }
 
   function sectionFor(ms) {
-    var d = new Date(ms);
     var now = new Date();
-    var startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    var day = 86400000;
-    if (d.getTime() >= startOfToday) return 'Today';
-    if (d.getTime() >= startOfToday - day) return 'Yesterday';
-    if (d.getTime() >= startOfToday - 7 * day) return 'This week';
+    var start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (ms >= start.getTime()) return 'Today';
+    start.setDate(start.getDate() - 1);
+    if (ms >= start.getTime()) return 'Yesterday';
+    start.setDate(start.getDate() - 6);
+    if (ms >= start.getTime()) return 'This week';
     return 'Earlier';
   }
 
@@ -281,7 +269,8 @@
     back.setAttribute('aria-label', 'Back');
     back.innerHTML = ICON.back;
     back.addEventListener('click', function () {
-      if (history.length > 1) history.back();
+      if (new URLSearchParams(location.search).get('from') === 'contacts') go('/contacts');
+      else if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) history.back();
       else go('/messages');
     });
     var title = el('h1', 'axcp-title', 'Calls');
@@ -346,6 +335,7 @@
     [['all', 'All'], ['incoming', 'Incoming'], ['outgoing', 'Outgoing'], ['missed', 'Missed']].forEach(function (f) {
       var chip = el('button', 'axcp-chip' + (state.filter === f[0] ? ' on' : ''), f[1]);
       chip.type = 'button';
+      chip.setAttribute('aria-pressed', String(state.filter === f[0]));
       chip.addEventListener('click', function () { state.filter = f[0]; render(); });
       filters.appendChild(chip);
     });
@@ -478,7 +468,10 @@
       if (searchWrap) searchWrap.classList.toggle('on', state.searchOpen);
       var chips = page.querySelectorAll('.axcp-chip');
       ['all', 'incoming', 'outgoing', 'missed'].forEach(function (key, index) {
-        if (chips[index]) chips[index].classList.toggle('on', state.filter === key);
+        if (chips[index]) {
+          chips[index].classList.toggle('on', state.filter === key);
+          chips[index].setAttribute('aria-pressed', String(state.filter === key));
+        }
       });
       renderList();
       return;
@@ -582,7 +575,6 @@
 
   function deleteOne(item) {
     state.items = (state.items || []).filter(function (row) { return row.id !== item.id; });
-    saveCache(state.items);
     closeSheet();
     renderList();
     api('/api/calls/history/' + encodeURIComponent(item.id), { method: 'DELETE' }).catch(function () {
@@ -598,7 +590,6 @@
     var backup = state.items;
     var finished = state.items.filter(function (i) { return i.status !== 'active' && i.status !== 'ringing'; });
     state.items = state.items.filter(function (i) { return i.status === 'active' || i.status === 'ringing'; });
-    saveCache(state.items);
     renderList();
     api('/api/calls/history', { method: 'DELETE' }).catch(function () {
       state.items = backup;
@@ -617,13 +608,17 @@
     var on = isCallsRoute();
     document.documentElement.classList.toggle('alix-calls-route', on);
     if (on) {
-      injectStyles();
-      if (!state.items) {
-        var cached = loadCache();
-        if (cached) state.items = cached;
+      var route = location.pathname + location.search;
+      if (rankedRoute !== route) {
+        rankedRoute = route;
+        state.filter = new URLSearchParams(location.search).get('filter') === 'missed' ? 'missed' : 'all';
+        if (state.items) load(true);
       }
+      injectStyles();
       render();
     } else {
+      rankedRoute = '';
+      state.items = null;
       closeSheet();
       if (page && page.parentNode) {
         var leaving = page;

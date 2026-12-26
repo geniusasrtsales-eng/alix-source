@@ -29,16 +29,21 @@
     rtcpMuxPolicy: 'require',
   };
   var RING_TIMEOUT_MS = 75000;
+  var CONNECT_TIMEOUT_MS = 25000;
   // STUN alone only works when at least one side is reachable. Mobile carriers
   // put both ends behind symmetric NAT, so the API hands us short-lived TURN
   // credentials to relay through.
   var iceConfig = ICE;
   var icePromise = null;
+  var iceExpiresAt = 0;
   function loadIce() {
     if (icePromise) return icePromise;
+    if (Date.now() < iceExpiresAt) return Promise.resolve(iceConfig);
+    iceConfig = ICE;
     icePromise = api('/api/calls/ice').then(function (data) {
       var list = (data && data.iceServers) || [];
       if (list.length) {
+        iceExpiresAt = Date.now() + 5 * 60 * 1000;
         iceConfig = {
           iceServers: list,
           iceCandidatePoolSize: 4,
@@ -48,9 +53,8 @@
       }
       return iceConfig;
     }).catch(function () {
-      icePromise = null;
       return iceConfig;
-    });
+    }).finally(function () { icePromise = null; });
     return icePromise;
   }
   // Fetch TURN credentials while the phone is still ringing, so answering only
@@ -89,11 +93,11 @@
   var socketRetry = 0;
   var realtimeDead = false;
   var statePoll = null;
-  var lastRemoteUsers = null;
   var subGen = 0;
   var subRetry = 0;
   var subRetryTimer = null;
   var subscribing = null;
+  var subscribeAgain = false;
   var resetAt = 0;
   var resetBusy = false;
   var resetCount = 0;
@@ -114,7 +118,7 @@
   var call = null;          // { id, callType, peer, status }
   // Central call state machine. The server stays the source of truth; this
   // keeps local transitions explicit and visible to the UI and debug tools.
-  var CALL_STATES = ['idle', 'initiating', 'ringing', 'negotiating', 'connecting', 'connected', 'reconnecting', 'ending', 'ended', 'declined', 'missed', 'failed'];
+  var CALL_STATES = ['idle', 'initiating', 'preparing', 'ringing', 'negotiating', 'connecting', 'connected', 'reconnecting', 'ending', 'ended', 'declined', 'missed', 'failed'];
   var callState = 'idle';
   function setCallState(next, detail) {
     if (CALL_STATES.indexOf(next) === -1 || callState === next) return;
@@ -151,20 +155,29 @@
   function api(path, options) {
     options = options || {};
     var headers = options.body ? { 'content-type': 'application/json' } : {};
+    var controller = new AbortController();
+    var deadline = setTimeout(function () { controller.abort(); }, path === '/api/calls/ice' ? 5000 : 10000);
     return fetch(path, {
+      signal: controller.signal,
       method: options.method || (options.body ? 'POST' : 'GET'),
       credentials: 'same-origin',
       headers: headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
     }).then(function (res) {
-      return res.json().catch(function () { return {}; }).then(function (data) {
+      return res.json().catch(function (err) {
+        if (controller.signal.aborted) throw err;
+        return {};
+      }).then(function (data) {
         if (!res.ok) {
           var msg = (data && data.error && data.error.message) || 'Something went wrong';
           throw new Error(msg);
         }
         return data;
       });
-    });
+    }).catch(function (err) {
+      if (controller.signal.aborted) throw new Error('The call service took too long to respond');
+      throw err;
+    }).finally(function () { clearTimeout(deadline); });
   }
 
   /** SFU mutations on one session must never overlap. */
@@ -194,15 +207,20 @@
     // without a usable path and the call sat on "Connecting". Wait for a relay
     // when one is coming, and give slow networks more time overall.
     var maxWait = typeof cap === 'number' ? cap : 2500;
+    var expectsRelay = (pc.getConfiguration ? pc.getConfiguration().iceServers : []).some(function (server) {
+      return [].concat(server.urls || []).some(function (url) { return /^turns?:/i.test(url); });
+    });
     return new Promise(function (resolve) {
       var done = false;
       var settle = null;
+      var deadline = null;
       function finish() {
         if (done) return;
         done = true;
         pc.removeEventListener('icegatheringstatechange', check);
         pc.removeEventListener('icecandidate', onCandidate);
         if (settle) clearTimeout(settle);
+        if (deadline) clearTimeout(deadline);
         resolve();
       }
       function sdp() {
@@ -219,20 +237,20 @@
       function check() {
         if (pc.iceGatheringState === 'complete') return finish();
         if (/typ relay/.test(sdp())) settleSoon(120);
-        else if (/typ srflx/.test(sdp())) settleSoon(450);
+        else if (!expectsRelay && /typ srflx/.test(sdp())) settleSoon(250);
       }
       function onCandidate(event) {
         var c = event && event.candidate;
         if (!c) return;
         var line = ' ' + c.candidate + ' ';
         if (/ typ relay /.test(line)) settleSoon(120);
-        else if (/ typ srflx /.test(line)) settleSoon(450);
+        else if (!expectsRelay && / typ srflx /.test(line)) settleSoon(250);
       }
       pc.addEventListener('icegatheringstatechange', check);
       pc.addEventListener('icecandidate', onCandidate);
       // Candidates may already be present before the listener is attached.
+      deadline = setTimeout(finish, maxWait);
       check();
-      setTimeout(finish, maxWait);
     });
   }
 
@@ -320,6 +338,12 @@
 .axc-iconbtn svg{width:18px;height:18px}
 .axc-iconbtn:hover{background:#f4f6f8}
 .axc-stage{position:relative;z-index:2;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:filter .3s ease}
+.axc-group-video{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(96px,1fr);gap:3px;overflow:auto;background:#0b1210}
+.axc-group-video[hidden],.axcall-native-pip .axc-group-video{display:none!important}
+.axc-group-tile{position:relative;min-width:0;overflow:hidden;background:#152524;color:#fff;display:grid;place-items:center}
+.axc-group-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.axc-group-tile strong{position:absolute;bottom:6px;left:6px;right:6px;padding:4px 7px;border-radius:7px;background:#101318d9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.axc-group-tile span{font-size:24px;font-weight:700}
 .axc-remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b1210;display:none;z-index:1}
 .axc-hero{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 26px 8px;gap:2px;width:100%;max-width:560px;transition:opacity .3s ease,transform .35s ease}
 .axc-avatar-rings{position:relative;width:clamp(132px,38vw,188px);height:clamp(132px,38vw,188px);display:grid;place-items:center;margin-bottom:18px}
@@ -435,6 +459,29 @@
 .axc-bg-tile.none{display:grid;place-items:center;font-size:12px;color:var(--axc-muted)}
 .axc-mini{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:100000;display:flex;align-items:center;gap:10px;padding:9px 10px 9px 9px;border-radius:20px;background:#fff;border:1px solid var(--axc-line);box-shadow:0 14px 36px rgba(15,31,28,.14);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:var(--axc-ink);max-width:min(300px,84vw);animation:axc-mini-in .24s ease}
 .axc-mini[hidden]{display:none}
+.axc-mini{background:#101b2a;color:#eef5ff;border-color:#2c4058;max-width:calc(100vw - 28px);animation-timing-function:cubic-bezier(.22,1,.36,1)}
+.axc-mini :is(.axc-mini-avatar,.axc-mini-meta){touch-action:none;cursor:grab}
+.axc-mini .axc-mini-avatar{border-radius:50%;border:2px solid transparent}
+.axc-mini.is-speaking .axc-mini-avatar{border-color:#69dbc2}
+.axc-mini .axc-mini-meta small{color:#b6c8dc}
+.axc-mini-meta svg{display:inline-block;width:13px;height:13px;margin-left:4px;vertical-align:-2px}
+.axc-mini .axc-mini-btn{width:36px;height:36px;background:#21354e;color:#e6f2ff;border-color:#3a5678}
+.axc-mini .axc-mini-btn:active{scale:.94}
+.axc-mini .axc-mini-btn[aria-pressed="true"]{background:#295375}
+.axc-mini .axc-mini-btn.end{color:#ffd9dc;background:#6f2936;border-color:#984657}
+.axc-mini-wave{height:8px;display:flex;align-items:center;gap:2px}
+.axc-mini-wave i{width:2px;height:8px;border-radius:2px;background:#69dbc2;transform:scaleY(.22);transition:transform .12s linear}
+.axcall-layer.axcall-native-pip{visibility:visible;opacity:1;display:block;background:#000}
+.axcall-layer.axcall-native-pip .axc-stage{position:absolute;inset:0;width:100%;height:100%;border-radius:0;transform:none}
+.axcall-layer.axcall-native-pip .axc-remote{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:none}
+.axcall-layer.axcall-native-pip > :not(.axc-stage),
+.axcall-layer.axcall-native-pip .axc-stage > :not(.axc-remote,.axc-pip-status,.axc-vwait){display:none!important}
+.axc-pip-status{display:none}
+.axcall-native-pip .axc-pip-status{position:absolute;top:6px;left:6px;z-index:3;display:block;padding:2px 6px;border-radius:10px;background:#101b2ad9;color:#fff;font-size:clamp(7px,4vw,12px)}
+.axc-pip-status:empty{display:none}
+.axcall-native-pip .axc-vwait:not([hidden]){display:flex;inset:0;width:auto;height:auto;align-items:center;justify-content:center;transform:none}
+.axcall-native-pip .axc-stage:not(.has-remote-video) .axc-remote{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.axc-mini,.axc-mini *{animation:none!important;transition:none!important}}
 @keyframes axc-mini-in{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
 .axc-mini-avatar{width:42px;height:42px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(150deg,#d9f5ec,#9fe6d2);color:#0b3b31;font-weight:750;font-size:13px;flex:0 0 auto;position:relative}
 .axc-mini-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -471,6 +518,60 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
 @media (prefers-reduced-motion:reduce){
   .axcall-layer *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }
+
+/* A quiet call surface keeps the person's name and the main actions prominent. */
+.axcall-layer{
+  --axc-ink:#142c2a;--axc-muted:#526c68;--axc-line:#dbe9e4;
+  --axc-surface:#f5f9f7;--axc-surface-2:#e9f1ee;
+  background:var(--axc-surface);
+}
+html.dark .axcall-layer{
+  --axc-ink:#eef2f9;--axc-muted:#b0bac8;--axc-line:#38414c;
+  --axc-surface:#101318;--axc-surface-2:#252a32;
+  --axc-green:#178e6e;--axc-teal:#7ef0c6;
+}
+.axcall-layer .axc-backdrop{opacity:.12;filter:blur(56px) saturate(.7);}
+html.dark .axcall-layer .axc-backdrop{opacity:.17;filter:blur(56px) brightness(.5);}
+.axcall-layer .axc-brand{display:none;}
+.axcall-layer .axc-top{padding:calc(14px + env(safe-area-inset-top,0px)) 18px 8px;gap:8px;}
+.axcall-layer .axc-top-actions{gap:6px;}
+.axcall-layer .axc-iconbtn{width:42px;height:42px;border-radius:50%;box-shadow:none;background:var(--axc-surface-2);color:var(--axc-ink);}
+.axcall-layer .axc-iconbtn:hover{background:var(--axc-line);}
+.axcall-layer .axc-net{background:var(--axc-surface-2);box-shadow:none;}
+.axcall-layer[data-mode="incoming"] .axc-title,
+.axcall-layer[data-mode="outgoing"] .axc-title,
+.axcall-layer[data-mode="incoming"] .axc-net,
+.axcall-layer[data-mode="outgoing"] .axc-net{visibility:hidden;}
+.axcall-layer .axc-hero{gap:4px;padding-inline:24px;}
+.axcall-layer .axc-avatar-rings{margin-bottom:14px;}
+.axcall-layer .axc-avatar{box-shadow:0 10px 32px rgba(8,32,28,.10),0 0 0 4px var(--axc-surface);}
+html.dark .axcall-layer .axc-avatar{background:#205b4c;color:#e6fff6;}
+.axcall-layer .axc-name{font-size:clamp(24px,6.5vw,32px);line-height:1.2;}
+.axcall-layer .axc-status{margin-top:8px;}
+.axcall-layer .axc-wave{height:16px;margin-top:0;order:4;}
+.axcall-layer .axc-wave i{height:13px;}
+.axcall-layer .axc-dock{padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px));gap:12px;}
+.axcall-layer .axc-controls{width:min(100%,380px);padding:14px 12px 10px;gap:12px;border-radius:26px;box-shadow:0 12px 32px rgba(10,25,22,.07);background:var(--axc-surface);}
+html.dark .axcall-layer .axc-controls{box-shadow:none;background:#191d23;}
+.axcall-layer .axc-ctl{color:var(--axc-ink);}
+.axcall-layer .axc-ctl .ring{width:54px;height:54px;border-radius:50%;border:0;}
+.axcall-layer .axc-ctl:hover .ring{background:var(--axc-line);}
+.axcall-layer .axc-ctl .lbl{font-size:11px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;text-align:center;}
+.axcall-layer .axc-ctl.danger{min-width:64px;margin-left:0;}
+.axcall-layer .axc-ctl.danger .ring,.axcall-layer .axc-ctl.decline .ring,.axcall-layer .axc-ctl.accept .ring{width:60px;height:60px;}
+.axcall-layer[data-mode="incoming"] .axc-controls{background:transparent;box-shadow:none;border:0;gap:48px;}
+.axcall-layer[data-mode="incoming"] .axc-ctl.decline{flex:0 0 auto;}
+html.dark .axcall-layer[data-mode="incoming"] .axc-controls{background:transparent;}
+.axcall-layer .axc-replies{justify-content:center;flex-wrap:wrap;}
+.axcall-layer .axc-chip{background:var(--axc-surface-2);color:var(--axc-ink);box-shadow:none;}
+.axcall-layer .axc-chip:hover{background:var(--axc-line);}
+.axcall-layer .axc-sheet-panel,.axcall-layer .axc-sheet-close{background:var(--axc-surface);color:var(--axc-ink);}
+.axcall-layer .axc-sheet-row:hover{background:var(--axc-surface-2);}
+.axcall-layer .axc-vwait{background:var(--axc-surface);color:var(--axc-ink);}
+.axcall-layer :is(button,[role="button"]):focus-visible{outline:3px solid #49cda7;outline-offset:3px;}
+@media(max-width:340px){.axcall-layer .axc-controls{gap:6px;padding-inline:6px}.axcall-layer .axc-ctl .ring{width:48px;height:48px}}
+@media(max-height:560px) and (orientation:portrait){.axcall-layer .axc-hero{padding:0 16px;gap:1px}.axcall-layer .axc-avatar-rings{width:82px;height:82px;margin-bottom:4px}.axcall-layer .axc-avatar{width:72px;height:72px;font-size:28px}.axcall-layer .axc-name{font-size:22px}.axcall-layer .axc-status{margin-top:2px}.axcall-layer .axc-replies{gap:6px;padding-bottom:6px}.axcall-layer .axc-chip{font-size:12px;padding:7px 10px}.axcall-layer .axc-dock{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+@media(max-height:560px) and (orientation:landscape){.axcall-layer .axc-controls{padding:6px}.axcall-layer .axc-ctl .ring{width:44px;height:44px}.axcall-layer .axc-ctl.danger .ring{width:48px;height:48px}.axcall-layer .axc-hero{padding:0 16px;gap:1px}.axcall-layer .axc-avatar-rings{width:64px;height:64px;margin-bottom:4px}.axcall-layer .axc-avatar{width:56px;height:56px;font-size:24px}.axcall-layer .axc-name{font-size:20px}.axcall-layer .axc-status{margin-top:0}.axcall-layer .axc-replies{flex-wrap:nowrap}.axcall-layer .axc-chip{padding:6px 12px}}
 `;
     document.head.appendChild(style);
   }
@@ -480,6 +581,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   /* ---------------------------------------------------------------- */
 
   function startTone(kind) {
+    if (!call || call.status !== 'ringing') return;
     stopTone();
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
@@ -561,7 +663,9 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   var netTimer = null;
   var waveCtx = null;
   var waveTimer = null;
-  var waveAnalysers = [];
+  var nativeSnapshot = '';
+  var nativePip = false;
+  var preparedNativeCall = '';
   var tapTimer = null;
   var lastTapAt = 0;
   var callEnding = false;
@@ -631,25 +735,20 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
 
     var remote = makeEl('video', 'axc-remote');
     remote.autoplay = true;
+    remote.muted = true;
     remote.playsInline = true;
     remote.setAttribute('playsinline', '');
-    remote.setAttribute('webkit-playsinline', '');
-    remote.addEventListener('canplay', function () {
-      if (!remote.srcObject) return;
-      var p = remote.play();
-      if (p && p.catch) p.catch(function () {});
+    var audio = makeEl('audio', '');
+    audio.autoplay = true;
+    audio.hidden = true;
+    // The call owns this audio sink independently of the video and mini UI.
+    document.body.appendChild(audio);
+    remote.addEventListener('leavepictureinpicture', function () {
+      if (call && !callEnding && ui.remote === remote) restoreCall();
     });
-    remote.addEventListener('loadedmetadata', function () {
-      if (!remote.srcObject) return;
-      remote.muted = false;
-      remote.volume = 1;
-      var p = remote.play();
-      if (p && p.catch) p.catch(function () {});
-    });
-    ['playing', 'loadeddata'].forEach(function (name) {
+    ['resize', 'loadeddata', 'playing', 'emptied'].forEach(function (name) {
       remote.addEventListener(name, function () {
-        if (!remote.srcObject) return;
-        setVideoWaiting(false);
+        if (ui.remote === remote) refreshRemotePicture();
       });
     });
 
@@ -667,7 +766,9 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     var nameRow = makeEl('div', 'axc-name');
     var nameText = makeEl('span', 'txt');
     var verified = makeEl('span', 'axcall-verified');
-    verified.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10.5" fill="#0b8f76"/><path d="M7.5 12.4 10.4 15.3 16.5 9.2" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    verified.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="badge" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81C14.67 2.63 13.43 1.75 12 1.75s-2.67.88-3.34 2.19c-1.39-.46-2.9-.2-3.91.81s-1.27 2.52-.81 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.2 2.9.81 3.91s2.52 1.27 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.67-.88 3.34-2.19c1.39.46 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34Z"/><path class="check" d="m10.59 15.58-3.09-3.09 1.41-1.41 1.68 1.68 4.56-4.56 1.41 1.41-5.97 5.97Z"/></svg>';
+    verified.setAttribute('role', 'img');
+    verified.setAttribute('aria-label', 'Verified account');
     verified.style.display = 'none';
     nameRow.appendChild(nameText);
     nameRow.appendChild(verified);
@@ -712,11 +813,17 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     vwait.innerHTML = '<i class="ring"></i><span>Connecting video…</span>';
 
     stage.appendChild(remote);
+    var groupVideo = makeEl('section', 'axc-group-video');
+    groupVideo.hidden = true;
+    groupVideo.setAttribute('aria-label', 'Participant videos');
+    stage.appendChild(groupVideo);
     stage.appendChild(hero);
     stage.appendChild(pip);
     stage.appendChild(nameplate);
     stage.appendChild(reconnect);
     stage.appendChild(vwait);
+    var pipStatus = makeEl('div', 'axc-pip-status');
+    stage.appendChild(pipStatus);
 
     var replies = makeEl('div', 'axc-replies');
     [['Can’t talk right now', 'Can’t talk right now'], ['Call you back', 'I’ll call you back'], ['On my way', 'On my way']].forEach(function (pair) {
@@ -748,6 +855,13 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     var miniTime = makeEl('small', '', 'In call');
     miniMeta.appendChild(miniName);
     miniMeta.appendChild(miniTime);
+    var miniWave = makeEl('span', 'axc-mini-wave', '<i></i><i></i><i></i><i></i><i></i>');
+    miniWave.setAttribute('aria-hidden', 'true');
+    miniMeta.appendChild(miniWave);
+    var miniMute = makeEl('button', 'axc-mini-btn', ICONS.mic);
+    miniMute.type = 'button';
+    miniMute.setAttribute('aria-label', 'Mute microphone');
+    miniMute.addEventListener('click', toggleMute);
     var miniReturn = makeEl('button', 'axc-mini-btn', ICONS.expand);
     miniReturn.type = 'button';
     miniReturn.setAttribute('aria-label', 'Return to call');
@@ -758,21 +872,42 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     miniEnd.addEventListener('click', endCall);
     mini.appendChild(miniAvatar);
     mini.appendChild(miniMeta);
+    mini.appendChild(miniMute);
     mini.appendChild(miniReturn);
     mini.appendChild(miniEnd);
     document.body.appendChild(mini);
+    var miniDrag = null;
+    mini.addEventListener('pointerdown', function (event) {
+      if (event.button !== 0 || event.target.closest('button')) return;
+      var bounds = mini.getBoundingClientRect();
+      miniDrag = { id: event.pointerId, x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+      mini.setPointerCapture(event.pointerId);
+    });
+    mini.addEventListener('pointermove', function (event) {
+      if (!miniDrag || miniDrag.id !== event.pointerId) return;
+      mini.style.left = Math.max(8, Math.min(window.innerWidth - mini.offsetWidth - 8, event.clientX - miniDrag.x)) + 'px';
+      mini.style.top = Math.max(8, Math.min(window.innerHeight - mini.offsetHeight - 8, event.clientY - miniDrag.y)) + 'px';
+      mini.style.right = 'auto';
+      mini.style.bottom = 'auto';
+    });
+    mini.addEventListener('lostpointercapture', function () { miniDrag = null; });
+    window.addEventListener('resize', function resetMiniPosition() {
+      if (!mini.isConnected) { window.removeEventListener('resize', resetMiniPosition); return; }
+      ['left', 'top', 'right', 'bottom'].forEach(function (name) { mini.style.removeProperty(name); });
+    }, { signal: (mini.alixController = new AbortController()).signal });
 
     ui = {
+      groupVideo: groupVideo, groupTiles: new Map(),
       layer: layer, bg: backdrop, stage: stage, primary: stage,
       head: top, top: top, headName: headName, headStatus: headStatus, headTime: headTime,
       time: duration, label: headName, name: nameText,
       avatar: hero, circle: circle, photo: photo, initialsText: initialsText,
       username: username, verified: verified, status: status,
-      remote: remote, localWrap: pip, localVideo: localVideo,
+      remote: remote, audio: audio, localWrap: pip, localVideo: localVideo,
       nameplate: nameplate, plateName: plateName, plateState: plateState,
       hint: hint, controls: controls, dock: dock, wave: wave, net: net, reconnect: reconnect,
-      vwait: vwait,
-      replies: replies, mini: mini, miniAvatar: miniAvatar, miniName: miniName, miniTime: miniTime,
+      vwait: vwait, pipStatus: pipStatus,
+      replies: replies, mini: mini, miniAvatar: miniAvatar, miniName: miniName, miniTime: miniTime, miniMute: miniMute, miniWave: miniWave,
       addBtn: addBtn,
       sideOpen: false
     };
@@ -801,8 +936,13 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     stopNetworkMonitor();
     stopWaveform();
     var mini = document.querySelector('.axc-mini');
-    if (mini) mini.remove();
+    if (mini) { mini.alixController?.abort(); mini.remove(); }
     if (ui.onFsChange) document.removeEventListener('fullscreenchange', ui.onFsChange);
+    if (ui.audio) {
+      ui.audio.pause();
+      ui.audio.srcObject = null;
+      ui.audio.remove();
+    }
     var leaving = ui.layer;
     if (leaving) {
       // Ending a call fades the screen out; rebuilding the UI swaps instantly.
@@ -819,6 +959,12 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   function setAvatar(person) {
     if (!ui.circle) return;
     person = person || {};
+    if (ui.verified) {
+      var badge = window.AlixBadge;
+      var badgeColor = badge ? badge.color(person.badgeColor || person.verificationColor || person.verification_color) : '#1D9BF0';
+      ui.verified.querySelector('.badge').setAttribute('fill', badgeColor);
+      ui.verified.querySelector('.check').setAttribute('fill', badge ? badge.ink(badgeColor) : '#fff');
+    }
     var url = person.avatarUrl || person.avatar_url || '';
     ui.initialsText.textContent = initials(person.fullName || person.username || '');
     if (url) {
@@ -844,13 +990,21 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
         img.src = url;
       }
     }
-    if (ui.miniName) ui.miniName.textContent = person.fullName || person.username || 'ALIX call';
+    if (ui.miniName) {
+      ui.miniName.textContent = person.username ? '@' + person.username : person.fullName || 'ALIX call';
+      if (ui.verified && (person.isVerified || person.is_verified)) {
+        var stamp = ui.verified.cloneNode(true);
+        stamp.style.display = 'inline';
+        stamp.setAttribute('aria-label', 'Verified');
+        ui.miniName.appendChild(stamp);
+      }
+    }
   }
 
   function showAvatar() {
     if (!ui.avatar) return;
     ui.avatar.style.display = 'flex';
-    if (ui.remote) ui.remote.style.display = 'none';
+    if (ui.remote) ui.remote.style.display = ui.remote.srcObject ? 'block' : 'none';
     if (ui.localWrap) ui.localWrap.style.display = 'none';
     if (ui.nameplate) ui.nameplate.style.display = 'none';
     ui.stage.classList.remove('has-remote-video');
@@ -858,6 +1012,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
 
   function showVideo() {
     if (!ui.avatar) return;
+    if (!remotePictureReady()) { showWaiting(); return; }
     ui.avatar.style.display = 'none';
     if (ui.remote) {
       ui.remote.style.display = 'block';
@@ -872,28 +1027,37 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     }
     if (ui.nameplate) ui.nameplate.style.display = 'flex';
     updateNameplate();
-    startWaveform();
+    setVideoWaiting(false);
   }
 
   function showWaiting() {
     if (!ui.avatar) return;
     ui.avatar.style.display = 'flex';
-    if (ui.remote) ui.remote.style.display = 'none';
+    if (ui.remote) ui.remote.style.display = ui.remote.srcObject ? 'block' : 'none';
     var hasCamera = localStream && localStream.getVideoTracks().length && !cameraOff;
     if (ui.localWrap) ui.localWrap.style.display = hasCamera ? 'block' : 'none';
     if (ui.nameplate) ui.nameplate.style.display = 'none';
     ui.stage.classList.remove('has-remote-video');
-    if (call && call.callType === 'video') setVideoWaiting(true);
+    if (call && call.callType === 'video') setVideoWaiting(true, call.videoUnavailable);
   }
 
-  function setVideoWaiting(on) {
+  function setVideoWaiting(on, unavailable) {
     if (!ui || !ui.vwait) return;
     ui.vwait.hidden = !on;
+    if (!on) return;
+    var label = ui.vwait.querySelector('span');
+    var ring = ui.vwait.querySelector('i');
+    if (label) label.textContent = unavailable ? 'Video unavailable · audio can continue' : 'Connecting video…';
+    if (ring) ring.style.display = unavailable ? 'none' : '';
+
   }
 
   function setStatus(text) {
     if (ui.status) ui.status.textContent = text || '';
     if (ui.headStatus) ui.headStatus.textContent = text || '';
+    if (ui.pipStatus) ui.pipStatus.textContent = text || '';
+    if (ui.miniTime && (!timer || text !== 'Connected')) ui.miniTime.textContent = text || '';
+    if (preparedNativeCall) syncNativeCallState(true);
   }
 
   function setHint(text) {
@@ -917,10 +1081,6 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     ui.layer.dataset.mode = mode;
     ui.layer.dataset.type = call && call.callType === 'video' ? 'video' : 'voice';
     if (mode === 'active') {
-      if (!callWasActive) {
-        callWasActive = true;
-        if (window.AlixSound) window.AlixSound.play('callConnect');
-      }
       ui.layer.classList.remove('axc-chrome-hidden');
       armChromeTimer(0);
     } else {
@@ -930,11 +1090,39 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     renderPeople();
   }
 
+  function updateCallRoster(data) {
+    if (!call || !data) return;
+    if (data.participants) {
+      call.participants = data.participants;
+      call.rosterRevision = (call.rosterRevision || 0) + 1;
+      var activePeers = new Set(data.participants.filter(function (p) { return p.status === 'joined'; }).map(function (p) { return p.userId; }));
+      if (remoteStream) remoteStream.getTracks().forEach(function (track) {
+        if (!track.alixUserId || activePeers.has(track.alixUserId)) return;
+        remoteStream.removeTrack(track);
+        if (track.kind === 'audio' && ui.audio?.srcObject) ui.audio.srcObject.removeTrack(track);
+      });
+      if (call.isGroup || data.isGroup) selectPrimaryVideo();
+    }
+    if (data.isGroup) call.isGroup = true;
+    renderPeople();
+  }
+
   function renderPeople() {
-    if (!ui.peopleList) return;
     var list = (call && call.participants) || [];
     var selfId = me && me.id;
-    ui.peopleList.innerHTML = '';
+    if (ui.addBtn) {
+      var joined = list.filter(function (p) { return p.status === 'joined'; }).length;
+      var waiting = list.filter(function (p) { return p.status === 'invited'; }).length;
+      var summary = joined + ' in call' + (waiting ? ', ' + waiting + ' invited' : '');
+      ui.addBtn.setAttribute('aria-label', 'Call people: ' + summary);
+      ui.addBtn.title = summary;
+    }
+    renderGroupVideo(list);
+    if (!ui.peopleList || !ui.peopleList.isConnected) return;
+    var signature = JSON.stringify([list, muted]);
+    if (ui.peopleList.dataset.roster === signature) return;
+    ui.peopleList.dataset.roster = signature;
+    ui.peopleList.replaceChildren();
     list.forEach(function (p) {
       var person = p.user || {};
       var isSelf = selfId && p.userId === selfId;
@@ -953,7 +1141,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       var strong = makeEl('b');
       strong.textContent = isSelf ? 'You' : person.fullName || person.username || 'Guest';
       var small = makeEl('small');
-      small.textContent = p.status === 'joined' ? 'In call' : p.status === 'invited' ? 'Ringing' : p.status === 'declined' ? 'Declined' : p.status === 'left' ? 'Left' : 'In call';
+      small.textContent = p.status === 'joined' ? 'In call' : p.status === 'invited' ? 'Invited · waiting to join' : p.status === 'declined' ? 'Declined' : p.status === 'left' ? 'Left' : 'In call';
       meta.appendChild(strong);
       meta.appendChild(small);
       row.appendChild(av);
@@ -1027,25 +1215,22 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       renderPeople();
       var addWrap = makeEl('div');
       body.appendChild(addWrap);
-      loadInvitable(addWrap);
+      loadInvitable(addWrap, "No other contacts are available to invite.");
     });
   }
 
   function openInviteSheet() {
-    openSheet('Add people', function (body) {
-      var wrap = makeEl('div');
-      body.appendChild(wrap);
-      loadInvitable(wrap, 'Everyone in this conversation is already in the call.');
-    });
+    openPeopleSheet();
   }
 
   function loadInvitable(container, emptyText) {
-    if (!call) return;
+    if (!canPlayCallMedia()) return;
+    var owner = call;
     var detail = call.conversationId
       ? api('/api/conversations/' + call.conversationId).catch(function () { return null; })
       : Promise.resolve(null);
     Promise.all([detail, api('/api/conversations').catch(function () { return null; })]).then(function (results) {
-      if (!call || !container.parentNode) return;
+      if (call !== owner || !container.isConnected) return;
       var people = [];
       var seen = {};
       function add(person) {
@@ -1106,19 +1291,26 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   }
 
   function invitePerson(person, row) {
-    if (!call || !person || !person.id) return;
+    if (!canPlayCallMedia() || !person || !person.id) return;
+    var owner = call;
     row.disabled = true;
     row.classList.add('is-busy');
     api('/api/calls/' + call.id + '/invite', { body: { participantIds: [person.id] } })
       .then(function (res) {
-        if (res && res.call) call.participants = res.call.participants || call.participants;
-        renderPeople();
+        if (call !== owner) return;
+        updateCallRoster(res && res.call);
+        if (!res || !res.invited) {
+          var listed = (call.participants || []).some(function (part) { return part.userId === person.id; });
+          if (listed) { row.remove(); toast('This person is already listed in the call'); return; }
+          throw new Error('This person could not be invited');
+        }
         renderLiveControls();
-        toast('Added ' + (person.fullName || person.username || 'them') + ' to the call');
+        toast('Ringing ' + (person.fullName || person.username || 'them'));
         row.remove();
       })
       .catch(function (err) {
         row.disabled = false;
+        if (call !== owner) return;
         row.classList.remove('is-busy');
         toast((err && err.message) || 'Could not add to the call');
       });
@@ -1128,13 +1320,24 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     openPeopleSheet();
   }
 
+  function nativeSpeaker() {
+    return window.AlixApp && typeof window.AlixApp.setSpeakerphone === 'function';
+  }
+
+  function speakerIsOff() {
+    return nativeSpeaker() && typeof window.AlixApp.isSpeakerphoneOn === 'function'
+      ? !window.AlixApp.isSpeakerphoneOn() : speakerMuted;
+  }
+
   function toggleSpeaker() {
+    if (nativeSpeaker()) {
+      window.AlixApp.setSpeakerphone(speakerIsOff());
+      // Android applies the route on the UI thread.
+      setTimeout(function () { if (call) renderLiveControls(); }, 180);
+      return;
+    }
     speakerMuted = !speakerMuted;
-    if (ui.remote) ui.remote.muted = speakerMuted;
-    if (ui.localVideo) ui.localVideo.muted = true;
-    try {
-      if (window.AlixApp && window.AlixApp.setSpeakerphone) window.AlixApp.setSpeakerphone(!speakerMuted);
-    } catch (e) {}
+    playRemoteAudio();
     renderLiveControls();
   }
 
@@ -1153,6 +1356,9 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       var list = makeEl('div', 'axc-sheet-list');
       list.appendChild(sheetRow(ICONS.users, 'People', (call && call.participants || []).length + ' in this call', function () { var s = ui.layer.querySelector('.axc-sheet'); if (s) s.remove(); openPeopleSheet(); }));
       list.appendChild(sheetRow(ICONS.speaker, 'Audio output', 'Speaker, earpiece or Bluetooth', function () { var s = ui.layer.querySelector('.axc-sheet'); if (s) s.remove(); openAudioSheet(); }));
+      if (call && call.callType === 'video' && call.status === 'active' && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+        list.appendChild(sheetRow(ICONS.share, sharingScreen ? 'Stop sharing' : 'Share screen', 'Share your screen in this call', function () { var s = ui.layer.querySelector('.axc-sheet'); if (s) s.remove(); toggleShare(); }));
+      }
       list.appendChild(sheetRow(ICONS.image, 'Call background', 'Personalise your call screen', function () { var s = ui.layer.querySelector('.axc-sheet'); if (s) s.remove(); openBgPicker(); }));
       list.appendChild(sheetRow(ICONS.expand, 'Full screen', document.fullscreenElement ? 'Exit full screen' : 'Use the whole display', function () { toggleFullscreen(); }));
       list.appendChild(sheetRow(ICONS.minimize, 'Minimise call', 'Keep talking while you use ALIX', function () { minimizeCall(); }));
@@ -1174,7 +1380,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
           list.appendChild(sheetRow(ICONS.speaker, label, active ? 'Selected' : 'Tap to use', function () {
             setAudioOutput(deviceId);
             speakerMuted = false;
-            if (ui.remote) ui.remote.muted = false;
+            playRemoteAudio();
             var s = ui.layer.querySelector('.axc-sheet');
             if (s) s.remove();
             renderLiveControls();
@@ -1195,7 +1401,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   }
 
   function setAudioOutput(deviceId) {
-    [ui.remote, ui.localVideo].forEach(function (video) {
+    [ui.audio].forEach(function (video) {
       if (!video || typeof video.setSinkId !== 'function') return;
       video.setSinkId(deviceId).catch(function () {});
     });
@@ -1211,6 +1417,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     var btn = makeEl('button', 'axc-ctl' + (extra ? ' ' + extra : ''));
     btn.type = 'button';
     btn.setAttribute('aria-label', label);
+    if (label === 'Mute' || label === 'Unmute' || label === 'Camera off' || label === 'Camera on' || label === 'Speaker' || label === 'Sound on') btn.setAttribute('aria-pressed', extra === 'off' ? 'true' : 'false');
     btn.title = label;
     var ring = makeEl('span', 'ring', icon);
     var txt = makeEl('span', 'lbl');
@@ -1271,7 +1478,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     if (chromeTimer) clearTimeout(chromeTimer);
     if (!ui.layer || ui.layer.dataset.mode !== 'active') return;
     chromeTimer = setTimeout(function () {
-      if (!ui.layer || !call || call.status === 'ringing' || document.visibilityState !== 'visible') return;
+      if (!ui.layer || !call || !timer || document.visibilityState !== 'visible') return;
       if (ui.layer.querySelector('.axc-sheet')) return;
       ui.layer.classList.add('axc-chrome-hidden');
     }, delay === 0 ? 4200 : delay);
@@ -1478,55 +1685,85 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
 
   function startWaveform() {
     stopWaveform();
-    if (!ui.wave) return;
+    if (!remoteStream || !remoteStream.getAudioTracks().length || !ui.wave) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) { ui.wave.classList.add('is-animated'); return; }
+      if (!Ctx) return;
       waveCtx = new Ctx();
-      var add = function (stream) {
-        if (!stream) return;
-        try {
-          var src = waveCtx.createMediaStreamSource(stream);
-          var analyser = waveCtx.createAnalyser();
-          analyser.fftSize = 256;
-          src.connect(analyser);
-          waveAnalysers.push(analyser);
-        } catch (e) {}
-      };
-      add(localStream);
-      add(remoteStream);
-      if (!waveAnalysers.length) { ui.wave.classList.add('is-animated'); return; }
-      var data = new Uint8Array(128);
+      var analyser = waveCtx.createAnalyser();
+      analyser.fftSize = 256;
+      waveCtx.createMediaStreamSource(remoteStream).connect(analyser);
+      if (waveCtx.state === 'suspended') waveCtx.resume().catch(function () {});
+      var samples = new Float32Array(analyser.fftSize);
+      var bars = Array.from(ui.wave.querySelectorAll('i')).concat(Array.from(ui.miniWave.querySelectorAll('i')));
+      var level = 0;
       waveTimer = setInterval(function () {
-        if (!ui.wave) return;
-        var bars = ui.wave.querySelectorAll('i');
-        var energy = 0;
-        waveAnalysers.forEach(function (analyser) {
-          analyser.getByteFrequencyData(data);
-          var sum = 0;
-          for (var i = 0; i < data.length; i += 1) sum += data[i];
-          energy = Math.max(energy, sum / data.length);
+        if (document.hidden || nativePip || !waveCtx || waveCtx.state !== 'running') return;
+        analyser.getFloatTimeDomainData(samples);
+        var sum = 0;
+        for (var i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+        var rms = Math.sqrt(sum / samples.length);
+        level = level * 0.45 + Math.min(1, rms * 8) * 0.55;
+        if (ui.mini) ui.mini.classList.toggle('is-speaking', level > 0.11);
+        bars.forEach(function (bar, idx) {
+          bar.style.transform = 'scaleY(' + (0.18 + level * (idx % 3 === 1 ? 0.82 : 0.52)).toFixed(2) + ')';
         });
-        var level = Math.min(1, energy / 90);
-        for (var b = 0; b < bars.length; b += 1) {
-          var factor = 0.18 + level * (0.45 + Math.random() * 0.55);
-          bars[b].style.transform = 'scaleY(' + factor.toFixed(2) + ')';
-        }
-      }, 140);
-    } catch (e) {
-      if (ui.wave) ui.wave.classList.add('is-animated');
-    }
+      }, 85);
+    } catch (e) { stopWaveform(); }
   }
 
   function stopWaveform() {
     if (waveTimer) clearInterval(waveTimer);
     waveTimer = null;
-    waveAnalysers = [];
     if (waveCtx) {
-      try { waveCtx.close(); } catch (e) {}
+      try { waveCtx.close().catch(function () {}); } catch (e) {}
       waveCtx = null;
     }
-    if (ui.wave) ui.wave.classList.remove('is-animated');
+    if (ui.mini) ui.mini.classList.remove('is-speaking');
+    if (ui.miniWave) ui.miniWave.querySelectorAll('i').forEach(function (bar) { bar.style.removeProperty('transform'); });
+    if (ui.wave) ui.wave.querySelectorAll('i').forEach(function (bar) { bar.style.removeProperty('transform'); });
+  }
+
+  function canPlayCallMedia() {
+    return call && (call.status === 'accepted' || call.status === 'active');
+  }
+
+  function stopConnectDeadline(owner) {
+    if (!owner) return;
+    clearTimeout(owner.connectDeadline);
+    owner.connectDeadline = null;
+  }
+
+  function startConnectDeadline(owner) {
+    if (owner.connectDeadline || callWasActive) return;
+    owner.connectDeadline = setTimeout(function () {
+      owner.connectDeadline = null;
+      if (call !== owner || callWasActive || callEnding) return;
+      dbg('connect-timeout', { publish: pcPub?.connectionState, subscribe: pcSub?.connectionState });
+      toast('Could not connect the call. Please try again.');
+      hangUp('ended');
+    }, CONNECT_TIMEOUT_MS);
+  }
+
+  function updateConnectedState() {
+    if (!canPlayCallMedia() || !pcPub || !pcSub ||
+        pcPub.connectionState !== 'connected' || pcSub.connectionState !== 'connected' ||
+        !remoteStream || !remoteStream.getAudioTracks().some(function (track) {
+          return track.readyState === 'live' && !track.muted;
+        })) return;
+    stopConnectDeadline(call);
+    clearTimeout(ringTimer);
+    stopTone();
+    if (!timer) {
+      callWasActive = true;
+      if (window.AlixSound) window.AlixSound.play('callConnect');
+      startTimer();
+      armChromeTimer(0);
+    }
+    if (callState !== 'connected') setCallState('connected', 'audio-ready');
+    setStatus('Connected');
+    setHint('');
   }
 
   function startTimer() {
@@ -1539,11 +1776,11 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       var text = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
       if (ui.time) ui.time.textContent = text;
       if (ui.headTime) ui.headTime.textContent = '· ' + text;
-      if (ui.miniTime) ui.miniTime.textContent = text;
+      if (ui.miniTime && callState === 'connected') ui.miniTime.textContent = text;
     }, 1000);
     if (ui.time) ui.time.textContent = '00:00';
     if (ui.headTime) ui.headTime.textContent = '· 00:00';
-    if (ui.miniTime) ui.miniTime.textContent = 'In call';
+    if (ui.miniTime) ui.miniTime.textContent = '00:00';
   }
 
   function stopTimer() {
@@ -1555,12 +1792,17 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   function minimizeCall() {
     if (!ui.layer || !call || call.status === 'ringing') return;
     try {
-      if (call.callType === 'video' && ui.remote && ui.remote.requestPictureInPicture && document.pictureInPictureEnabled && !document.pictureInPictureElement) {
+      if (remotePictureReady() && window.AlixApp && window.AlixApp.supportsCallPictureInPicture &&
+          window.AlixApp.supportsCallPictureInPicture()) {
+        syncNativeCallState(true);
+        window.AlixApp.enterCallPictureInPicture();
+      } else if (remotePictureReady() && ui.remote.requestPictureInPicture && document.pictureInPictureEnabled && !document.pictureInPictureElement) {
         ui.remote.requestPictureInPicture().catch(function () {});
       }
     } catch (e) {}
     ui.layer.classList.add('axcall-minimized');
-    if (ui.mini) ui.mini.hidden = false;
+    if (ui.mini) ui.mini.hidden = nativePip;
+    syncMiniControls();
     if (chromeTimer) { clearTimeout(chromeTimer); chromeTimer = null; }
   }
 
@@ -1604,35 +1846,25 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     if (!ui.controls || !call) return;
     ui.controls.innerHTML = '';
     var video = call.callType === 'video';
-    var active = call.status === 'active';
-    var many = (call.participants || []).length > 2;
+    var active = canPlayCallMedia();
 
     ui.controls.appendChild(button(muted ? ICONS.micOff : ICONS.mic, muted ? 'Unmute' : 'Mute', muted ? 'off' : '', toggleMute));
 
     if (video) {
       ui.controls.appendChild(button(cameraOff ? ICONS.camOff : ICONS.cam, cameraOff ? 'Camera on' : 'Camera off', cameraOff ? 'off' : '', toggleCamera));
-      ui.controls.appendChild(button(ICONS.flip, 'Flip', '', toggleFacing));
-      if (active && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
-        ui.controls.appendChild(button(ICONS.share, sharingScreen ? 'Stop' : 'Share', sharingScreen ? 'on' : '', toggleShare));
-      }
+      ui.controls.appendChild(button(ICONS.flip, 'Flip', '', function () { if (canPlayCallMedia()) toggleFacing(); }));
     } else {
-      ui.controls.appendChild(button(speakerMuted ? ICONS.speakerOff : ICONS.speaker, speakerMuted ? 'Sound on' : 'Speaker', speakerMuted ? 'off' : '', toggleSpeaker));
-      ui.controls.appendChild(button(ICONS.bluetooth, 'Audio', '', openAudioSheet));
+      ui.controls.appendChild(button(speakerIsOff() ? ICONS.speakerOff : ICONS.speaker, nativeSpeaker() ? (speakerIsOff() ? 'Use speaker' : 'Use earpiece') : (speakerMuted ? 'Sound on' : 'Mute sound'), speakerIsOff() ? 'off' : '', toggleSpeaker));
     }
 
-    if (many) {
-      ui.controls.appendChild(button(ICONS.users, 'People', '', toggleSidebar));
-    } else {
-      ui.controls.appendChild(button(ICONS.users, 'People', '', openPeopleSheet));
-    }
-
-    ui.controls.appendChild(button(ICONS.hangup, active ? 'End call' : 'Cancel', 'danger', endCall));
+    ui.controls.appendChild(button(ICONS.hangup, active ? (call.isGroup ? 'Leave call' : 'End call') : 'Cancel', 'danger', endCall));
 
     if (ui.addBtn) {
       ui.addBtn.style.display = (call.status === 'ringing' || !call.conversationId) ? 'none' : '';
     }
     if (ui.localVideo) ui.localVideo.style.transform = sharingScreen ? 'none' : 'scaleX(-1)';
     updateNameplate();
+    renderPeople();
   }
 
   function renderIncomingControls() {
@@ -1653,8 +1885,10 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     // Poll fast while the call is still being set up so the second person
     // appears almost immediately, then back off once audio is flowing.
     (function tick() {
-      syncCallState();
-      var settled = call && call.status === 'active' && remoteStream && remoteStream.getAudioTracks().length;
+      if (navigator.onLine !== false) syncCallState();
+      var settled = call && call.status === 'active' && remoteStream &&
+        remoteStream.getAudioTracks().some(function (track) { return track.readyState === 'live' && !track.muted; }) &&
+        (call.callType !== 'video' || remotePictureReady() || call.videoUnavailable);
       statePoll = setTimeout(tick, settled ? 2500 : 600);
     })();
   }
@@ -1668,38 +1902,49 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   // radio is off.
   window.addEventListener('online', function () {
     if (!call) return;
-    setStatus(call.callType === 'video' ? 'Connected' : 'Connected');
-    if (call.status === 'ringing') return;
-    try { scheduleRepublish(); } catch (e) {}
-    if (!resetBusy && resetCount < 6) {
-      resetCount += 1;
-      restartSubscriber();
+    if (!canPlayCallMedia()) return;
+    ensureRealtime();
+    syncCallState();
+    if (pcPub && pcSub && pcPub.connectionState === 'connected' && pcSub.connectionState === 'connected') {
+      updateConnectedState();
+      return;
+    }
+    setCallState('reconnecting', 'online');
+    setStatus('Reconnecting…');
+    if (!republishBusy) { republishCount = 0; lastRepublishAt = 0; }
+    if (!resetBusy) resetCount = 0;
+    if (!pcPub || ['failed', 'closed'].includes(pcPub.connectionState)) scheduleRepublish();
+    if ((!pcSub || ['failed', 'closed'].includes(pcSub.connectionState)) && !resetBusy && resetCount < 6) {
+      retryFailedSubscriber(call);
     }
   });
   window.addEventListener('offline', function () {
     if (!call) return;
+    setCallState('reconnecting', 'offline');
     setStatus('Waiting for network…');
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible' || !call) return;
-    if (call.status === 'ringing') return;
-    if (pcSub) serial(function () { return syncSubscriptions(); });
-    if (remoteStream && remoteStream.getAudioTracks().length && ui && ui.remote) {
-      ui.remote.muted = false;
-      var p = ui.remote.play();
-      if (p && p.catch) p.catch(function () { armAudioUnlock(); });
+    resumeCallPlayback();
+    if (document.visibilityState === 'visible' && canPlayCallMedia() && pcSub) {
+      serial(function () { return syncSubscriptions(); });
     }
   });
 
   function syncCallState() {
     if (!call) { stopStateSync(); return; }
     var id = call.id;
+    var owner = call;
+    if (owner.syncing) return;
+    owner.syncing = true;
+    var rosterRevision = owner.rosterRevision;
     api('/api/calls/' + id).then(function (data) {
       if (!call || call.id !== id || !data || !data.call) return;
       var server = data.call;
-      call.participants = server.participants || [];
+      var wasGroup = call.isGroup;
+      if (owner.rosterRevision === rosterRevision) updateCallRoster(server);
+      if (!wasGroup && call.isGroup && canPlayCallMedia()) renderLiveControls();
       lastServerCall = { at: Date.now(), call: server };
-      if (server.tracks && server.tracks.length) seedTracks(server);
+      seedTracks(server);
       if (server.status === 'ended') {
         if (call.status !== 'ended' && !callEnding) {
           call.status = 'ended';
@@ -1711,24 +1956,10 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       var peerJoined = others.some(function (p) { return p.status === 'joined'; });
       var peerPublished = (server.tracks || []).some(function (t) { return !me || t.userId !== me.id; });
 
-      // A new participant publishing mid-call is rebuilt as one clean
-      // subscribe session. Incremental renegotiation could leave an existing
-      // participant's tracks stranded, which looked like people being dropped.
-      var remoteUsers = (server.tracks || [])
-        .filter(function (t) { return !me || t.userId !== me.id; })
-        .map(function (t) { return t.userId; })
-        .sort();
-      var newPeer = lastRemoteUsers !== null && lastRemoteUsers.length > 0 && remoteUsers.some(function (uid) {
-        return lastRemoteUsers.indexOf(uid) === -1;
-      });
-      if (lastRemoteUsers === null || remoteUsers.join('|') !== lastRemoteUsers.join('|')) {
-        lastRemoteUsers = remoteUsers;
-        if (newPeer && call.status !== 'ringing' && pcSub) restartSubscriber();
-      }
-
       // Sending side self-heal: if our uplink dies the other person hears
       // nothing while we still look "connected". Rebuild the publish session.
-      if (call.status !== 'ringing' && pcPub) {
+      if (canPlayCallMedia() && !pcPub && localStream && !republishBusy) scheduleRepublish();
+      if (canPlayCallMedia() && pcPub) {
         var pubState = pcPub.connectionState;
         if (pubState === 'failed' || pubState === 'closed') {
           scheduleRepublish();
@@ -1743,12 +1974,8 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       // Receiving side: a failed transport never recovers on its own, but a
       // fast retry storm made the joining side look like it kept "reconnecting"
       // while the other one was already live. Rebuild with a grace period.
-      if (pcSub && pcSub.connectionState === 'failed' && !resetBusy && resetCount < 6) {
-        if (!resetAt) resetAt = Date.now();
-        if (Date.now() - resetAt > 6000) {
-          resetCount += 1;
-          resetSubscriber();
-        }
+      if (canPlayCallMedia() && !pcSub && !resetBusy && !call.subscribing && resetCount < 6) {
+        retryFailedSubscriber(owner);
       }
 
       // The callee may have accepted from the Android notification before the
@@ -1756,22 +1983,17 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       // from ringing to the live call instead of ringing forever.
       var mine = (server.participants || []).find(function (p) { return me && p.userId === me.id; });
       if (call.role === 'callee' && (call.status === 'ringing' || call.status === 'answering') &&
-          (server.status === 'active' || server.status === 'ended' || (mine && mine.status === 'joined'))) {
+          (mine && mine.status === 'joined')) {
         if (server.status !== 'ended') {
           clearTimeout(ringTimer);
           stopTone();
           call.status = 'active';
+          quietIncomingAlert(call);
           setCallState('connecting', 'callee-accepted');
+          setStatus('Connecting…');
           setMode('active');
           renderLiveControls();
-          if (ui.remote && remoteStream) {
-            ui.remote.muted = false;
-            ui.remote.volume = 1;
-            try {
-              var preJoin = ui.remote.play();
-              if (preJoin && preJoin.catch) preJoin.catch(function () { armAudioUnlock(); });
-            } catch (e) { armAudioUnlock(); }
-          }
+          resumeCallPlayback();
           call.mediaPromise = call.mediaPromise || getMedia(call.callType);
           connectMedia(call.mediaPromise).catch(function () {});
         }
@@ -1780,16 +2002,15 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       // The caller learns the answer here even when the socket is down.
       if (call.role === 'caller' && call.status === 'ringing' && (server.status === 'active' || peerJoined)) {
         call.status = 'accepted';
+        setCallState('connecting', 'peer-accepted');
+        setMode('active');
+        renderLiveControls();
         stopTone();
         setStatus(call.callType === 'video' ? 'Connecting video…' : 'Connecting…');
         connectMedia();
       }
 
-      // Never count time before the other side actually joined.
-      if (call.status === 'active' && peerJoined && !timer) startTimer();
-      // Keep subscribing until the peer's audio actually arrives. The call
-      // timer is not a reliable signal here: it starts as soon as the other
-      // person joins, which can be before their tracks exist.
+      updateConnectedState();
       // A subscribed track can still be silent: if the publisher rebuilt its
       // session the old subscription stays "live" but never delivers audio.
       // Treat a muted or ended remote audio track as missing so the watchdog
@@ -1798,23 +2019,57 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       var hasRemoteAudio = audioTracks.some(function (t) {
         return !t.muted && t.readyState === 'live';
       });
-      if (call.status !== 'ringing' && pcSub && !hasRemoteAudio) {
-        serial(function () { return syncSubscriptions(); });
+      if (canPlayCallMedia() && pcSub) {
+        resumeCallPlayback();
+        if (!subRetryTimer && !subscribing && (server.tracks || []).some(function (track) {
+          return track.userId !== (me && me.id) && !subscribed[track.trackName + '|' + track.sessionId];
+        })) syncSubscriptions();
+      }
+      if (canPlayCallMedia() && call.callType === "video") watchRemoteVideo(owner, server.tracks || [], hasRemoteAudio);
+      var stale = pcSub && ['failed', 'disconnected', 'closed'].includes(pcSub.connectionState);
+      if (canPlayCallMedia() && pcSub && (!hasRemoteAudio || stale)) {
         if (!resetAt) resetAt = Date.now();
         // Wait for the peer to publish before judging the subscriber stale; the
         // first rebuild gets 9s, later ones 14s. This keeps the side that is
         // still joining from tearing down a session the other side just filled.
-        var grace = resetCount === 0 ? 9000 : 14000;
-        var stale = pcSub.connectionState === 'failed' || pcSub.connectionState === 'disconnected';
-        if (Date.now() - resetAt > grace && !resetBusy && resetCount < 6 && (peerPublished || stale)) {
-          resetCount += 1;
-          resetSubscriber();
+        var grace = stale ? 6000 : resetCount === 0 ? 9000 : 14000;
+        if (Date.now() - resetAt > grace && (peerPublished || stale)) {
+          retryFailedSubscriber(owner);
         }
-      } else if (hasRemoteAudio) {
+      } else if (hasRemoteAudio && pcSub?.connectionState === 'connected') {
         resetAt = 0;
         resetCount = 0;
       }
-    }).catch(function () {});
+    }).catch(function () {}).finally(function () { owner.syncing = false; });
+  }
+
+  function watchRemoteVideo(owner, tracks, hasAudio) {
+    if (!hasAudio) return;
+    var key = tracks.filter(function (track) { return track.kind === 'video' && track.userId !== (me && me.id); })
+      .map(function (track) { return track.sessionId + '|' + track.trackName; }).sort().join(',');
+    if (owner.videoWatchKey !== key) {
+      owner.videoWatchKey = key;
+      owner.videoWatchAt = Date.now();
+      owner.videoRendered = false;
+      owner.videoRecovered = false;
+      owner.videoUnavailable = false;
+    }
+    if (remotePictureReady()) {
+      owner.videoRendered = true;
+      owner.videoWatchAt = Date.now();
+      owner.videoUnavailable = false;
+      return;
+    }
+    var elapsed = Date.now() - owner.videoWatchAt;
+    // A camera which has already rendered may simply have been switched off.
+    // Only rebuild once per new publication that never produced a usable frame.
+    if (key && elapsed >= 6500 && !owner.videoRendered && !owner.videoRecovered &&
+        pcSub && !subscribing && !resetBusy && !owner.subscribing && navigator.onLine !== false) {
+      owner.videoRecovered = true;
+      resetSubscriber();
+    }
+    owner.videoUnavailable = elapsed >= (key ? 9500 : 2200);
+    setVideoWaiting(true, owner.videoUnavailable);
   }
 
   /* ---------------------------------------------------------------- */
@@ -1877,6 +2132,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     }
 
     if (event.event === 'incoming') {
+      if (!isIncomingInvite(event.call)) return;
       if (call && call.id === event.callId) return;
       if (call) {
         // Already busy: let the caller know instead of stacking rings.
@@ -1891,9 +2147,14 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     if (!call || call.id !== event.callId) return;
 
     if (event.event === 'accepted') {
+      updateCallRoster(event.call);
       if (call.role === 'caller') {
         dbg('accepted-event');
-        if (call.status === 'ringing') call.status = 'accepted';
+        if (call.status !== 'ringing' && call.status !== 'preparing') return;
+        call.status = 'accepted';
+        setCallState('connecting', 'peer-accepted');
+        setMode('active');
+        renderLiveControls();
         setStatus(call.callType === 'video' ? 'Connecting video…' : 'Connecting…');
         stopTone();
         // The accept event carries the callee's published tracks; subscribing
@@ -1926,8 +2187,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
 
     if (event.event === 'participants') {
       if (event.call) {
-        call.participants = event.call.participants || call.participants;
-        renderPeople();
+        updateCallRoster(event.call);
         if (call.status !== 'ringing' && call.status !== 'answering') renderLiveControls();
       }
       return;
@@ -1938,13 +2198,12 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       serial(function () {
         return api('/api/calls/' + id).then(function (data) {
           if (!call || call.id !== id) return;
-          call.participants = data.call.participants;
-          var others = (data.call.participants || []).filter(function (p) {
-            return me && p.userId !== me.id && p.status === 'joined';
+          if (!data || !data.call) return;
+          updateCallRoster(data.call);
+          var remaining = (data.call.participants || []).some(function (p) {
+            return me && p.userId !== me.id && (p.status === 'joined' || p.status === 'invited');
           });
-          if (data.call.status === 'ended' || others.length === 0) {
-            gracefulEnd('The other person left the call');
-          }
+          if (data.call.status === 'ended' || !remaining) gracefulEnd('The other person left the call');
         });
       });
       return;
@@ -1959,13 +2218,23 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   /* ringing                                                          */
   /* ---------------------------------------------------------------- */
 
+  function quietIncomingAlert(owner) {
+    try { window.AlixApp?.quietIncomingCall?.(owner.id); } catch (err) {}
+    window.AlixNotify?.endCall?.(owner.id);
+  }
+
   function currentUserName() {
     return (me && (me.fullName || me.username)) || '';
   }
 
-  function ring(incoming) {
-    if (!incoming || !incoming.id) return;
-    pauseAllMedia();
+  function isIncomingInvite(incoming) {
+    return !!(me && incoming && incoming.id && incoming.callerId && incoming.callerId !== me.id &&
+      (incoming.status === 'ringing' || incoming.status === 'active') &&
+      (incoming.participants || []).some(function (p) { return p.userId === me.id && p.status === 'invited'; }));
+  }
+
+  function ring(incoming, autoAnswer) {
+    if (!isIncomingInvite(incoming)) return;
     prefetchIce();
     seedTracks(incoming);
     var others = (incoming.participants || []).filter(function (p) { return p.userId !== incoming.callerId; });
@@ -1977,11 +2246,13 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       role: 'callee',
       conversationId: incoming.conversationId,
       participants: incoming.participants || [],
+      isGroup: !!incoming.isGroup,
       callerId: incoming.callerId,
       peer: (mine && mine.user) || { fullName: 'Someone', username: '' },
       others: others,
     };
 
+    pauseAllMedia();
     injectStyles();
     buildUI('incoming');
     setMode('incoming');
@@ -1991,21 +2262,17 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     setStatus(incoming.status === 'active' ? 'Added to a group call' : (call.callType === 'video' ? 'Incoming video call' : 'Incoming voice call'));
     ui.label.textContent = call.peer.fullName || call.peer.username || 'Someone';
     renderIncomingControls();
-    startTone('incoming');
+    if (!autoAnswer) startTone('incoming');
     startStateSync();
     setCallState('ringing', 'incoming');
     warmSessions();
-    // Pre-call negotiation: open the receive transport while the phone rings
-    // and pull the caller's tracks, but keep remote audio muted and never
-    // touch the microphone or camera until the user answers.
-    warmSessions().then(function () {
-      if (call && call.id === incoming.id && call.status === 'ringing' && call.role === 'callee') {
-        return startSubscribing();
-      }
-    }).catch(function () {});
+    // Prepare the send and receive connections while ringing. No local media
+    // is requested or attached until the user answers.
+    warmPublisher(call);
+    startSubscribing().catch(function () {});
     // System-tray alert + app badge, so a call is visible even when ALIX is in
     // the background.
-    if (window.AlixNotify && window.AlixNotify.incomingCall) {
+    if (!autoAnswer && window.AlixNotify && window.AlixNotify.incomingCall) {
       window.AlixNotify.incomingCall({
         id: call.id,
         name: call.peer.fullName || call.peer.username || 'Someone',
@@ -2032,7 +2299,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       var nodes = document.querySelectorAll('video,audio');
       for (var i = 0; i < nodes.length; i += 1) {
         var node = nodes[i];
-        if (ui && ui.layer && ui.layer.contains(node)) continue;
+        if (node === ui.audio || (ui.layer && ui.layer.contains(node))) continue;
         try { node.pause(); } catch (e) {}
       }
     } catch (e) {}
@@ -2048,25 +2315,9 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     pauseAllMedia();
     call.status = 'answering';
     setCallState('negotiating', 'answer');
-    setStatus('Answering…');
-    var answerBtn = ui.controls && ui.controls.querySelector('.axc-ctl.accept');
-    if (answerBtn) {
-      answerBtn.disabled = true;
-      answerBtn.setAttribute('aria-disabled', 'true');
-      answerBtn.classList.add('is-busy');
-      var lbl = answerBtn.querySelector('.lbl');
-      if (lbl) lbl.textContent = 'Answering…';
-    }
-    // The receive transport may already be live from the ringing phase. Unmute
-    // it now so the caller is heard the moment the call is accepted.
-    if (ui.remote && remoteStream) {
-      ui.remote.muted = false;
-      ui.remote.volume = 1;
-      try {
-        var prePlay = ui.remote.play();
-        if (prePlay && prePlay.catch) prePlay.catch(function () { armAudioUnlock(); });
-      } catch (e) { armAudioUnlock(); }
-    }
+    setMode('active');
+    setStatus('Connecting…');
+    renderLiveControls();
 
     // Ask for the microphone/camera immediately on the tap, in parallel with
     // the answer request. This is the biggest win for join time on mobile.
@@ -2074,11 +2325,17 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     call.mediaPromise.catch(function () {});
 
     var attempts = 0;
+    var answering = call;
+    startConnectDeadline(answering);
     function sendAnswer() {
-      api('/api/calls/' + call.id + '/answer', { method: 'POST' })
+      if (call !== answering || call.status !== 'answering') return;
+      api('/api/calls/' + answering.id + '/answer', { method: 'POST' })
         .then(function (res) {
-          if (!call || !res || !res.call) return;
+          if (call !== answering || !res || !res.call) return;
+          if (res.call.status !== 'active') { gracefulEnd('Call ended'); return; }
           call.status = 'active';
+          quietIncomingAlert(answering);
+          setCallState('connecting', 'answer-accepted');
           call.participants = res.call.participants || call.participants;
           seedTracks(res.call);
           setMode('active');
@@ -2088,17 +2345,23 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
           connectMedia(call.mediaPromise).catch(function () {});
         })
         .catch(function (err) {
-          if (!call) return;
+          if (call !== answering || call.status !== 'answering') return;
           attempts += 1;
           // A blip on the answer request must not kill a ringing call.
           if (attempts < 3) {
-            setStatus('Answering…');
+            setStatus('Connecting…');
             setTimeout(sendAnswer, 900 * attempts);
             return;
           }
           // Still ringing on the server: give the controls back so the user
           // can try again instead of dropping the call.
+          stopConnectDeadline(answering);
           call.status = 'ringing';
+          if (call.mediaPromise) call.mediaPromise.then(function (stream) { stream.getTracks().forEach(function (track) { track.stop(); }); }).catch(function () {});
+          call.mediaPromise = null;
+          setMode('incoming');
+          startTone('incoming');
+          ringTimer = setTimeout(function () { if (call === answering && call.status === 'ringing') declineCall(true); }, RING_TIMEOUT_MS);
           setCallState('ringing', 'answer-failed');
           setStatus(call.callType === 'video' ? 'Incoming video call' : 'Incoming voice call');
           renderIncomingControls();
@@ -2122,20 +2385,20 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   /* starting a call                                                  */
   /* ---------------------------------------------------------------- */
 
+  var startingCall = false;
   function startCall(conversationId, callType) {
-    if (call) { toast('You are already in a call'); return; }
-    setCallState('initiating', 'outgoing');
-    pauseAllMedia();
+    if (call || startingCall) { toast('You are already in a call'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast('This browser cannot make calls');
       return;
     }
 
-    // Warm the camera/mic while the call record is being created so the
-    // caller is publishing the instant the other side accepts.
+    startingCall = true;
+    setCallState('initiating', 'outgoing');
+    pauseAllMedia();
     prefetchIce();
-    var warmMedia = getMedia(callType === 'voice' ? 'voice' : 'video');
-    warmMedia.catch(function () {});
+    var warmMedia = null;
+    var outgoing = null;
 
     api('/api/conversations/' + conversationId)
       .then(function (data) {
@@ -2145,26 +2408,30 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
         if (conversation.isGroup && others.length > 1) {
           if (!window.confirm('Start a group call with ' + others.length + ' people?')) return null;
         }
+        warmMedia = getMedia(callType === 'voice' ? 'voice' : 'video');
+        warmMedia.catch(function () {});
         return api('/api/calls', {
           body: {
             participantIds: others.map(function (p) { return p.id; }),
             callType: callType === 'voice' ? 'voice' : 'video',
             conversationId: conversationId,
+            prepare: true,
           },
         }).then(function (res) {
           var c = res.call;
-          call = {
+          outgoing = call = {
             id: c.id,
             callType: c.callType,
-            status: 'ringing',
+            status: c.status === 'preparing' ? 'preparing' : 'ringing',
             role: 'caller',
             conversationId: conversationId,
             participants: c.participants,
+            isGroup: !!c.isGroup,
             peer: others[0],
             others: others,
             mediaPromise: warmMedia,
           };
-          setCallState('ringing', 'outgoing');
+          setCallState(call.status, 'outgoing');
           injectStyles();
           buildUI('live');
           setMode('outgoing');
@@ -2172,31 +2439,59 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
           ui.name.textContent = call.peer.fullName || call.peer.username;
           if (ui.verified) ui.verified.style.display = (call.peer.isVerified || call.peer.is_verified) ? '' : 'none';
           ui.label.textContent = call.peer.fullName || call.peer.username;
-          setStatus(call.callType === 'video' ? 'Ringing…' : 'Calling…');
           ui.localWrap.style.display = 'none';
           renderLiveControls();
-          startTone('outgoing');
-          setHint('Waiting for ' + (call.peer.fullName || call.peer.username) + ' to answer');
-          startStateSync();
-          // Both SFU sessions are created while the phone rings, and the
-          // receive session connects now. When the other side accepts, their
-          // first track is pulled with one subscribe call instead of four.
+          function ringBack() {
+            if (call !== outgoing || !['preparing','ringing'].includes(call.status)) return;
+            call.status = 'ringing';
+            setCallState('ringing', 'outgoing');
+            setStatus('Ringing…');
+            startTone('outgoing');
+            setHint('Waiting for ' + (call.peer.fullName || call.peer.username) + ' to answer');
+            startStateSync();
+            clearTimeout(ringTimer);
+            ringTimer = setTimeout(function () {
+              if (call === outgoing && call.status === 'ringing') { toast('No answer'); hangUp('missed'); }
+            }, RING_TIMEOUT_MS);
+          }
+          var needsRing = call.status === 'preparing';
+          if (needsRing) setStatus('Preparing call…');
+          else ringBack();
           warmSessions();
-          // Publish while ringing: by the time the other side answers their
-          // subscribe already has our tracks, instead of waiting on our SFU
-          // session to be created after the accept. The receive session is
-          // NOT opened yet — an unnegotiated subscriber session expires while
-          // the phone is still ringing.
-          warmMedia.then(function (stream) {
-            if (!call || call.role !== 'caller' || call.status !== 'ringing' || pubSession) return;
+          // Start ICE candidate pooling while the microphone or camera opens.
+          warmPublisher(outgoing);
+          return warmMedia.then(function (stream) {
+            if (call !== outgoing) { stream.getTracks().forEach(function (track) { track.stop(); }); return; }
+            if (!needsRing && call.status !== 'ringing') return;
             localStream = stream;
-            return ensurePublishing();
-          }).catch(function (err) {
-            dbg('prepublish-failed', String(err && err.message || err));
+            // Negotiate the sender before ringing, without sending live mic/camera content.
+            stream.getTracks().forEach(function (track) { track.enabled = false; });
+            syncNativeCallState(true);
+            return ensurePublishing().then(function () {
+              if (!needsRing || call !== outgoing) return;
+              return waitForCallerTransport(outgoing).then(function () {
+                return api('/api/calls/' + outgoing.id + '/ring', { method: 'POST' });
+              }).then(function (data) {
+                if (call !== outgoing) return;
+                if (data.call.status === 'ended') { gracefulEnd('Call ended'); return; }
+                if (data.call.status === 'active') {
+                  handleCallEvent({ event: 'accepted', callId: outgoing.id, call: data.call });
+                  startStateSync();
+                  return;
+                }
+                ringBack();
+              });
+            });
           });
         });
       })
-      .catch(function (err) { toast(err.message); });
+      .catch(function (err) {
+        if (outgoing && call !== outgoing) return;
+        if (outgoing) hangUp('ended');
+        else if (warmMedia) warmMedia.then(function (stream) { stream.getTracks().forEach(function (track) { track.stop(); }); }).catch(function () {});
+        toast(err.message);
+      })
+      .finally(function () { startingCall = false; });
   }
 
   /* ---------------------------------------------------------------- */
@@ -2204,6 +2499,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   /* ---------------------------------------------------------------- */
 
   function getMedia(callType) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('Microphone access is unavailable'));
     var audioConstraints = {
       echoCancellation: true,
       noiseSuppression: true,
@@ -2216,9 +2512,11 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       : { audio: audioConstraints, video: false };
     return navigator.mediaDevices.getUserMedia(constraints).catch(function (err) {
       // Video unavailable (no camera / permission)? Fall back to voice only.
-      if (callType === 'video' && (err.name === 'NotFoundError' || err.name === 'NotReadableError' || err.name === 'OverconstrainedError')) {
-        toast('Camera unavailable — joining with voice only');
-        return navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
+      if (callType === 'video' && (['NotFoundError', 'NotReadableError', 'OverconstrainedError', 'ConstraintNotSatisfiedError', 'NotAllowedError'].indexOf(err.name) !== -1)) {
+        return navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false }).then(function (stream) {
+          toast('Camera unavailable — joining with voice only');
+          return stream;
+        });
       }
       // Over-constrained audio? Retry with basic audio.
       if (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError') {
@@ -2228,11 +2526,28 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     });
   }
 
+  function waitForCallerTransport(outgoing) {
+    return new Promise(function (resolve, reject) {
+      var deadline = Date.now() + 8000;
+      (function check() {
+        if (call !== outgoing) { reject(new Error('Call ended')); return; }
+        if (pcPub && pcPub.connectionState === 'connected') { resolve(); return; }
+        if (!pcPub || pcPub.connectionState === 'failed' || Date.now() >= deadline) {
+          reject(new Error('Could not prepare the call connection'));
+          return;
+        }
+        setTimeout(check, 100);
+      })();
+    });
+  }
+
   function ensurePublishing() {
     if (!call) return Promise.resolve();
-    if (pubSession && pcPub) return Promise.resolve();
     if (call.publishing) return call.publishing;
+    if (pubSession && pcPub) return Promise.resolve();
+    var owner = call;
     call.publishing = publishLocalTracks().catch(function (err) {
+      if (call !== owner) throw err;
       call.publishing = null;
       pubSession = null;
       if (pcPub) { try { pcPub.close(); } catch (e) {} }
@@ -2246,14 +2561,26 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     if (!call) return Promise.resolve();
     if (call.connecting) return call.connecting;
     dbg('connect-media');
+    var connectingCall = call;
+    startConnectDeadline(connectingCall);
 
     // Media acquisition starts on the tap (see answerCall/startCall) so the
     // camera/mic is already warm by the time the SDP is ready.
     var media = prewarmedMedia || call.mediaPromise || getMedia(call.callType);
+    // Receiving the other participant does not need local camera permission.
+    // Negotiate the subscriber while the permission/preview is still opening.
+    var receiving = startSubscribing().catch(function () {
+      if (call === connectingCall) retryFailedSubscriber(connectingCall);
+    });
+    resumeCallPlayback();
     call.connecting = media
       .then(function (stream) {
+        if (call !== connectingCall) {
+          stream.getTracks().forEach(function (track) { track.stop(); });
+          return;
+        }
         localStream = stream;
-        if (!stream.getVideoTracks().length) call.callType = 'voice';
+        stream.getTracks().forEach(function (track) { track.enabled = track.kind === 'audio' ? !muted : !cameraOff; });
         // Show the local preview the moment the camera is warm. Making it wait
         // for the SFU round-trips was what made video calls feel slow to open.
         if (ui && ui.localVideo) ui.localVideo.srcObject = stream;
@@ -2261,48 +2588,28 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
           if (ui && ui.localWrap) ui.localWrap.style.display = 'block';
           showWaiting();
         }
+        syncNativeCallState(true);
         // Publish and subscribe sessions are independent — set both up at once.
-        return Promise.all([ensurePublishing(), startSubscribing()]);
+        return Promise.all([ensurePublishing(), receiving]);
       })
       .then(function () {
+        if (call !== connectingCall) return;
         call.status = 'active';
-        setCallState('connected', 'media-ready');
-        syncNativeCallState(call.callType === 'video');
+        updateConnectedState();
+        syncNativeCallState(true);
         stopTone();
         setMode('active');
-        if (ui.remote && remoteStream) {
-          ui.remote.muted = false;
-          ui.remote.volume = 1;
-          try {
-            var p = ui.remote.play();
-            if (p && p.catch) p.catch(function () { armAudioUnlock(); });
-          } catch (e) { armAudioUnlock(); }
-        }
+        resumeCallPlayback();
         renderLiveControls();
         // Timer starts only once the other side joins (see syncCallState).
         syncCallState();
         if (ui.localVideo) ui.localVideo.srcObject = localStream;
-        if (localStream && localStream.getVideoTracks().length) {
-          ui.localWrap.style.display = 'block';
-          if (remoteStream && remoteStream.getVideoTracks().length) showVideo();
-          else showWaiting();
-        } else {
-          ui.localWrap.style.display = 'none';
-          showAvatar();
-          // Publishing our own mic is not the same as hearing the other side.
-          // Do not call this connected until their audio actually arrives.
-          if (remoteStream && remoteStream.getAudioTracks().length) {
-            setStatus('Connected · voice');
-            setHint('');
-          } else {
-            setStatus('Connecting…');
-            setHint('Joining audio… tap the screen if you cannot hear');
-            armAudioUnlock();
-          }
-        }
-        if (ui.time) ui.time.textContent = '00:00';
+        if (call.callType === 'video') refreshRemotePicture();
+        else showAvatar();
+        updateConnectedState();
       })
       .catch(function (err) {
+        if (call !== connectingCall) return;
         if (call) {
           call.connecting = null;
           call.mediaPromise = null;
@@ -2321,162 +2628,304 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   // Create both SFU sessions while the phone is still ringing. Session setup is
   // the slowest round-trip on join, so answering only has to gather ICE and
   // publish instead of waiting for two /session calls first.
-  var warmedSessions = null;
-  var warmedSessionsAt = 0;
-  // The SFU expires a session that is created but never negotiated (or sits
-  // idle). A call that rings for a while must not answer onto a dead session.
   var SESSION_FRESH_MS = 20000;
+  function newMediaSession(owner) {
+    return api('/api/calls/' + owner.id + '/session', { method: 'POST' });
+  }
   function warmSessions() {
-    if (warmedSessions && Date.now() - warmedSessionsAt < SESSION_FRESH_MS) return warmedSessions;
-    warmedSessions = null;
-    var id = call.id;
-    warmedSessionsAt = Date.now();
-    warmedSessions = Promise.all([
-      api('/api/calls/' + id + '/session', { method: 'POST' }),
-      api('/api/calls/' + id + '/session', { method: 'POST' }),
-    ]).then(function (list) {
-      if (!call || call.id !== id) return [null, null];
-      warmedSessionsAt = Date.now();
-      return list;
-    }).catch(function () {
-      warmedSessions = null;
-      return [null, null];
+    if (!call || call.warmMediaSessions) return;
+    var owner = call;
+    owner.warmMediaSessions = [0, 1].map(function () {
+      return { started: Date.now(), promise: newMediaSession(owner).catch(function () { return null; }) };
     });
-    return warmedSessions;
   }
   function takeSession(index) {
-    if (!warmedSessions || Date.now() - warmedSessionsAt > SESSION_FRESH_MS) {
-      // Too old to trust: the SFU would answer 410 and the call would end
-      // right after the other person accepted.
-      warmedSessions = null;
-      return api('/api/calls/' + call.id + '/session', { method: 'POST' });
-    }
-    return warmedSessions.then(function (list) {
-      var res = list && list[index];
-      if (res && res.sessionId) return res;
-      return api('/api/calls/' + call.id + '/session', { method: 'POST' });
+    var owner = call;
+    var slots = owner.warmMediaSessions;
+    var slot = slots && slots[index];
+    if (slots) slots[index] = null;
+    if (!slot || Date.now() - slot.started >= SESSION_FRESH_MS) return newMediaSession(owner);
+    return slot.promise.then(function (res) {
+      if (call !== owner) throw new Error('Call ended');
+      if (res && res.sessionId && Date.now() - slot.started < SESSION_FRESH_MS) return res;
+      return newMediaSession(owner);
     });
+  }
+
+  // Candidate pooling can run while the caller grants access to media. No
+  // microphone or camera track is attached until getUserMedia succeeds.
+  function warmPublisher(owner) {
+    var warm = { cancelled: false };
+    owner.warmPublisher = warm;
+    warm.promise = loadIce().then(function () {
+      if (warm.cancelled || call !== owner) return null;
+      warm.transport = pcPub = new RTCPeerConnection(iceConfig);
+      return warm.transport;
+    });
+    warm.promise.catch(function () {});
   }
 
   function publishLocalTracks() {
-    return loadIce()
-      .then(function () { return takeSession(0); })
-      .then(function (res) {
-        pubSession = res.sessionId;
-        pcPub = new RTCPeerConnection(iceConfig);
-        pcPub.onconnectionstatechange = function () {
-          var st = pcPub.connectionState;
-          // An ICE restart alone does nothing here: the new offer would never
-          // reach the SFU, so the uplink stayed dead. Rebuild the publisher.
-          if (st === 'failed') scheduleRepublish();
-        };
-        var tracks = [];
-        pubTransceivers = {};
-        localStream.getTracks().forEach(function (track) {
-          var transceiver = pcPub.addTransceiver(track, { direction: 'sendonly', streams: [localStream] });
-          pubTransceivers[track.kind] = transceiver;
-          tracks.push({ transceiver: transceiver, kind: track.kind });
-        });
-        localMids = [];
+    var publishingCall = call;
+    var warm = publishingCall.warmPublisher;
+    publishingCall.warmPublisher = null;
+    var cancelled = false;
+    var transport = null;
+    var tracks = [];
 
-        return pcPub.createOffer()
-          .then(function (offer) { return pcPub.setLocalDescription(offer); })
-          .then(function () { return waitForIce(pcPub); })
-          .then(function () {
-            var payload = localStream.getTracks().map(function (track, index) {
-              var mid = tracks[index] && tracks[index].transceiver.mid;
-              if (mid) localMids.push(mid);
-              return { mid: mid, kind: track.kind };
-            }).filter(function (t) { return t.mid; });
-
-            return api('/api/calls/' + call.id + '/publish', {
-              body: {
-                sessionId: pubSession,
-                sessionDescription: { type: 'offer', sdp: pcPub.localDescription.sdp },
-                tracks: payload,
-              },
-            });
-          })
-          .then(function (published) {
-            dbg('publish', {
-              mids: localMids.slice(),
-              sdp: Boolean(published && published.sessionDescription),
-              accepted: (published && published.tracks || []).length,
-            });
-            if (published.sessionDescription) return pcPub.setRemoteDescription(published.sessionDescription);
-          })
-          .catch(function (err) { dbg('publish-failed', String(err && err.message || err)); throw err; });
+    // Session creation and local offer/ICE gathering are independent. Both
+    // must finish before publishing, but neither needs to wait for the other.
+    var session = takeSession(0);
+    var transportReady = warm ? warm.promise : loadIce().then(function () {
+      if (cancelled || call !== publishingCall) return null;
+      transport = pcPub = new RTCPeerConnection(iceConfig);
+      return transport;
+    });
+    var offerReady = transportReady.then(function (pc) {
+      if (cancelled || call !== publishingCall || !pc || pcPub !== pc) throw new Error('Call ended');
+      transport = pc;
+      transport.onconnectionstatechange = function () {
+        if (call !== publishingCall || pcPub !== transport) return;
+        var st = transport.connectionState;
+        // Rebuild a failed publisher with a fresh SFU session.
+        if (st === 'connected') updateConnectedState();
+        else if (st === 'failed' && canPlayCallMedia()) scheduleRepublish();
+      };
+      pubTransceivers = {};
+      localStream.getTracks().forEach(function (track) {
+        var transceiver = transport.addTransceiver(track, { direction: 'sendonly', streams: [localStream] });
+        pubTransceivers[track.kind] = transceiver;
+        tracks.push({ transceiver: transceiver, kind: track.kind });
       });
+      localMids = [];
+      return transport.createOffer()
+        .then(function (offer) {
+          if (cancelled || call !== publishingCall || pcPub !== transport) throw new Error('Call ended');
+          return transport.setLocalDescription(offer);
+        })
+        .then(function () {
+          if (cancelled || call !== publishingCall || pcPub !== transport) throw new Error('Call ended');
+          return waitForIce(transport);
+        });
+    });
+    return Promise.all([session, offerReady]).then(function (results) {
+      if (cancelled || call !== publishingCall || pcPub !== transport) throw new Error('Call ended');
+      pubSession = results[0].sessionId;
+      var payload = localStream.getTracks().map(function (track, index) {
+        var mid = tracks[index] && tracks[index].transceiver.mid;
+        if (mid) localMids.push(mid);
+        return { mid: mid, kind: track.kind };
+      }).filter(function (t) { return t.mid; });
+      return api('/api/calls/' + publishingCall.id + '/publish', {
+        body: {
+          sessionId: pubSession,
+          sessionDescription: { type: 'offer', sdp: transport.localDescription.sdp },
+          tracks: payload,
+        },
+      });
+    }).then(function (published) {
+      dbg('publish', {
+        mids: localMids.slice(),
+        sdp: Boolean(published && published.sessionDescription),
+        accepted: (published && published.tracks || []).length,
+      });
+      if (call !== publishingCall || pcPub !== transport) return;
+      if (!published?.sessionDescription) throw new Error('The call service did not establish a sending connection');
+      return transport.setRemoteDescription(published.sessionDescription);
+    }).catch(function (err) {
+      cancelled = true;
+      if (warm) warm.cancelled = true;
+      var allocated = transport || (warm && warm.transport);
+      if (allocated && pcPub === allocated) {
+        try { allocated.close(); } catch (e) {}
+        pcPub = null;
+      }
+      dbg('publish-failed', String(err && err.message || err));
+      throw err;
+    });
   }
 
-  // Tell the native Android shell whether a video call is live, so leaving the
-  // app can collapse into picture-in-picture instead of pausing the call.
+  // Tell the native Android shell when a call can continue outside the app.
+  function remotePictureReady() {
+    return !!(call && call.callType === 'video' && ui.remote && ui.remote.readyState >= 2 &&
+      ui.remote.videoWidth && remoteStream && remoteStream.getVideoTracks().some(function (track) {
+        return track.readyState === 'live' && !track.muted;
+      }));
+  }
+
+  function syncMiniControls() {
+    if (!ui.miniMute) return;
+    ui.miniMute.innerHTML = muted ? ICONS.micOff : ICONS.mic;
+    ui.miniMute.setAttribute('aria-pressed', String(muted));
+    ui.miniMute.setAttribute('aria-label', muted ? 'Unmute microphone' : 'Mute microphone');
+    ui.miniMute.disabled = !localStream;
+  }
+
   function syncNativeCallState(active) {
+    if (active && (!call || !localStream || callEnding)) return;
+    var id = active ? call.id : preparedNativeCall;
+    if (!id) return;
+    preparedNativeCall = active ? id : '';
+    var video = !!(active && call.callType === 'video');
+    var peer = active && call.peer || {};
+    var args = [id, !!active, video, video && remotePictureReady(), muted,
+      video ? ui.remote?.videoWidth || 0 : 0, video ? ui.remote?.videoHeight || 0 : 0,
+      peer.fullName || peer.username || ''];
+    var snapshot = JSON.stringify(args);
+    if (snapshot === nativeSnapshot) return;
+    nativeSnapshot = snapshot;
     try {
-      if (window.AlixApp && window.AlixApp.setInCall) window.AlixApp.setInCall(!!active);
-    } catch (e) { /* plain browser */ }
+      if (window.AlixApp?.setLiveCall) window.AlixApp.setLiveCall.apply(window.AlixApp, args);
+      else if (window.AlixApp?.setInCall) window.AlixApp.setInCall(args[3]);
+    } catch (e) { nativeSnapshot = ''; }
   }
 
-  // Some mobile browsers block autoplay of a remote stream until a gesture; the
-  // first tap anywhere re-plays it so audio is never silently muted.
-  var audioUnlockArmed = false;
+  // Some mobile browsers still require a gesture to start remote audio.
   function armAudioUnlock() {
-    if (audioUnlockArmed) return;
-    audioUnlockArmed = true;
-    var tryPlay = function () {
-      if (!ui.remote || !ui.remote.srcObject) return;
-      ui.remote.muted = false;
-      ui.remote.volume = 1;
+    if (!call || call.audioUnlock) return;
+    var owner = call;
+    var listener = function () {
+      owner.audioUnlock = null;
+      if (call === owner) playRemoteAudio();
+    };
+    owner.audioUnlock = listener;
+    document.addEventListener('pointerdown', listener, { once: true, capture: true });
+  }
+
+  function playRemoteAudio() {
+    var audio = ui.audio;
+    if (!audio) return;
+    audio.muted = !canPlayCallMedia() || speakerMuted;
+    if (!audio.srcObject || !canPlayCallMedia()) return;
+    if (audio.paused) {
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () { if (audio === ui.audio) armAudioUnlock(); });
+    }
+  }
+
+  function resumeCallPlayback() {
+    if (!canPlayCallMedia()) return;
+    playRemoteAudio();
+    if (ui.remote && ui.remote.srcObject && ui.remote.paused) {
       var p = ui.remote.play();
       if (p && p.catch) p.catch(function () {});
-    };
-    document.addEventListener('pointerdown', tryPlay, { once: true, capture: true });
-    document.addEventListener('touchstart', tryPlay, { once: true, capture: true });
+    }
+  }
+
+  function selectPrimaryVideo() {
+    if (!ui.remote || !remoteStream) return;
+    var tracks = remoteStream.getVideoTracks();
+    var current = ui.remote.srcObject?.getVideoTracks()[0];
+    if (current && !current.muted && current.readyState === 'live' && tracks.includes(current)) return;
+    var fallback = tracks.find(function (t) { return t.readyState === 'live' && !t.muted; });
+    if (fallback && fallback !== current) {
+      ui.remote.srcObject = new MediaStream([fallback]);
+      resumeCallPlayback();
+    } else if (current && !tracks.includes(current)) {
+      ui.remote.srcObject = null;
+    }
+  }
+
+  function renderGroupVideo(people) {
+    if (!ui.groupVideo || !call) return;
+    var peers = people.filter(function (p) { return p.status === 'joined' && (!me || p.userId !== me.id); });
+    var visible = call.callType === 'video' && canPlayCallMedia() && peers.length > 1;
+    ui.groupVideo.hidden = !visible;
+    var tracks = remoteStream ? remoteStream.getVideoTracks() : [];
+    var liveIds = new Set(visible ? peers.map(function (p) { return p.userId; }) : []);
+    ui.groupTiles.forEach(function (tile, id) {
+      if (liveIds.has(id)) return;
+      tile.video.srcObject = null;
+      tile.root.remove();
+      ui.groupTiles.delete(id);
+    });
+    if (!visible) return;
+    peers.forEach(function (p) {
+      var tile = ui.groupTiles.get(p.userId);
+      if (!tile) {
+        var root = makeEl('div', 'axc-group-tile');
+        var video = makeEl('video');
+        video.autoplay = video.muted = video.playsInline = true;
+        var initial = makeEl('span'), label = makeEl('strong');
+        root.append(initial, video, label);
+        ui.groupVideo.appendChild(root);
+        tile = { root: root, video: video, initial: initial, label: label, track: null };
+        ui.groupTiles.set(p.userId, tile);
+      }
+      var user = p.user || {};
+      var name = user.fullName || user.username || 'Guest';
+      var track = tracks.find(function (t) { return t.alixUserId === p.userId && t.readyState === 'live' && !t.muted; }) || null;
+      tile.initial.textContent = initials(name);
+      tile.label.textContent = name + (track ? '' : ' · No video');
+      tile.video.hidden = !track;
+      if (tile.track !== track) {
+        tile.track = track;
+        tile.video.srcObject = track ? new MediaStream([track]) : null;
+        if (track) tile.video.play().catch(function () {});
+      }
+    });
+    setVideoWaiting(false);
+  }
+
+  function refreshRemotePicture() {
+    if (!canPlayCallMedia() || !call || call.callType !== 'video') return;
+    if (remotePictureReady()) showVideo();
+    else showWaiting();
+    renderGroupVideo(call.participants || []);
+    if (preparedNativeCall) syncNativeCallState(true);
+  }
+
+  function clearRemotePlayback() {
+    if (ui.remote) ui.remote.srcObject = null;
+    if (ui.audio) ui.audio.srcObject = null;
+    refreshRemotePicture();
   }
 
   function startSubscribing() {
     // Already connected (for example a warm subscribe during ringing): only
     // pull any new tracks instead of replacing the working session.
+    if (!call) return Promise.resolve();
+    if (call.subscribing) return call.subscribing;
     if (pcSub && subSession) return syncSubscriptions();
+    var owner = call;
     dbg('subscribe-session-start');
-    return loadIce()
-      .then(function () { return takeSession(1); })
+    owner.subscribing = loadIce()
+      .then(function () { if (call !== owner) return null; return takeSession(1); })
       .then(function (res) {
+        if (call !== owner || !res) return;
         dbg('subscribe-session-ready');
         subSession = res.sessionId;
         subGen += 1;
-        pcSub = new RTCPeerConnection(iceConfig);
-        pcSub.onconnectionstatechange = function () {
-          var st = pcSub.connectionState;
+        var transport = pcSub = new RTCPeerConnection(iceConfig);
+        transport.onconnectionstatechange = function () {
+          if (call !== owner || pcSub !== transport) return;
+          var st = transport.connectionState;
           if (st === 'failed') {
             // Rebuild instead of restartIce: the SFU needs a fresh answer to
             // accept new candidates.
-            if (!resetBusy && resetCount < 6) { resetCount += 1; resetSubscriber(); }
+            retryFailedSubscriber(owner);
           } else if (st === 'disconnected') {
             // Transient mobile blips recover on their own. Stay quiet and let
             // the watchdog decide; announcing it made every hiccup feel broken.
             setTimeout(function () {
-              if (pcSub && pcSub.connectionState !== 'connected' && !resetBusy) {
+              if (call === owner && pcSub === transport && transport.connectionState !== 'connected' && !resetBusy) {
                 if (!remoteStream || !remoteStream.getAudioTracks().length) {
-                  if (resetCount < 6) { resetCount += 1; resetSubscriber(); }
+                  retryFailedSubscriber(owner);
                 }
               }
             }, 2800);
           } else if (st === 'connected') {
-            if (!call || call.status !== 'ringing') {
-              setStatus('Connected');
-              setHint('');
-            }
-            resetCount = 0;
+            updateConnectedState();
           }
         };
         remoteStream = new MediaStream();
 
-        pcSub.addEventListener('track', function (event) {
+        transport.addEventListener('track', function (event) {
+          if (call !== owner || pcSub !== transport) return;
           var transceiver = event.transceiver;
           var mid = transceiver && transceiver.mid;
           var meta = midMap[mid];
-          if (meta) event.track.alexKind = meta.kind;
+          if (meta) { event.track.alexKind = meta.kind; event.track.alixUserId = meta.userId; }
 
           // Ask the receiver for the lowest sensible buffer. Audio is small
           // and benefits most: the default jitter buffer is the main reason
@@ -2489,62 +2938,57 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
             }
           } catch (e) {}
 
-          if (event.track.kind === 'audio') {
-            remoteStream.addTrack(event.track);
-            // Pre-call: transport is ready, but stay silent until the call is
-            // answered. The stream is attached muted so answering only has to
-            // unmute it.
-            if (call && call.status === 'ringing') {
-              if (ui.remote) {
-                ui.remote.srcObject = remoteStream;
-                ui.remote.muted = true;
-                try {
-                  var pre = ui.remote.play();
-                  if (pre && pre.catch) pre.catch(function () {});
-                } catch (e) {}
-              }
-              return;
+          var track = event.track;
+          if (track.kind === 'audio') {
+            remoteStream.addTrack(track);
+            if (ui.audio && !ui.audio.srcObject) {
+              // Keep a stable audio-only MediaStream while tracks arrive or
+              // change. Updating video never interrupts received audio.
+              ui.audio.srcObject = new MediaStream();
             }
-            // The peer's audio arriving is the real "connected" moment.
-            if (!timer) startTimer();
-            setMode('active');
-            setStatus('Connected');
-            setHint('');
-            resetCount = 0;
-            subRetry = 0;
-            if (subRetryTimer) { clearTimeout(subRetryTimer); subRetryTimer = null; }
-            renderLiveControls();
-          } else {
-            // Video may be replaced later (camera switched on); keep the newest.
-            remoteStream.getVideoTracks().forEach(function (t) {
-              if (t !== event.track) remoteStream.removeTrack(t);
+            if (ui.audio) ui.audio.srcObject.addTrack(track);
+          } else if (track.kind === 'video') {
+            remoteStream.getVideoTracks().forEach(function (oldTrack) {
+              if (oldTrack !== track && oldTrack.alixUserId === track.alixUserId) remoteStream.removeTrack(oldTrack);
             });
-            remoteStream.addTrack(event.track);
-          }
-          if (ui.remote) {
-            ui.remote.srcObject = remoteStream;
-            if (call && call.status === 'ringing') {
-              // Keep the incoming preview hidden and silent until answered.
-              ui.remote.muted = true;
-              return;
+            remoteStream.addTrack(track);
+            if (ui.remote && (!ui.remote.srcObject || !call.isGroup)) {
+              // Rebind the video-only stream on replacement to discard any
+              // decoded frame belonging to the previous camera.
+              var video = ui.remote;
+            video.srcObject = new MediaStream([track]);
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(function () {
+              if (call === owner && pcSub === transport && ui.remote === video) refreshRemotePicture();
+            });
             }
-            ui.remote.muted = false;
-            ui.remote.volume = 1;
-            try {
-              var played = ui.remote.play();
-              if (played && played.catch) played.catch(function () { armAudioUnlock(); });
-            } catch (e) { armAudioUnlock(); }
-            if (event.track.kind === 'video') showVideo();
           }
+          var refresh = function () {
+            if (call !== owner || pcSub !== transport) return;
+            if (track.readyState === 'ended') {
+              remoteStream.removeTrack(track);
+              if (track.kind === 'audio' && ui.audio && ui.audio.srcObject) ui.audio.srcObject.removeTrack(track);
+            }
+            if (track.kind === 'video') selectPrimaryVideo();
+            resumeCallPlayback();
+            refreshRemotePicture();
+            updateConnectedState();
+          };
+          ['mute', 'unmute', 'ended'].forEach(function (name) { track.addEventListener(name, refresh); });
+          refresh();
         });
 
         return syncSubscriptions();
+      }).finally(function () {
+        owner.subscribing = null;
+        if (call === owner && owner.retrySubscriber && !resetBusy) retryFailedSubscriber(owner);
       });
+    return owner.subscribing;
   }
 
   /** Rebuild the sending side when the uplink fails (peer hears silence). */
   function scheduleRepublish() {
-    if (!call || republishBusy || republishCount >= 6 || call.status === 'ringing') return;
+    if (!canPlayCallMedia() || !localStream || navigator.onLine === false || republishBusy || republishCount >= 6) return;
+    var owner = call;
     if (Date.now() - lastRepublishAt < 6000) return;
     lastRepublishAt = Date.now();
     republishBusy = true;
@@ -2560,49 +3004,53 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     dbg('republish', { count: republishCount });
     publishLocalTracks()
       .then(function () {
+        if (call !== owner) return;
         republishBusy = false;
-        setStatus('Connected');
-        setHint('');
+        updateConnectedState();
         dbg('republish-ok');
       })
       .catch(function (err) {
+        if (call !== owner) return;
         republishBusy = false;
         dbg('republish-failed', String(err && err.message || err));
-        if (call) setTimeout(scheduleRepublish, 4000);
+        setTimeout(function () { if (call === owner) scheduleRepublish(); }, 6500);
       });
   }
 
-  /** Rebuild the receive side when another participant joins mid-call. */
-  function restartSubscriber() {
-    if (!call || resetBusy) return;
-    resetBusy = true;
-    resetAt = 0;
-    subscribing = null;
-    subscribed = {};
-    midMap = {};
-    if (pcSub) { try { pcSub.close(); } catch (e) {} }
-    pcSub = null;
-    subSession = null;
-    remoteStream = null;
-    if (ui.remote) ui.remote.srcObject = null;
-    setStatus('Connecting…');
-    startSubscribing()
-      .catch(function (err) { dbg('restart-subscribe-failed', String(err && err.message || err)); })
-      .then(function () { resetBusy = false; });
+  function retryFailedSubscriber(owner) {
+    if (call !== owner || navigator.onLine === false || resetCount >= 6) return;
+    if (owner.subscribing || resetBusy) {
+      owner.retrySubscriber = true;
+      return;
+    }
+    owner.retrySubscriber = false;
+    resetCount += 1;
+    resetSubscriber();
+  }
+
+  function finishSubscriberReset(owner) {
+    if (call !== owner) return;
+    resetBusy = false;
+    if (owner.retrySubscriber) setTimeout(function () {
+      if (owner.retrySubscriber) retryFailedSubscriber(owner);
+    }, 220);
   }
 
   /** Rebuild the receive side from scratch when no media ever arrives. */
   function resetSubscriber() {
-    if (!call || resetBusy) return;
+    if (!call || navigator.onLine === false || resetBusy || call.subscribing) return;
+    var owner = call;
     resetBusy = true;
+    subGen += 1;
     resetAt = 0;
     subscribing = null;
+    subscribeAgain = false;
     subscribed = {};
     midMap = {};
     if (pcSub) { try { pcSub.close(); } catch (e) {} }
     pcSub = null;
     remoteStream = null;
-    if (ui.remote) ui.remote.srcObject = null;
+    clearRemotePlayback();
     setCallState('reconnecting', 'subscribe');
     setStatus('Reconnecting…');
     setHint('Reconnecting audio… tap the screen if you still cannot hear');
@@ -2610,7 +3058,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     dbg('reset-subscribe', { count: resetCount });
     startSubscribing()
       .catch(function () {})
-      .then(function () { resetBusy = false; });
+      .then(function () { finishSubscriberReset(owner); });
   }
 
   /** Pull every peer track we have not subscribed to yet. */
@@ -2627,8 +3075,9 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   function syncSubscriptions() {
     if (!call || !pcSub || !subSession) return Promise.resolve();
     // Never run two subscribe offers at once: overlapping SDP breaks the PC.
-    if (subscribing) return subscribing;
+    if (subscribing) { subscribeAgain = true; return subscribing; }
     var gen = subGen;
+    var pendingOffer = false;
     dbg('sync-start');
     // A track list that just arrived with the ring/answer payload is newer than
     // anything a second GET would return, and saves a full round-trip.
@@ -2640,9 +3089,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
         ? Promise.resolve({ call: recent })
         : api('/api/calls/' + call.id))
       .then(function (data) {
-        if (!data || !data.call) return null;
-        call.participants = data.call.participants || call.participants;
-        renderPeople();
+        if (!call || gen !== subGen || !pcSub || !data || !data.call) return null;
         dbg('sync-tracks', { snapshot: !!snapshot, n: (data.call.tracks || []).length });
         var wanted = (data.call.tracks || []).filter(function (track) {
           // Key on the track name *and* the publisher session. A rebuilt
@@ -2673,33 +3120,48 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
           // Only mark tracks as subscribed once the SDP actually applied,
           // otherwise a failed handshake silently drops the peer's media.
           if (gen !== subGen || !pcSub) return null;
-          if (!result || !result.sessionDescription) return null;
-
-          (result.tracks || []).forEach(function (track) {
-            var match = wanted.find(function (t) { return t.trackName === track.trackName; });
-            if (match && track.mid) midMap[track.mid] = { userId: match.userId, kind: match.kind };
+          if (!result) throw new Error('Missing subscriber response');
+          var confirmed = wanted.filter(function (want) {
+            var matches = (result.tracks || []).filter(function (actual) {
+              return actual.trackName === want.trackName
+                && (actual.sessionId ? actual.sessionId === want.sessionId
+                  : wanted.filter(function (candidate) { return candidate.trackName === want.trackName; }).length === 1)
+                && !actual.errorCode && !actual.errorDescription && actual.mid != null;
+            });
+            if (matches.length !== 1) return false;
+            midMap[matches[0].mid] = { userId: want.userId, kind: want.kind };
+            return true;
           });
-
-          return pcSub.setRemoteDescription(result.sessionDescription)
-            .then(function () { return pcSub.createAnswer(); })
-            .then(function (answer) { return pcSub.setLocalDescription(answer); })
-            // The SFU can only send media once it has our ICE candidates;
-            // without this the answering side receives nothing at all.
-            .then(function () { return waitForIce(pcSub); })
+          if (!confirmed.length && !result.sessionDescription) { scheduleSubscribeRetry(); return; }
+          var transport = pcSub;
+          var accepted = function () {
+            if (gen !== subGen || pcSub !== transport) return;
+            confirmed.forEach(function (track) { subscribed[track.trackName + '|' + track.sessionId] = true; });
+            if (confirmed.length < wanted.length) scheduleSubscribeRetry();
+          };
+          if (!result.sessionDescription) {
+            if (result.requiresImmediateRenegotiation || !transport.remoteDescription) {
+              pendingOffer = true;
+              throw new Error('The subscriber session did not return an offer');
+            }
+            accepted();
+            return;
+          }
+          pendingOffer = true;
+          return transport.setRemoteDescription(result.sessionDescription)
+            .then(function () { return transport.createAnswer(); })
+            .then(function (answer) { return transport.setLocalDescription(answer); })
+            .then(function () { return waitForIce(transport); })
             .then(function () {
-              if (gen !== subGen || !pcSub) return null;
+              if (gen !== subGen || pcSub !== transport) return null;
               return api('/api/calls/' + call.id + '/renegotiate', {
                 method: 'PUT',
                 body: {
                   sessionId: subSession,
-                  sessionDescription: { type: 'answer', sdp: pcSub.localDescription.sdp },
+                  sessionDescription: { type: 'answer', sdp: transport.localDescription.sdp },
                 },
               });
-            })
-            .then(function () {
-              if (gen !== subGen) return;
-              wanted.forEach(function (track) { subscribed[track.trackName + '|' + track.sessionId] = true; });
-            });
+            }).then(function () { pendingOffer = false; accepted(); });
         });
       })
       .catch(function (err) {
@@ -2708,21 +3170,34 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
         console.error('alix calls: subscribe failed', err);
         // 410 / "session not found" means the SFU dropped the warmed session.
         // Retrying the same id can never work: build a new subscriber now.
-        if (/session|expired|not found|410/i.test(message) && !resetBusy && resetCount < 8) {
-          resetCount += 1;
-          resetSubscriber();
+        if (gen !== subGen || !call) return;
+        if ((pendingOffer || /session|expired|410/i.test(message) || pcSub?.signalingState === 'have-remote-offer') && resetCount < 6) {
+          retryFailedSubscriber(call);
           return;
         }
         scheduleSubscribeRetry();
       });
-    subscribing = run.then(function (value) { subscribing = null; return value; }, function (err) { subscribing = null; throw err; });
+    var pending = run.finally(function () {
+      if (subscribing !== pending) return;
+      subscribing = null;
+      var again = subscribeAgain;
+      subscribeAgain = false;
+      if (again && call && gen === subGen && pcSub && subSession) {
+        // A track update arrived during negotiation. Fetch its latest state
+        // immediately after the current SDP exchange, without overlapping it.
+        knownTracks = null;
+        lastServerCall = null;
+        syncSubscriptions();
+      }
+    });
+    subscribing = pending;
     return subscribing;
   }
 
   /** Replace the outgoing video track, keeping the same SFU transceiver. */
   function replaceVideoTrack(track) {
     var transceiver = pubTransceivers.video;
-    if (transceiver && transceiver.sender) transceiver.sender.replaceTrack(track);
+    if (transceiver && transceiver.sender) transceiver.sender.replaceTrack(track).catch(function () {});
     if (localStream) {
       localStream.getVideoTracks().forEach(function (old) {
         if (old !== track) { localStream.removeTrack(old); old.stop(); }
@@ -2788,17 +3263,46 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   function toggleMute() {
     if (!localStream) return;
     muted = !muted;
-    localStream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+    localStream.getAudioTracks().forEach(function (t) { t.enabled = canPlayCallMedia() && !muted; });
+    syncMiniControls();
+    if (preparedNativeCall) syncNativeCallState(true);
     renderLiveControls();
     renderPeople();
   }
 
+  var cameraGeneration = 0;
   function toggleCamera() {
     if (!localStream || !call || call.callType !== 'video') return;
+    var owner = call;
+    var generation = ++cameraGeneration;
     cameraOff = !cameraOff;
-    localStream.getVideoTracks().forEach(function (t) { t.enabled = !cameraOff; });
-    if (ui.localWrap) ui.localWrap.style.display = cameraOff ? 'none' : 'block';
-    if (!cameraOff) showVideo();
+    if (cameraOff) {
+      sharingScreen = false;
+      var sender = pubTransceivers.video?.sender;
+      if (sender) sender.replaceTrack(null).catch(function () {});
+      localStream.getVideoTracks().forEach(function (track) {
+        localStream.removeTrack(track);
+        track.stop();
+      });
+      if (ui.localWrap) ui.localWrap.style.display = 'none';
+    } else {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: facingFront ? 'user' : 'environment' }, audio: false })
+        .then(function (input) {
+          if (call !== owner || generation !== cameraGeneration || cameraOff || !localStream) {
+            input.getTracks().forEach(function (track) { track.stop(); });
+            return;
+          }
+          replaceVideoTrack(input.getVideoTracks()[0]);
+          if (remotePictureReady()) showVideo();
+          else showWaiting();
+        })
+        .catch(function () {
+          if (call !== owner || generation !== cameraGeneration) return;
+          cameraOff = true;
+          renderLiveControls();
+          toast('Could not turn on the camera');
+        });
+    }
     renderLiveControls();
     renderPeople();
   }
@@ -2812,15 +3316,16 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     var wasLive = callWasActive || Boolean(call && call.status === 'active');
     callWasActive = false;
     if (wasLive && window.AlixSound) window.AlixSound.play('callEnd');
+    if (call && call.audioUnlock) document.removeEventListener('pointerdown', call.audioUnlock, true);
     syncNativeCallState(false);
+    stopConnectDeadline(call);
     stopTimer();
     stopStateSync();
     stopTone();
     clearTimeout(ringTimer);
-    warmedSessions = null;
     mediaQuality = '';
     lastNet = null;
-    if (window.AlixNotify && window.AlixNotify.endCall) window.AlixNotify.endCall();
+    if (window.AlixNotify && window.AlixNotify.endCall) window.AlixNotify.endCall(call && call.id);
 
     try {
       if (call && pubSession) {
@@ -2833,9 +3338,15 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
 
     if (pcPub) { try { pcPub.close(); } catch (e) {} }
     if (pcSub) { try { pcSub.close(); } catch (e) {} }
+    if (!localStream && call && call.mediaPromise) call.mediaPromise.then(function (stream) { stream.getTracks().forEach(function (track) { track.stop(); }); }).catch(function () {});
     if (localStream) localStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
 
     pcPub = null; pcSub = null; localStream = null; remoteStream = null;
+    subGen += 1;
+    resetBusy = false; resetAt = 0; resetCount = 0;
+    republishBusy = false; republishCount = 0; lastRepublishAt = 0; pubDownAt = 0;
+    if (subRetryTimer) clearTimeout(subRetryTimer);
+    subRetryTimer = null; subRetry = 0; subscribing = null; subscribeAgain = false;
     pubSession = null; subSession = null;
     localMids = [];
     pubTransceivers = {};
@@ -2845,6 +3356,8 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     subscribed = {}; midMap = {};
     muted = false; cameraOff = false;
     call = null;
+    speakerMuted = false;
+    nativePip = false;
 
     if (!keepOverlay) teardownUI();
   }
@@ -2852,9 +3365,11 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
   function hangUp(status) {
     var id = call && call.id;
     var role = call && call.role;
+    var pendingAnswer = call && call.status === 'answering';
+    var leaveGroup = call && call.isGroup && canPlayCallMedia();
     cleanup(status || 'ended');
     if (!id) return;
-    var path = role === 'caller' ? '/end' : '/leave';
+    var path = role === 'caller' && !leaveGroup ? '/end' : pendingAnswer ? '/decline' : '/leave';
     api('/api/calls/' + id + path, { method: 'POST' }).catch(function () {});
   }
 
@@ -2966,7 +3481,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     api('/api/calls/active').then(function (data) {
       if (!data.call || call) return;
       var mine = (data.call.participants || []).find(function (p) { return me && p.userId === me.id; });
-      if (data.call.status === 'ringing' && data.call.callerId !== (me && me.id) && mine && mine.status === 'invited') {
+      if (isIncomingInvite(data.call)) {
         ring(data.call);
       } else if (data.call.status === 'active' && data.call.callerId === (me && me.id)) {
         // Reloaded mid-call as the caller: rebuild the overlay and media.
@@ -3014,35 +3529,42 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
 
   /** Opens the call screen directly for a call id from a notification tap. */
   function resumeCallById(id) {
-    if (!id || call) return;
+    if (!id) return;
+    if (call) {
+      if (call.id === id) {
+        if (ui.layer && ui.layer.classList.contains('axcall-minimized')) restoreCall();
+        if (call.role === 'callee' && answerRequestedFromUrl()) answerCall();
+        stripCallParam();
+      }
+      return;
+    }
     api('/api/calls/' + id).then(function (data) {
       var incoming = data && data.call;
-      if (!incoming || call) return;
+      if (!incoming) return;
+      if (call) {
+        if (call.id === id && call.role === 'callee' && answerRequestedFromUrl()) {
+          stripCallParam();
+          answerCall();
+        }
+        return;
+      }
       var mine = (incoming.participants || []).find(function (p) { return me && p.userId === me.id; });
-      if (!mine) return;
+      if (!mine || incoming.status === 'ended') { stripCallParam(); toast('This call has ended'); return; }
       var isCaller = incoming.callerId === (me && me.id);
       if (isCaller && (incoming.status === 'ringing' || incoming.status === 'active')) {
         resumeAsCaller(incoming);
         stripCallParam();
-      } else if (!isCaller && (incoming.status === 'active' || mine.status === 'joined')) {
+      } else if (!isCaller && incoming.status === 'active' && mine.status === 'joined') {
         // Answer was tapped on the Android notification while the app was
         // closed: the call is already accepted, so join media directly
         // instead of showing a dead "Calling…" screen.
         resumeAsCallee(incoming);
         stripCallParam();
-      } else if (incoming.status === 'ringing' && !isCaller && (mine.status === 'invited' || mine.status === 'joined')) {
-        if (mine.status === 'joined') {
-          resumeAsCallee(incoming);
+      } else if (!isCaller && (incoming.status === 'ringing' || incoming.status === 'active') && mine.status === 'invited') {
+        if (answerRequestedFromUrl()) {
           stripCallParam();
-        } else if (answerRequestedFromUrl()) {
-          stripCallParam();
-          api('/api/calls/' + id + '/answer', { method: 'POST' })
-            .then(function () { return api('/api/calls/' + id); })
-            .then(function (res) {
-              if (res && res.call && !call) resumeAsCallee(res.call);
-              else if (!call) ring(incoming);
-            })
-            .catch(function () { if (!call) ring(incoming); });
+          ring(incoming, true);
+          answerCall();
         } else {
           ring(incoming);
           stripCallParam();
@@ -3063,9 +3585,11 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       role: 'caller',
       conversationId: incoming.conversationId,
       participants: incoming.participants || [],
+      isGroup: !!incoming.isGroup,
       peer: peerUser,
       others: others.map(function (p) { return p.user; }).filter(Boolean),
     };
+    pauseAllMedia();
     injectStyles();
     buildUI('live');
     setMode(incoming.status === 'active' ? 'active' : 'outgoing');
@@ -3100,10 +3624,12 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
       role: 'callee',
       conversationId: incoming.conversationId,
       participants: incoming.participants || [],
+      isGroup: !!incoming.isGroup,
       callerId: incoming.callerId,
       peer: peer,
       others: others.map(function (p) { return p.user; }).filter(Boolean),
     };
+    pauseAllMedia();
     injectStyles();
     buildUI('live');
     setMode('active');
@@ -3151,25 +3677,30 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
             })
             .catch(function () { window.__alixRealtimeOk = false; realtimeDead = true; });
         }
-        setTimeout(resumeActiveCall, 1200);
-        // A notification tap / cold open can carry the call id in the URL.
-        setTimeout(function () { resumeCallById(callIdFromUrl()); }, 1400);
+        function resumeFromNotification() {
+          var id = callIdFromUrl();
+          if (id) resumeCallById(id);
+          else resumeActiveCall();
+        }
+        resumeFromNotification();
         // Returning to the app (backgrounded tab or notification tap) should
         // re-check for a ringing call the socket may have missed while asleep.
         document.addEventListener('visibilitychange', function () {
           if (document.visibilityState !== 'visible') return;
           ensureRealtime();
-          resumeActiveCall();
-          resumeCallById(callIdFromUrl());
+          resumeFromNotification();
         });
-        window.addEventListener('focus', function () { resumeActiveCall(); });
+        window.addEventListener('focus', resumeFromNotification);
+        window.addEventListener('popstate', resumeFromNotification);
         // Poll for a ringing call so the second person hears it even when the
         // realtime socket is unavailable. 2.5s keeps the ring feeling instant
         // without depending on push delivery.
         var lastActiveProbe = 0;
         setInterval(function () {
           ensureRealtime();
-          if (document.visibilityState !== 'visible' || call) return;
+          if (document.visibilityState !== 'visible') return;
+          if (callIdFromUrl()) { resumeFromNotification(); return; }
+          if (call) return;
           // Ring events arrive on the socket; this probe only recovers a call
           // missed while asleep, so it can be far less frequent when live.
           var live = realtimeOpen();
@@ -3216,7 +3747,8 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
     if (d.toDateString() === now.toDateString()) {
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
-    if (d.toDateString() === new Date(now.getTime() - 86400000).toDateString()) return 'Yesterday';
+    now.setDate(now.getDate() - 1);
+    if (d.toDateString() === now.toDateString()) return 'Yesterday';
     return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
   }
 
@@ -3296,7 +3828,7 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
         var name = makeEl('div', 'axc-hist-name');
         name.textContent = peer.fullName || peer.username || 'ALIX user';
         main.appendChild(name);
-        var missed = item.direction === 'incoming' && item.myStatus === 'invited' && !item.durationSeconds;
+        var missed = item.status === 'ended' && item.direction === 'incoming' && item.myStatus === 'invited';
         var meta = makeEl('div', 'axc-hist-meta' + (missed ? ' is-missed' : ''));
         var line = item.direction === 'outgoing' ? 'Outgoing' : 'Incoming';
         if (item.myStatus === 'declined') line = 'Declined';
@@ -3327,6 +3859,29 @@ button:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--axc-t
 
   window.AlixCalls = {
     start: startCall,
+    hasMediaFocus: function () { return Boolean(call || startingCall); },
+    ownsMedia: function (element) {
+      return Boolean(element && (element === ui.audio || element === ui.remote ||
+        element === ui.localVideo || ui.groupVideo?.contains(element)));
+    },
+    nativeAction: function (id, action) {
+      if (!call || call.id !== id || callEnding) return;
+      if (action === 'mute') toggleMute();
+      else if (action === 'end') endCall();
+      else if (action === 'return') restoreCall();
+    },
+    resumeMedia: resumeCallPlayback,
+    nativePip: function (on) {
+      nativePip = !!on;
+      if (!ui.layer || !call) return;
+      ui.layer.classList.toggle('axcall-native-pip', nativePip);
+      resumeCallPlayback();
+      refreshRemotePicture();
+      if (nativePip) {
+        if (ui.mini) ui.mini.hidden = true;
+      } else if (!callEnding) restoreCall();
+    },
+    openNotification: function () { var id = callIdFromUrl(); if (id && me) resumeCallById(id); },
     openHistory: openHistory,
     startWithUser: function (peer, callType) {
       if (!peer || !peer.conversationId) return;

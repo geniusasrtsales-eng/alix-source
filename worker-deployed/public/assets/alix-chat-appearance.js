@@ -6,8 +6,8 @@
  * everything is applied through CSS variables and data attributes on
  * #alix-chat-v2, so messaging, calls, receipts and delivery are untouched.
  *
- * Preferences are personal to this device/account and stored per conversation
- * in localStorage, with an optional "use for all chats" default.
+ * Appearance is personal to this device/account, and applies to every chat.
+ * Wallpaper is managed separately under Chat background.
  */
 (function () {
   'use strict';
@@ -100,7 +100,7 @@
     return KEY + ':' + me + ':' + (all ? 'default' : conv || 'default');
   }
 
-  function savedFor(conv) {
+  function legacyFor(conv) {
     try {
       return JSON.parse(localStorage.getItem(storageKey(conv, false)) || 'null') ||
         JSON.parse(localStorage.getItem(storageKey(conv, true)) || 'null');
@@ -109,21 +109,35 @@
     }
   }
 
-  function load(conv) {
-    var saved = savedFor(conv);
+  var APPEARANCE_FIELDS = ['theme', 'bubble', 'palette', 'font', 'radius'];
+
+  function appearanceFields(settings) {
     var out = {};
-    Object.keys(DEFAULT).forEach(function (k) { out[k] = DEFAULT[k]; });
-    if (saved && typeof saved === 'object') Object.keys(DEFAULT).forEach(function (k) {
-      if (saved[k] !== undefined) out[k] = saved[k];
+    APPEARANCE_FIELDS.forEach(function (key) {
+      out[key] = settings && settings[key] !== undefined ? settings[key] : DEFAULT[key];
     });
     return out;
   }
 
-  function save(conv, settings) {
+  function savedFor(conv) {
+    var globalStyle = null;
     try {
-      localStorage.setItem(storageKey(conv, false), JSON.stringify(settings));
-      if (settings.all) localStorage.setItem(storageKey(conv, true), JSON.stringify(settings));
+      globalStyle = JSON.parse(localStorage.getItem(storageKey(null, true) + ':style') || 'null');
     } catch (e) {}
+    return globalStyle || legacyFor(conv);
+  }
+
+  function load(conv) {
+    return appearanceFields(savedFor(conv));
+  }
+
+  function save(settings) {
+    try {
+      // Separate from old per-chat and global records so their wallpaper
+      // settings remain available, even after applying a new style.
+      localStorage.setItem(storageKey(null, true) + ':style', JSON.stringify(appearanceFields(settings)));
+      return true;
+    } catch (e) { return false; }
   }
 
   /* ---------------------------------------------------------------- styles */
@@ -132,7 +146,7 @@
     '#' + ROOT + ' > #' + BG_ID + '{position:absolute;inset:0;z-index:0;pointer-events:none;',
     'background-size:cover;background-position:center;background-repeat:no-repeat}',
     '#' + ROOT + ' > #' + BG_ID + '::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--ap-dim,0))}',
-    '#' + ROOT + '.cv2-has-bg > #' + BG_ID + '{display:none}',
+    '#' + ROOT + '.cv2-bg-selected > #' + BG_ID + '{display:none}',
 
     /* The messages stylesheet hard-codes WhatsApp bubble colours with
        !important, so appearance must also be !important and carry the theme
@@ -154,10 +168,10 @@
     '#' + ROOT + '[data-ap-bubble="modern"].alixap-on[data-ap-theme] .cv2-row.them .cv2-bubble{',
     'border-bottom-left-radius:4px!important}',
     '#' + ROOT + '[data-ap-bubble="outlined"].alixap-on[data-ap-theme] .cv2-row.me .cv2-bubble{',
-    'background:transparent!important;border:1.5px solid var(--ap-out)!important;',
+    'background:var(--ap-in)!important;border:1.5px solid var(--ap-out)!important;',
     'color:var(--ap-in-text)!important}',
     '#' + ROOT + '[data-ap-bubble="outlined"].alixap-on[data-ap-theme] .cv2-row.them .cv2-bubble{',
-    'background:transparent!important;border:1.5px solid rgba(128,138,158,.5)!important;color:var(--ap-in-text)!important}',
+    'background:var(--ap-in)!important;border:1.5px solid rgba(128,138,158,.5)!important;color:var(--ap-in-text)!important}',
     '#' + ROOT + '[data-ap-bubble="gradient"].alixap-on[data-ap-theme] .cv2-row.me .cv2-bubble{',
     'background:linear-gradient(135deg,var(--ap-out),var(--ap-out-2,var(--ap-out)))!important}',
 
@@ -171,6 +185,16 @@
     '#' + ROOT + '.alixap-on[data-ap-theme] .cv2-input{color:var(--ap-field-text,inherit)}',
     '#' + ROOT + '.alixap-on[data-ap-theme] .cv2-bar .cv2-icon{color:var(--ap-field-text,inherit);opacity:.72}',
     '#' + ROOT + '.alixap-on[data-ap-theme] .cv2-send{color:var(--ap-accent,#00a878)}',
+
+    /* The v4 chat stylesheet uses !important for chrome and input colours.
+       Keep them paired with the selected appearance, independent of app theme. */
+    'html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-top,html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-bar{background:var(--ap-chrome)!important;color:var(--ap-chrome-text)!important}',
+    'html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-field,html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-bar > .cv2-icon{background:var(--ap-field)!important}',
+    'html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-input{color:var(--ap-field-text)!important;caret-color:var(--ap-field-text)}',
+    'html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-input::placeholder{color:color-mix(in srgb,var(--ap-field-text) 70%,transparent)!important;opacity:1}',
+    'html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-bar .cv2-icon,html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-mic,html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-emoji{color:var(--ap-field-text)!important;opacity:1}',
+    'html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-row .cv2-time{color:inherit!important;opacity:.8}',
+    'html body #' + ROOT + '.alixap-on[data-ap-theme] .cv2-row .cv2-bubble a{color:inherit!important}',
 
     /* menu entry */
     '#' + ROOT + ' .cv2-menu button .alixap-menu-ic{display:inline-flex;align-items:center;justify-content:center}',
@@ -197,6 +221,7 @@
     '.alixap-preview{position:relative;border-radius:16px;padding:14px 12px;overflow:hidden;',
     'border:1px solid var(--border,#e6ebf2);background:var(--ap-pv-wall,#f6f8fb);min-height:118px;',
     'display:flex;flex-direction:column;justify-content:flex-end;gap:6px;margin-bottom:16px;isolation:isolate}',
+    'html.dark .alixap-preview{background:var(--ap-pv-wall,#f6f8fb)!important}',
     '.alixap-preview::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--ap-pv-wall,#f6f8fb)}',
     '.alixap-pv-row{display:flex}',
     '.alixap-pv-row.me{justify-content:flex-end}',
@@ -207,9 +232,9 @@
     '.alixap-pv-row.me .alixap-pv-b{background:var(--ap-pv-out,#00a878);color:var(--ap-pv-out-text,#fff)}',
     '.alixap-preview[data-bubble="modern"] .alixap-pv-row.me .alixap-pv-b{border-bottom-right-radius:4px}',
     '.alixap-preview[data-bubble="modern"] .alixap-pv-row.them .alixap-pv-b{border-bottom-left-radius:4px}',
-    '.alixap-preview[data-bubble="outlined"] .alixap-pv-row.me .alixap-pv-b{background:transparent;',
-    'border:1.5px solid var(--ap-pv-out,#00a878);color:var(--ap-pv-out,#00a878)}',
-    '.alixap-preview[data-bubble="outlined"] .alixap-pv-row.them .alixap-pv-b{background:transparent;',
+    '.alixap-preview[data-bubble="outlined"] .alixap-pv-row.me .alixap-pv-b{background:var(--ap-pv-in,#eef2f7);',
+    'border:1.5px solid var(--ap-pv-out,#00a878);color:var(--ap-pv-in-text,#101b35)}',
+    '.alixap-preview[data-bubble="outlined"] .alixap-pv-row.them .alixap-pv-b{background:var(--ap-pv-in,#eef2f7);',
     'border:1.5px solid rgba(128,138,158,.5)}',
     '.alixap-preview[data-bubble="gradient"] .alixap-pv-row.me .alixap-pv-b{',
     'background:linear-gradient(135deg,var(--ap-pv-out,#00a878),var(--ap-pv-out2,#06b6d4))}',
@@ -243,12 +268,6 @@
     '.alixap-palette .alixap-wedge i{width:18px;height:18px;border-radius:6px;border:1.5px solid #fff;display:block;',
     'box-shadow:0 0 0 1px rgba(16,27,53,.08)}',
     '.alixap-palette .alixap-wedge i + i{margin-left:-6px}',
-    '.alixap-bgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}',
-    '.alixap-bg{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;',
-    'padding:0;color:inherit;font:inherit;font-size:10.5px;font-weight:600;cursor:pointer}',
-    '.alixap-bg i{display:block;width:100%;aspect-ratio:1;border-radius:11px;border:1.5px solid var(--border,#e6ebf2);',
-    'background-size:cover;background-position:center}',
-    '.alixap-bg.is-on i{border-color:var(--accent,#00a878);box-shadow:0 0 0 2px rgba(0,168,120,.16)}',
     '.alixap-seg{display:flex;gap:4px;padding:3px;border-radius:11px;background:var(--surface-2,#f1f4f8)}',
     '.alixap-seg button{flex:1;border:0;border-radius:8px;padding:8px 0;background:none;color:inherit;',
     'font:inherit;font-size:12px;font-weight:600;cursor:pointer}',
@@ -257,16 +276,6 @@
     '.alixap-range input{flex:1;accent-color:var(--accent,#00a878)}',
     '.alixap-range output{min-width:38px;text-align:right;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;',
     'color:var(--text-muted,#61708c)}',
-    '.alixap-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}',
-    '.alixap-switch span{font-size:13px;font-weight:600}',
-    '.alixap-switch small{display:block;font-size:11px;font-weight:500;color:var(--text-muted,#61708c);margin-top:2px}',
-    '.alixap-toggle{position:relative;width:42px;height:24px;border-radius:999px;border:0;background:var(--surface-3,#e8edf4);',
-    'cursor:pointer;transition:background .16s ease;flex:0 0 auto}',
-    '.alixap-toggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;',
-    'background:#fff;box-shadow:0 1px 3px rgba(16,27,53,.25);transition:transform .16s ease}',
-    '.alixap-toggle.is-on{background:var(--accent,#00a878)}',
-    '.alixap-toggle.is-on::after{transform:translateX(18px)}',
-
     '.alixap-foot{flex:0 0 auto;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));',
     'border-top:1px solid var(--border,#e9eef5);background:var(--surface,#fff)}',
     '.alixap-btn{flex:1;height:44px;border-radius:12px;border:0;font:inherit;font-size:14px;font-weight:700;cursor:pointer}',
@@ -323,10 +332,10 @@
     root.style.setProperty('--ap-max', style.max);
     root.style.setProperty('--ap-font', font.toFixed(1) + 'px');
     root.style.setProperty('--ap-leading', settings.bubble === 'compact' ? '1.32' : '1.4');
-    root.style.setProperty('--ap-chrome', theme.chrome || 'transparent');
-    root.style.setProperty('--ap-chrome-text', theme.chromeText || '');
-    root.style.setProperty('--ap-field', theme.field || 'rgba(16,27,53,.06)');
-    root.style.setProperty('--ap-field-text', theme.fieldText || '');
+    root.style.setProperty('--ap-chrome', theme.id === 'classic' ? 'var(--c4-top-bg)' : theme.dark ? theme.chrome : '#fff');
+    root.style.setProperty('--ap-chrome-text', theme.chromeText || 'var(--c4-top-text)');
+    root.style.setProperty('--ap-field', theme.id === 'classic' ? 'var(--c4-field-bg)' : theme.field);
+    root.style.setProperty('--ap-field-text', theme.id === 'classic' ? 'var(--c4-input)' : theme.fieldText);
     root.style.setProperty('--ap-accent', theme.accent || '#00a878');
     root.setAttribute('data-ap-theme', settings.theme);
     root.setAttribute('data-ap-bubble', settings.bubble);
@@ -345,14 +354,15 @@
     var size = 'cover';
     var base = '';
     if (settings.bg === 'theme') {
-      value = theme.wall || '';
+      if (theme.wall && theme.wall.charAt(0) === '#') base = theme.wall;
+      else value = theme.wall || '';
     } else if (settings.bg !== 'none') {
       var bg = byId(BACKGROUNDS, settings.bg);
       value = bg.css || '';
       size = bg.size || 'cover';
       base = bg.base || '';
     }
-    layer.style.backgroundImage = value || 'none';
+    layer.style.setProperty('background-image', value || 'none', 'important');
     layer.style.backgroundColor = base || 'transparent';
     layer.style.backgroundSize = size;
     layer.style.setProperty('--ap-dim', String((settings.dim || 0) / 100));
@@ -363,7 +373,12 @@
     if (!root) return false;
     injectStyle();
     bubbleVars(root, settings);
-    applyBackground(root, settings);
+    var legacy = legacyFor(conversationId());
+    if (legacy) applyBackground(root, Object.assign({}, DEFAULT, legacy));
+    else {
+      var layer = root.querySelector('#' + BG_ID);
+      if (layer) layer.remove();
+    }
     if (!silent) {
       root.classList.add('alixap-applied');
       root.dispatchEvent(new CustomEvent('alix:appearance', { detail: settings }));
@@ -383,6 +398,13 @@
     // Never repaint a chat the user has not customized: the app's own look is
     // the default, and forcing ours on first open could clash with dark mode.
     if (savedFor(conv)) applyToChat(load(conv), true);
+    else {
+      root.classList.remove('alixap-on', 'alixap-applied');
+      root.removeAttribute('data-ap-theme');
+      root.removeAttribute('data-ap-bubble');
+      var layer = root.querySelector('#' + BG_ID);
+      if (layer) layer.remove();
+    }
     watchMenu(root);
   }
 
@@ -449,7 +471,7 @@
     node.setAttribute('data-bubble', settings.bubble);
 
     var wall = '';
-    if (settings.bg === 'theme') wall = theme.wall || 'var(--surface-2,#f1f4f8)';
+    if (settings.bg === 'theme') wall = byId(THEMES, settings.wallpaperTheme).wall || 'var(--surface-2,#f1f4f8)';
     else if (settings.bg !== 'none') {
       var bg = byId(BACKGROUNDS, settings.bg);
       wall = [bg.css, bg.base].filter(Boolean).join(', ');
@@ -465,6 +487,9 @@
     if (!conv) return;
     injectStyle();
     var draft = load(conv);
+    var wallpaper = Object.assign({}, DEFAULT, legacyFor(conv));
+    var root = document.getElementById(ROOT);
+    var customWallpaper = root && root.classList.contains('cv2-bg-selected');
 
     var wrap = document.createElement('div');
     wrap.className = 'alixap-layer';
@@ -481,7 +506,7 @@
     sheet.className = 'alixap-sheet';
     sheet.innerHTML =
       '<div class="alixap-head"><div><h3>Chat appearance</h3>' +
-      '<p>Only you see these changes.</p></div>' +
+      '<p>Applies to all your chats on this device. Backgrounds stay the same.</p></div>' +
       '<button class="alixap-close" type="button" aria-label="Close">&#10005;</button></div>' +
       '<div class="alixap-body">' +
       '<div class="alixap-preview">' +
@@ -495,11 +520,6 @@
       '<div class="alixap-sec"><div class="alixap-sec-head"><span class="alixap-sec-title">Bubble colour</span>' +
       '<span class="alixap-sec-hint">outgoing · incoming</span></div>' +
       '<div class="alixap-grid" data-sec="palettes"></div></div>' +
-      '<div class="alixap-sec"><div class="alixap-sec-head"><span class="alixap-sec-title">Background</span></div>' +
-      '<div class="alixap-bgs" data-sec="bgs"></div></div>' +
-      '<div class="alixap-sec"><div class="alixap-sec-head"><span class="alixap-sec-title">Background depth</span>' +
-      '<output data-out="dim">0%</output></div>' +
-      '<div class="alixap-range"><input type="range" min="0" max="60" step="5" data-sec="dim" aria-label="Background depth"></div></div>' +
       '<div class="alixap-sec"><div class="alixap-sec-head"><span class="alixap-sec-title">Text size</span></div>' +
       '<div class="alixap-seg" data-sec="font">' +
       '<button type="button" data-font="0.94">Small</button><button type="button" data-font="1">Default</button>' +
@@ -507,8 +527,6 @@
       '<div class="alixap-sec"><div class="alixap-sec-head"><span class="alixap-sec-title">Bubble roundness</span>' +
       '<output data-out="radius">14</output></div>' +
       '<div class="alixap-range"><input type="range" min="4" max="24" step="1" data-sec="radius" aria-label="Bubble roundness"></div></div>' +
-      '<div class="alixap-switch"><span>Use for all chats<small>Apply this look to every conversation on this device.</small></span>' +
-      '<button type="button" class="alixap-toggle" data-sec="all" aria-label="Use for all chats"></button></div>' +
       '</div>' +
       '<div class="alixap-foot"><button type="button" class="alixap-btn alixap-reset">Reset</button>' +
       '<button type="button" class="alixap-btn alixap-apply">Apply</button></div>';
@@ -521,13 +539,9 @@
     var themesEl = sheet.querySelector('[data-sec="themes"]');
     var bubblesEl = sheet.querySelector('[data-sec="bubbles"]');
     var palettesEl = sheet.querySelector('[data-sec="palettes"]');
-    var bgsEl = sheet.querySelector('[data-sec="bgs"]');
-    var dimEl = sheet.querySelector('[data-sec="dim"]');
-    var dimOut = sheet.querySelector('[data-out="dim"]');
     var fontEl = sheet.querySelector('[data-sec="font"]');
     var radiusEl = sheet.querySelector('[data-sec="radius"]');
     var radiusOut = sheet.querySelector('[data-out="radius"]');
-    var allEl = sheet.querySelector('[data-sec="all"]');
 
     THEMES.forEach(function (theme) {
       var b = document.createElement('button');
@@ -536,7 +550,7 @@
       b.setAttribute('data-theme', theme.id);
       b.innerHTML = '<span class="alixap-swatches"><i style="background:' + theme.out + '"></i>' +
         '<i style="background:' + theme.in + '"></i></span><span>' + theme.name + '</span>';
-      b.addEventListener('click', function () { draft.theme = theme.id; draft.palette = 'theme'; draft.bg = 'theme'; syncUI(); });
+      b.addEventListener('click', function () { draft.theme = theme.id; draft.palette = 'theme'; syncUI(); });
       themesEl.appendChild(b);
     });
 
@@ -568,20 +582,6 @@
       palettesEl.appendChild(b);
     });
 
-    BACKGROUNDS.forEach(function (bg) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'alixap-bg';
-      b.setAttribute('data-bg', bg.id);
-      var style = '';
-      if (bg.id === 'theme') style = 'background:linear-gradient(135deg,#00a878,#101b35)';
-      else if (bg.id === 'none') style = 'background:repeating-linear-gradient(45deg,#f1f4f8 0 6px,#fff 6px 12px)';
-      else style = 'background:' + (bg.css ? bg.css + ',' : '') + (bg.base || '#f1f4f8');
-      b.innerHTML = '<i style="' + style + '"></i><span>' + bg.name + '</span>';
-      b.addEventListener('click', function () { draft.bg = bg.id; syncUI(); });
-      bgsEl.appendChild(b);
-    });
-
     fontEl.addEventListener('click', function (event) {
       var b = event.target.closest('button[data-font]');
       if (!b) return;
@@ -592,17 +592,12 @@
       draft.radius = Number(radiusEl.value);
       syncUI();
     });
-    dimEl.addEventListener('input', function () {
-      draft.dim = Number(dimEl.value);
-      syncUI();
-    });
-    allEl.addEventListener('click', function () {
-      draft.all = !draft.all;
-      syncUI();
-    });
-
     function syncUI() {
-      previewVars(preview, draft);
+      previewVars(preview, Object.assign({}, draft, {
+        bg: customWallpaper ? 'none' : wallpaper.bg,
+        dim: customWallpaper ? 0 : wallpaper.dim,
+        wallpaperTheme: wallpaper.theme
+      }));
       themesEl.querySelectorAll('[data-theme]').forEach(function (b) {
         b.classList.toggle('is-on', b.getAttribute('data-theme') === draft.theme);
       });
@@ -612,18 +607,12 @@
       palettesEl.querySelectorAll('[data-palette]').forEach(function (b) {
         b.classList.toggle('is-on', b.getAttribute('data-palette') === draft.palette);
       });
-      bgsEl.querySelectorAll('[data-bg]').forEach(function (b) {
-        b.classList.toggle('is-on', b.getAttribute('data-bg') === draft.bg);
-      });
       fontEl.querySelectorAll('[data-font]').forEach(function (b) {
         b.classList.toggle('is-on', Number(b.getAttribute('data-font')) === Number(draft.font));
       });
-      allEl.classList.toggle('is-on', !!draft.all);
       var radius = draft.radius == null ? styleFor(draft.bubble).radius : draft.radius;
       radiusEl.value = String(radius);
       radiusOut.textContent = String(radius);
-      dimEl.value = String(draft.dim || 0);
-      dimOut.textContent = (draft.dim || 0) + '%';
     }
 
     function closePanel() {
@@ -635,12 +624,21 @@
     scrim.addEventListener('click', closePanel);
     sheet.querySelector('.alixap-close').addEventListener('click', closePanel);
     sheet.querySelector('.alixap-reset').addEventListener('click', function () {
-      draft = { v: 1, theme: 'classic', bubble: 'classic', palette: 'theme', bg: 'theme', dim: 0, font: 1, radius: null, all: false };
+      draft = appearanceFields(DEFAULT);
       syncUI();
     });
     sheet.querySelector('.alixap-apply').addEventListener('click', function () {
-      draft.v = 1;
-      save(conv, draft);
+      if (!save(draft)) {
+        var error = sheet.querySelector('.alixap-save-error');
+        if (!error) {
+          error = document.createElement('p');
+          error.className = 'alixap-save-error';
+          error.setAttribute('role', 'alert');
+          sheet.querySelector('.alixap-foot').prepend(error);
+        }
+        error.textContent = 'Could not save appearance on this device.';
+        return;
+      }
       applyToChat(draft);
       lastKey = conv + ':' + (window.AlixChatMe || '');
       closePanel();

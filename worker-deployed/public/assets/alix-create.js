@@ -1,3 +1,5 @@
+import { filters, filterCss, frameImage } from "./alix-media-edit.mjs?v=1";
+import { musicCatalog } from "./alix-studio-music-cc0-20261223.mjs";
 /**
  * ALIX Create studio controller.
  * Real flows only: uploads, image editing, drafts and publishing all use the
@@ -8,6 +10,8 @@
 
   var root = document.getElementById('cs-root');
   if (!root) return;
+  var mediaInput = document.getElementById('cs-file');
+  var pickerMedia = null;
 
   var API = '/api';
   var MAX_IMAGES = 10;
@@ -42,10 +46,13 @@
     type: 'post',
     draftId: null,
     caption: '',
+    circles: [], visibility: 'public',
     location: '',
     overlayText: '',
     audioTitle: '',
     altText: '',
+    musicId: '',
+    musicSearch: '',
     textBg: 0,
     media: [],
     publishing: false,
@@ -73,7 +80,14 @@
   }
 
   var ICON = {
-    back: svg('<path d="m15 18-6-6 6-6"/>'),
+    back: svg('<path d="M21 12H4m7-7-7 7 7 7"/>'),
+    pin: svg('<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>'),
+    music: svg('<path d="M9 18V5l11-2v13M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0ZM20 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z"/>'),
+    globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18m0-18a15 15 0 0 0 0 18"/>'),
+    settings: svg('<path d="m9 3 1 2h4l1-2 3 2v3l2 1 1 3-2 2v3l-3 2-2-1h-4l-2 1-3-2v-3l-2-2 1-3 2-1V5z"/><circle cx="12" cy="11.5" r="2.8"/>'),
+    camera: svg('<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'),
+    stack: svg('<rect x="3" y="3" width="13" height="13" rx="3"/><path d="M20 8v9a3 3 0 0 1-3 3H8"/>'),
+    next: svg('<path d="m9 5 7 7-7 7"/>'),
     plus: svg('<path d="M12 5v14M5 12h14"/>'),
     image: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-5-5L5 21"/>'),
     video: svg('<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3z"/>'),
@@ -154,8 +168,8 @@
   }
 
   function acceptsFor(type) {
-    if (type === 'reel') return 'video/mp4,video/webm';
-    return 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm';
+    if (type === 'reel') return 'video/mp4,video/webm,video/quicktime,.mov';
+    return 'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif,video/mp4,video/webm,video/quicktime,.mov';
   }
 
   function purposeFor(type) {
@@ -163,6 +177,26 @@
     if (type === 'reel') return 'reel';
     return 'post';
   }
+
+  function openMediaPicker(camera) {
+    if (!mediaInput || state.view !== 'editor' || state.publishing || state.type === 'text') return;
+    pickerMedia = state.media;
+    mediaInput.accept = camera ? (state.type==='reel'?'video/*':'image/*') : acceptsFor(state.type);
+    if (camera) mediaInput.setAttribute('capture','environment');
+    else mediaInput.removeAttribute?.('capture');
+    mediaInput.multiple = !camera && !isSingleType(state.type);
+    mediaInput.value = '';
+    mediaInput.click();
+  }
+
+  if (mediaInput) mediaInput.addEventListener('change', function () {
+    var media = pickerMedia;
+    pickerMedia = null;
+    if (state.view === 'editor' && media === state.media && !state.publishing) {
+      addFiles(mediaInput.files);
+    }
+    mediaInput.value = '';
+  });
 
   function allUploaded() {
     if (state.type === 'text') return true;
@@ -205,6 +239,7 @@
 
   function resetEditor() {
     state.media.forEach(function (m) {
+      if (m.conversionController) m.conversionController.abort();
       if (m.previewUrl && m.previewUrl.indexOf('blob:') === 0) {
         try { URL.revokeObjectURL(m.previewUrl); } catch (e) {}
       }
@@ -212,6 +247,8 @@
     state.type = 'post';
     state.draftId = null;
     state.caption = '';
+    state.musicId = '';
+    state.visibility = 'public';
     state.location = '';
     state.overlayText = '';
     state.audioTitle = '';
@@ -228,6 +265,7 @@
   }
 
   function startFormat(type) {
+    if (type === 'story') { window.location.assign('/?create=story'); return; }
     resetEditor();
     state.type = type;
     state.view = 'editor';
@@ -244,6 +282,8 @@
     state.type = ['post', 'carousel', 'story', 'reel', 'text'].indexOf(draft.type) !== -1 ? draft.type : 'post';
     state.draftId = draft.id;
     state.caption = p.caption || '';
+    state.musicId = musicCatalog.some(m=>m.id===p.musicId)?p.musicId:'';
+    state.visibility = /^circle:[A-Z0-9]{26}$/.test(p.visibility) || ['public','followers','private'].includes(p.visibility) ? p.visibility : 'private';
     state.location = p.location || '';
     state.overlayText = p.overlayText || '';
     state.audioTitle = p.audioTitle || '';
@@ -275,6 +315,52 @@
   /* media uploads                                                       */
   /* ------------------------------------------------------------------ */
 
+  var FILE_TYPES = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+    gif: 'image/gif', heic: 'image/heic', heif: 'image/heif', mp4: 'video/mp4',
+    webm: 'video/webm', mov: 'video/quicktime'
+  };
+
+  function fileMime(file) {
+    var mime = (file.type || '').toLowerCase();
+    if (mime && mime !== 'application/octet-stream') return mime;
+    var ext = (file.name || '').split('.').pop().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(FILE_TYPES, ext) ? FILE_TYPES[ext] : '';
+  }
+
+  function convertPhoto(item) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var settled = false;
+      function finish(blob) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        img.onload = img.onerror = null;
+        if (!blob || blob.type !== 'image/jpeg') {
+          reject(new Error('This HEIC photo could not be opened. Try sharing it as a JPG and adding it again.'));
+        } else if (blob.size > 10 * 1024 * 1024) {
+          reject(new Error('The converted photo is larger than 10 MB. Try a smaller photo.'));
+        } else {
+          resolve(new File([blob], (item.name.replace(/\.[^.]+$/, '') || 'photo') + '.jpg', { type: 'image/jpeg' }));
+        }
+      }
+      var timer = setTimeout(function () { finish(null); }, 6000);
+      img.onerror = function () { finish(null); };
+      img.onload = function () {
+        try {
+          var canvas = document.createElement('canvas');
+          var scale = Math.min(1, 2560 / Math.max(img.naturalWidth, img.naturalHeight));
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(finish, 'image/jpeg', 0.88);
+        } catch (e) { finish(null); }
+      };
+      img.src = item.previewUrl;
+    });
+  }
+
   function updateTileProgress(localId, pct, label) {
     var tile = root.querySelector('.cs-tile[data-tile="' + localId + '"]');
     if (!tile) return;
@@ -290,12 +376,18 @@
     return new Promise(function (resolve) {
       if (item.kind === 'image') {
         var img = new Image();
+        function done() {
+          clearTimeout(timer);
+          img.onload = img.onerror = null;
+          resolve();
+        }
+        var timer = setTimeout(done, 4000);
         img.onload = function () {
           item.width = img.naturalWidth || null;
           item.height = img.naturalHeight || null;
-          resolve();
+          done();
         };
-        img.onerror = function () { resolve(); };
+        img.onerror = done;
         img.src = item.previewUrl;
       } else {
         var v = document.createElement('video');
@@ -327,6 +419,7 @@
     form.append('file', item.file, item.name || 'upload');
     form.append('purpose', purposeFor(state.type));
     form.append('kind', item.kind);
+    if (item.thumbnail) form.append('thumbnail', item.thumbnail, 'thumbnail.jpg');
     if (item.width) form.append('width', String(item.width));
     if (item.height) form.append('height', String(item.height));
     if (item.durationMs) form.append('durationMs', String(item.durationMs));
@@ -336,6 +429,7 @@
     var xhr = new XMLHttpRequest();
     xhr.open('POST', API + '/media/upload');
     xhr.withCredentials = true;
+    xhr.timeout = 180000;
     xhr.upload.onprogress = function (ev) {
       if (!ev.lengthComputable) return;
       item.progress = Math.round((ev.loaded / ev.total) * 100);
@@ -366,11 +460,58 @@
       item.error = 'Network error. Check your connection and retry.';
       render();
     };
+    xhr.ontimeout = function () {
+      if (!state.media.includes(item)) return;
+      item.status = 'error';
+      item.error = 'The upload timed out. Check your connection and try again.';
+      render();
+    };
     xhr.send(form);
   }
 
   async function startItem(item) {
-    await probe(item);
+    if (item.needsConversion) {
+      try {
+        var converted;
+        if (item.conversionType === 'video') {
+          item.conversionController = new AbortController();
+          var converter = await import('/assets/alix-mov-converter-stable-20261224.mjs');
+          if (!state.media.includes(item)) return;
+          converted = await converter.convertMovToMp4(item.file, {
+            signal: item.conversionController.signal,
+            onProgress: function (progress, label) {
+              if (!state.media.includes(item)) return;
+              item.prepareLabel = label + (progress == null ? '' : ' ' + progress + '%');
+              updateTileProgress(item.localId, progress, item.prepareLabel);
+            }
+          });
+        } else {
+          converted = await convertPhoto(item);
+        }
+        if (!state.media.includes(item)) return;
+        URL.revokeObjectURL(item.previewUrl);
+        item.file = converted;
+        item.name = converted.name;
+        item.previewUrl = URL.createObjectURL(converted);
+        item.needsConversion = false;
+      } catch (e) {
+        if (!state.media.includes(item)) return;
+        item.status = 'error';
+        item.error = e.message;
+        render();
+        return;
+      } finally {
+        item.conversionController = null;
+      }
+    }
+    var thumbnail = item.kind === 'video' && window.AlixThumbs && window.AlixThumbs.extractFromFile
+      ? Promise.race([
+          window.AlixThumbs.extractFromFile(item.file).catch(function () { return null; }),
+          new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 3000); })
+        ])
+      : Promise.resolve(null);
+    var results = await Promise.all([probe(item), thumbnail]);
+    item.thumbnail = results[1];
     if (state.media.indexOf(item) === -1) return;
     uploadItem(item);
   }
@@ -381,12 +522,6 @@
     if (!files.length) return;
     var single = isSingleType(state.type);
     if (single) {
-      state.media.forEach(function (m) {
-        if (m.previewUrl && m.previewUrl.indexOf('blob:') === 0) {
-          try { URL.revokeObjectURL(m.previewUrl); } catch (e) {}
-        }
-      });
-      state.media = [];
       files = [files[files.length - 1]];
     } else if (state.media.length + files.length > MAX_IMAGES) {
       files = files.slice(0, Math.max(0, MAX_IMAGES - state.media.length));
@@ -394,17 +529,28 @@
     }
     var added = [];
     files.forEach(function (file) {
-      var kind = file.type.indexOf('video/') === 0 ? 'video' : file.type.indexOf('image/') === 0 ? 'image' : '';
-      if (!kind) { toast('Use MP4 or WebM video, or a JPG, PNG, WebP or GIF image.'); return; }
-      if (kind === 'video' && !/^video\/(mp4|webm)$/.test(file.type)) { toast('Use an MP4 or WebM video.'); return; }
-      if (state.type === 'story' && kind === 'video' && !/^video\/(mp4|webm)$/.test(file.type)) { toast('Use an MP4 or WebM video.'); return; }
+      var mime = fileMime(file);
+      var heic = /^image\/(heic|heif)$/.test(mime);
+      var mov = mime === 'video/quicktime' || /\.mov$/i.test(file.name || '');
+      var kind = mov || /^video\/(mp4|webm)$/.test(mime) ? 'video' :
+        heic || /^image\/(jpeg|png|webp|gif)$/.test(mime) ? 'image' : '';
+      if (!kind) { toast('Use MP4 or WebM video, or a JPG, PNG, WebP, GIF or HEIC image.'); return; }
       if (state.type === 'reel' && kind !== 'video') { toast('Reels need an MP4 or WebM video.'); return; }
       if (kind === 'video' && file.size > 100 * 1024 * 1024) { toast('Videos must be 100 MB or smaller.'); return; }
       if (kind === 'image' && file.size > 10 * 1024 * 1024) { toast('Images must be 10 MB or smaller.'); return; }
-      if (state.type === 'story' && kind === 'image' && !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) { toast('Use a JPG, PNG, WebP or GIF image.'); return; }
+      if (mime !== file.type) file = new File([file], file.name, { type: mime });
+      if (single) {
+        state.media.forEach(function (m) {
+          if (m.conversionController) m.conversionController.abort();
+          if (m.previewUrl && m.previewUrl.indexOf('blob:') === 0) URL.revokeObjectURL(m.previewUrl);
+        });
+        state.media = [];
+      }
       var item = {
         localId: 'm' + (++state.uid),
         file: file,
+        needsConversion: heic || mov,
+        conversionType: mov ? 'video' : heic ? 'photo' : '',
         kind: kind,
         name: file.name || (kind === 'video' ? 'video.mp4' : 'photo.jpg'),
         previewUrl: URL.createObjectURL(file),
@@ -431,6 +577,7 @@
     for (var i = 0; i < state.media.length; i++) {
       if (state.media[i].localId === id) {
         var m = state.media[i];
+        if (m.conversionController) m.conversionController.abort();
         if (m.previewUrl && m.previewUrl.indexOf('blob:') === 0) {
           try { URL.revokeObjectURL(m.previewUrl); } catch (e) {}
         }
@@ -469,6 +616,7 @@
         img: img,
         rotation: 0,
         flip: false,
+        filter: 'Normal', aspect: '',
         brightness: 100,
         contrast: 100,
         saturate: 100
@@ -498,15 +646,17 @@
     tctx.rotate((rot * Math.PI) / 180);
     if (edit.flip) tctx.scale(-1, 1);
     tctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
-    canvas.width = tmp.width;
-    canvas.height = tmp.height;
+    var aspect = Number(edit.aspect);
+    canvas.width = aspect ? Math.min(tmp.width, Math.round(tmp.height * aspect)) : tmp.width;
+    canvas.height = aspect ? Math.min(tmp.height, Math.round(tmp.width / aspect)) : tmp.height;
     var ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     try {
-      ctx.filter = 'brightness(' + edit.brightness + '%) contrast(' + edit.contrast + '%) saturate(' + edit.saturate + '%)';
+      ctx.filter = [filterCss(edit.filter), 'brightness(' + edit.brightness + '%) contrast(' + edit.contrast + '%) saturate(' + edit.saturate + '%)'].filter(value=>value!=='none').join(' ');
     } catch (e) {}
-    ctx.drawImage(tmp, 0, 0);
+    var frame = frameImage(tmp.width,tmp.height,canvas.width,canvas.height,'cover');
+    ctx.drawImage(tmp,frame.x,frame.y,frame.width,frame.height);
     ctx.filter = 'none';
   }
 
@@ -571,7 +721,9 @@
     state.saveState = 'Saving…';
     render();
     var payload = {
+      musicId: state.musicId,
       caption: state.caption,
+      visibility: state.visibility,
       location: state.location,
       overlayText: state.overlayText,
       audioTitle: state.audioTitle,
@@ -671,14 +823,19 @@
       var result = null;
       var href = '/';
       var successTitle = 'Shared';
+      var circle = state.visibility.startsWith('circle:') ? state.visibility.slice(7) : null;
+      var postPath = circle ? '/circles/' + encodeURIComponent(circle) + '/posts' : '/posts';
       if (state.type === 'post' || state.type === 'carousel') {
         var ids = state.media.map(function (m) { return m.mediaId; });
-        result = await api('/posts', {
+        result = await api(postPath, {
           method: 'POST',
           body: {
             caption: caption,
+            visibility: state.visibility,
             location: state.location.trim() || undefined,
             mediaIds: ids,
+            musicId: state.media.length && state.media.every(item=>item.kind==='image') ? state.musicId || undefined : undefined,
+            mediaAlt: state.media.map(m=>m.altText||null),
             media: state.media.map(function (m, index) {
               return {
                 mediaId: m.mediaId,
@@ -699,7 +856,7 @@
         successTitle = state.type === 'carousel' ? 'Carousel posted' : 'Post published';
       } else if (state.type === 'text') {
         var tb = TEXT_BG[state.textBg] || TEXT_BG[0];
-        result = await api('/posts', { method: 'POST', body: { caption: caption, mediaIds: [], textBg: tb.bg, textColor: tb.color } });
+        result = await api(postPath, { method: 'POST', body: { caption: caption, mediaIds: [], textBg: tb.bg, textColor: tb.color, visibility: state.visibility } });
         var textId = result && (result.id || (result.post && result.post.id) || (result.data && result.data.id));
         if (textId) href = '/p/' + encodeURIComponent(textId);
         successTitle = 'Update posted';
@@ -731,6 +888,7 @@
       state.success = { type: state.type, title: successTitle, href: href };
       render();
       loadDrafts();
+
     } catch (e) {
       state.publishing = false;
       render();
@@ -838,7 +996,7 @@
     }
     var status = '';
     if (item.status === 'uploading' || item.status === 'probing') {
-      var label = item.status === 'probing' ? 'Preparing…' : 'Uploading ' + (item.progress || 0) + '%';
+      var label = item.status === 'probing' ? (item.prepareLabel || 'Preparing…') : 'Uploading ' + (item.progress || 0) + '%';
       status = '<div class="cs-tile-status"><span class="cs-status-text">' + esc(label) + '</span>' +
         '<span class="cs-progress"><i style="width:' + (item.progress || 0) + '%"></i></span></div>';
     } else if (item.status === 'error') {
@@ -908,33 +1066,40 @@
       '</div>';
   }
 
+  function musicOptions() {
+    return musicCatalog.map(track=>'<option value="'+esc(track.id)+'"'+(state.musicId===track.id?' selected':'')+'>'+esc(track.title+' · '+track.artist)+'</option>').join('');
+  }
+
   function editor() {
     var type = formatFor(state.type);
     var single = isSingleType(state.type);
-    var html = '<main class="cs-editor">' +
+    var isPost = state.type==='post'||state.type==='carousel';
+    var mediaSection='', audienceSection='', altField='';
+    var settingsLabel=(icon,label,value='')=>'<summary>'+ICON[icon]+'<span>'+label+'</span>'+(value?'<small>'+esc(value)+'</small>':'')+ICON.next+'</summary>';
+    var html = '<main class="cs-editor cs-editor--'+esc(state.type)+'">' +
       '<div class="cs-editor-head">' +
       '<button class="cs-btn cs-btn--ghost cs-btn--icon" type="button" data-action="back-dash" aria-label="Back to studio">' + ICON.back + '</button>' +
-      '<div class="cs-editor-title"><h1>' + esc(type.title) + '</h1>' +
+      '<div class="cs-editor-title"><h1>' + esc(state.type==='post'?'New post':type.title) + '</h1>' +
       '<div class="cs-save-state' + (state.saveKind ? ' is-' + state.saveKind : '') + '" id="cs-save-state">' +
       esc(state.saveState || (state.dirty ? 'Unsaved changes' : 'Draft not saved yet')) + '</div></div>' +
-      '<button class="cs-btn" type="button" data-action="save-draft"' + (state.savingDraft ? ' disabled' : '') + '>' + ICON.draft + ' ' + (state.savingDraft ? 'Saving…' : 'Save draft') + '</button>' +
+      (!isPost ? '<button class="cs-btn" type="button" data-action="save-draft"' + (state.savingDraft ? ' disabled' : '') + '>' + ICON.draft + ' ' + (state.savingDraft ? 'Saving…' : 'Save draft') + '</button>' : '') +
       '<button class="cs-btn cs-btn--primary" type="button" data-action="publish"' + (state.publishing || !allUploaded() && state.type !== 'text' ? ' disabled' : '') + '>' +
-      (state.publishing ? 'Publishing…' : (state.type === 'reel' ? 'Share reel' : state.type === 'story' ? 'Share story' : state.type === 'text' ? 'Post update' : state.type === 'carousel' ? 'Publish carousel' : 'Publish post')) + '</button>' +
+      (state.publishing ? 'Publishing…' : (state.type === 'reel' ? 'Share reel' : state.type === 'story' ? 'Share story' : state.type === 'text' ? 'Post update' : state.type === 'carousel' ? 'Publish carousel' : 'Share')) + '</button>' +
       '</div>' +
       '<div class="cs-editor-grid"><div class="cs-col">';
 
+    var beforeMedia=html.length;
     if (state.type !== 'text') {
-      html += '<section class="cs-panel"><div class="cs-panel-head"><h2 class="cs-panel-title">' + (single ? 'Your ' + (state.type === 'reel' ? 'video' : 'media') : 'Photos and videos') + '</h2>' +
-        '<span class="cs-hint">' + (single ? '1 file' : state.media.length + ' / ' + MAX_IMAGES) + '</span></div>';
-      if (!single) {
+      html += '<section class="cs-panel cs-gallery"><div class="cs-panel-head"><h2 class="cs-panel-title">' + (isPost ? 'Selected media' : single ? 'Your ' + (state.type === 'reel' ? 'video' : 'media') : 'Photos and videos') + '</h2>' +
+        '<span class="cs-hint">' + (single ? '1 file' : state.media.length + ' / ' + MAX_IMAGES) + '</span>'+ (isPost ? '<button class="cs-gallery-control" type="button" data-action="pick-file" aria-label="Choose photos and videos">'+ICON.image+'<span>Photos</span></button><button class="cs-gallery-control" type="button" data-action="camera" aria-label="Camera">'+ICON.camera+'<span>Camera</span></button>' : '') + '</div>';
+      if (!single && !isPost) {
         html += '<p class="cs-panel-note">' + (state.type === 'carousel' ? 'Add up to 10 photos or videos. Use the arrow buttons on each tile to set the order.' : 'Add photos or a video. You can mix them, up to 10 items.') + '</p>';
       }
-      html += '<div class="cs-drop" id="cs-drop" tabindex="0" role="button" aria-label="Add media">' +
+      html += '<div class="cs-drop'+(state.media.length?' cs-drop--compact':'')+'" id="cs-drop" tabindex="0" role="button" aria-label="Add media">' +
         '<div class="cs-drop-ic">' + ICON.upload + '</div>' +
         '<b>' + (single ? (state.type === 'reel' ? 'Drop a video or choose one' : state.type === 'story' ? 'Add one photo or video' : 'Choose a file') : 'Drop photos or videos here') + '</b>' +
         '<small>' + (state.type === 'reel' ? 'MP4 or WebM · up to 100 MB' : 'JPG, PNG, WebP, GIF up to 10 MB · MP4 or WebM up to 100 MB') + '</small>' +
-        '<div class="cs-drop-actions"><button class="cs-btn cs-btn--soft cs-btn--sm" type="button" data-action="pick-file">' + ICON.plus + ' Choose ' + (single ? 'file' : 'files') + '</button></div>' +
-        '<input id="cs-file" type="file" accept="' + acceptsFor(state.type) + '"' + (single ? '' : ' multiple') + ' hidden>' +
+        '<div class="cs-drop-actions"><button class="cs-btn cs-btn--soft cs-btn--sm" type="button" data-action="pick-file">' + ICON.plus + ' Choose ' + (single ? 'file' : 'files') + '</button><button class="cs-btn cs-btn--soft cs-btn--sm" type="button" data-action="camera">Camera</button></div>' +
         '</div>';
       if (state.media.length) {
         html += '<div class="cs-media">';
@@ -942,14 +1107,27 @@
         html += '</div>';
       }
       if ((state.type === 'post' || state.type === 'carousel') && state.media.length) {
-        html += '<div class="cs-field" style="margin-top:12px"><label class="cs-label" for="cs-alt">Alt text <small>Optional, for the first item</small></label>' +
+        altField = '<div class="cs-field"><label class="cs-label" for="cs-alt">Alt text <small>Optional, for the first item</small></label>' +
           '<input class="cs-input" id="cs-alt" type="text" maxlength="240" value="' + esc(state.altText) + '" placeholder="Describe the image for people using screen readers"></div>';
       }
       html += '</section>';
     }
 
+    if(isPost){mediaSection=html.slice(beforeMedia);html=html.slice(0,beforeMedia);}
+    var beforeAudience=html.length;
+    if (state.type === 'post' || state.type === 'carousel' || state.type === 'text') {
+      var audiences = [['public', 'Public'], ['followers', 'Followers'], ['private', 'Only me']];
+      state.circles.forEach(c=>audiences.push(['circle:'+c.id,'Circle · '+c.name]));
+      if(!audiences.some(a=>a[0]===state.visibility))audiences.push([state.visibility,'Unavailable circle — change audience']);
+      html += (isPost?'<details class="cs-setting" data-section="audience">'+settingsLabel('globe','Audience',audiences.find(a=>a[0]===state.visibility)?.[1]):'<section class="cs-panel">')+'<div class="cs-field"><label class="cs-label" for="cs-visibility">Who can see this post?</label>' +
+        '<select id="cs-visibility" class="cs-select">' + audiences.map(function (choice) {
+          return '<option value="' + esc(choice[0]) + '"' + (state.visibility === choice[0] ? ' selected' : '') + '>' + esc(choice[1]) + '</option>';
+        }).join('') + '</select><p class="cs-panel-note">Public posts also follow your account privacy settings.</p></div>'+(isPost?'</details>':'</section>');
+    }
+
+    if(isPost){audienceSection=html.slice(beforeAudience);html=html.slice(0,beforeAudience);}
     // Caption panel
-    html += '<section class="cs-panel"><div class="cs-panel-head"><h2 class="cs-panel-title">' + (state.type === 'text' ? 'Your update' : state.type === 'story' ? 'Story details' : 'Caption') + '</h2></div>';
+    html += isPost ? '<section class="cs-post-caption">' : '<section class="cs-panel"><div class="cs-panel-head"><h2 class="cs-panel-title">' + (state.type === 'text' ? 'Your update' : state.type === 'story' ? 'Story details' : 'Caption') + '</h2></div>';
     if (state.type === 'text') {
       html += '<div class="cs-field"><div class="cs-label">Background colour</div><div class="cs-swatches">';
       TEXT_BG.forEach(function (bg, i) {
@@ -957,13 +1135,23 @@
       });
       html += '</div></div>';
     }
+    if(isPost) {
+      var cover=state.media[0];
+      html += '<div class="cs-post-intro"><div class="cs-post-cover">' + (cover
+        ? cover.kind==='video' ? '<video src="'+esc(cover.previewUrl)+'" muted playsinline preload="metadata"></video>'
+          : '<img src="'+esc(cover.previewUrl)+'" alt="'+esc(cover.altText||cover.name||'Selected photo')+'">'
+        : '<button class="cs-btn cs-btn--soft cs-add-media" data-action="pick-file" type="button">'+ICON.image+'<span>Add media</span></button>')+'</div>';
+    }
     html += '<div class="cs-field"><label class="cs-label" for="cs-caption">' + (state.type === 'text' ? 'Write your update' : state.type === 'reel' ? 'Caption and hashtags' : state.type === 'story' ? 'Caption (optional)' : 'Caption') + '<small>Max 2200 characters</small></label>' +
       '<textarea class="cs-textarea' + (state.type === 'text' ? ' cs-textarea--sm' : '') + '" id="cs-caption" maxlength="2200" placeholder="' +
       (state.type === 'text' ? 'Share a thought, announcement or update…' : state.type === 'reel' ? 'Say something about your reel…' : 'Write a caption…') + '">' + esc(state.caption) + '</textarea>' +
-      '<div class="cs-field-foot"><div class="cs-tools">' +
+      '<div class="cs-field-foot"><div class="cs-tools">'+
+      ['✨','☕','💚','📸','🌿'].map(t=>'<button class="cs-chip" type="button" data-action="add-emoji" data-emoji="'+esc(t)+'" aria-label="Insert '+esc(t)+'">'+esc(t)+'</button>').join('')+
+      '<button class="cs-chip" type="button" data-action="add-emoji" data-emoji="@" aria-label="Mention someone">@</button>'+
       TAG_SUGGESTIONS.map(function (t) { return '<button class="cs-chip" type="button" data-action="add-tag" data-tag="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') +
       '</div><span class="cs-count" id="cs-count">' + state.caption.length + ' / 2200</span></div></div>';
 
+    if(isPost)html+='</div>';
     if (state.type === 'story') {
       html += '<div class="cs-field"><label class="cs-label" for="cs-overlay">Text on story <small>Optional</small></label>' +
         '<input class="cs-input" id="cs-overlay" type="text" maxlength="200" value="' + esc(state.overlayText) + '" placeholder="Add text over your story"></div>';
@@ -972,16 +1160,29 @@
       html += '<div class="cs-field"><label class="cs-label" for="cs-audio">Audio title <small>Optional</small></label>' +
         '<input class="cs-input" id="cs-audio" type="text" maxlength="120" value="' + esc(state.audioTitle) + '" placeholder="Original audio or track name"></div>';
     }
-    if (state.type === 'post' || state.type === 'carousel') {
-      html += '<div class="cs-field"><label class="cs-label" for="cs-location">Location <small>Optional</small></label>' +
-        '<input class="cs-input" id="cs-location" type="text" maxlength="80" value="' + esc(state.location) + '" placeholder="Where was this taken?"></div>';
+    if (isPost) {
+      var photoMusic=state.media.length > 0 && state.media.every(item=>item.kind==='image');
+      var currentTrack=photoMusic && musicCatalog.find(track=>track.id===state.musicId);
+      html += '</section><section class="cs-post-settings" aria-label="Post settings">';
+      html += '<details class="cs-setting" data-section="location">'+settingsLabel('pin','Add location')+'<div class="cs-field"><label class="cs-label" for="cs-location">Location name</label>'+
+        '<input class="cs-input" id="cs-location" type="text" maxlength="80" value="' + esc(state.location) + '" placeholder="Where was this taken?"></div></details>';
+      html += '<details class="cs-setting" data-section="music">'+settingsLabel('music','Add music', currentTrack?.title || '')+(!photoMusic
+        ? '<p class="cs-music-note">Music is available for photo posts only. Videos keep their original sound.</p></details>'
+        : '<div class="cs-field"><label class="cs-label" for="cs-music">ALIX music library</label>'+
+        '<input type="search" class="cs-input" id="cs-music-search" value="' + esc(state.musicSearch) + '" placeholder="Search songs or artists" aria-label="Search music">'+
+        '<select class="cs-select" id="cs-music"><option value="">No music</option>'+musicOptions()+'</select>'+
+        '<audio id="cs-music-preview" controls preload="none"'+(currentTrack?' src="'+esc(currentTrack.src)+'"':' hidden')+'></audio></div></details>');
+      html += audienceSection+'<details class="cs-setting" data-section="advanced">'+settingsLabel('settings','Advanced settings')+altField+
+        '<div class="cs-field"><button class="cs-btn" type="button" data-action="save-draft"'+(state.savingDraft?' disabled':'')+'>'+ICON.draft+' '+(state.savingDraft?'Saving…':'Save draft')+'</button></div></details></section>';
+      html += '<details class="cs-post-preview" data-section="preview"><summary>Preview post</summary><div id="cs-preview">'+previewHtml()+'</div></details>'+mediaSection+'</div></div>';
+    } else {
+      html += '</section>'+audienceSection+mediaSection+
+        '</div><div class="cs-col cs-sticky-preview"><section class="cs-panel"><div class="cs-panel-head"><h2 class="cs-panel-title">Live preview</h2><span class="cs-hint">'+esc(type.title)+'</span></div>'+
+        '<div id="cs-preview">'+previewHtml()+'</div></section></div></div>';
     }
-    html += '</section>';
-
-    html += '</div><div class="cs-col cs-sticky-preview"><section class="cs-panel"><div class="cs-panel-head"><h2 class="cs-panel-title">Live preview</h2><span class="cs-hint">' + esc(type.title) + '</span></div>' +
-      '<div id="cs-preview">' + previewHtml() + '</div>' +
-      '<p class="cs-panel-note" style="margin-top:12px">This is how your ' + esc(type.title.toLowerCase()) + ' appears in the app.</p>' +
-      '</section></div></div></main>';
+    html += '<nav class="cs-mode-nav" aria-label="Creation mode">'+
+      [['post','Post'],['story','Story'],['reel','Reels']].map(([mode,label])=>'<button type="button" data-format="'+mode+'"'+(mode===state.type||mode==='post'&&state.type==='carousel'?' aria-current="page"':'')+'>'+label+'</button>').join('')+
+      '</nav></main>';
     return html;
   }
 
@@ -998,6 +1199,8 @@
       '<button class="cs-btn cs-btn--sm" type="button" data-action="edit-flip">' + ICON.flip + ' Flip</button>' +
       '<button class="cs-btn cs-btn--ghost cs-btn--sm" type="button" data-action="edit-reset">Reset</button>' +
       '</div>' +
+      '<div class="cs-editor-bar"><label>Aspect ratio <select id="cs-edit-aspect" class="cs-select"><option value="">Original</option><option value="1">Square</option><option value=".8">Portrait 4:5</option><option value="1.77777778">Wide 16:9</option></select></label>'+
+      '<label>Filter <select id="cs-edit-filter" class="cs-select">'+Object.keys(filters).map(name=>'<option>'+esc(name)+'</option>').join('')+'</select></label></div>'+
       '<div class="cs-range-row">' +
       '<div><label for="cs-edit-bright">Brightness <span id="cs-val-bright">' + e.brightness + '%</span></label><input id="cs-edit-bright" type="range" min="50" max="150" value="' + e.brightness + '" data-edit="brightness"></div>' +
       '<div><label for="cs-edit-contrast">Contrast <span id="cs-val-contrast">' + e.contrast + '%</span></label><input id="cs-edit-contrast" type="range" min="50" max="150" value="' + e.contrast + '" data-edit="contrast"></div>' +
@@ -1026,12 +1229,38 @@
       return;
     }
     if (state.view === 'editor') {
-      root.innerHTML = topBar() + editor() + editModal() + successModal();
+      // Uploads and draft saves rerender the editor. Keep the user's open
+      // settings and focused field instead of unexpectedly closing the form.
+      var sameEditor = root.querySelector('.cs-editor--' + state.type);
+      var openSections = sameEditor ? Array.from(sameEditor.querySelectorAll('details[data-section][open]')).map(function (el) { return el.dataset.section; }) : [];
+      var focused = sameEditor && sameEditor.contains(document.activeElement) ? document.activeElement : null;
+      var focusId = focused && focused.id;
+      var selectionStart = focused && /^(INPUT|TEXTAREA)$/.test(focused.tagName) ? focused.selectionStart : null;
+      var selectionEnd = focused && /^(INPUT|TEXTAREA)$/.test(focused.tagName) ? focused.selectionEnd : null;
+      root.innerHTML = (['post','carousel'].includes(state.type)?'':topBar()) + editor() + editModal() + successModal();
+      root.querySelectorAll('details[data-section]').forEach(function (el) { if (openSections.includes(el.dataset.section)) el.open = true; });
+      var replacement = focusId && document.getElementById(focusId);
+      if (replacement && !state.edit && !state.success) {
+        replacement.focus({preventScroll:true});
+        if (selectionStart !== null && replacement.setSelectionRange) {
+          try { replacement.setSelectionRange(selectionStart, selectionEnd); } catch (_) {}
+        }
+      }
       if (state.edit) drawEditor();
     } else {
       root.innerHTML = topBar() + dashboard() + successModal();
     }
     bindDrop();
+    filterMusicOptions();
+  }
+
+  function filterMusicOptions() {
+    var select = document.getElementById('cs-music');
+    if (!select) return;
+    var needle = state.musicSearch.trim().toLowerCase();
+    Array.from(select.options).forEach(function (option) {
+      option.hidden = !!option.value && !option.textContent.toLowerCase().includes(needle) && option.value !== state.musicId;
+    });
   }
 
   function syncPreview() {
@@ -1086,14 +1315,12 @@
     if (!drop) return;
     drop.addEventListener('click', function (event) {
       if (event.target.closest('[data-action]')) return;
-      var input = document.getElementById('cs-file');
-      if (input) input.click();
+      openMediaPicker();
     });
     drop.addEventListener('keydown', function (event) {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        var input = document.getElementById('cs-file');
-        if (input) input.click();
+        openMediaPicker();
       }
     });
     ['dragenter', 'dragover'].forEach(function (type) {
@@ -1121,7 +1348,9 @@
     if (!target) return;
     var formatBtn = target.closest('[data-format]');
     if (formatBtn) {
-      startFormat(formatBtn.getAttribute('data-format'));
+      var mode=formatBtn.getAttribute('data-format');
+      if (state.publishing || state.view==='editor' && (mode===state.type || state.dirty && !confirm('Switch creation mode and discard unsaved changes?'))) return;
+      startFormat(mode);
       return;
     }
     var action = target.getAttribute('data-action');
@@ -1140,21 +1369,34 @@
     } else if (action === 'publish') {
       publish();
     } else if (action === 'pick-file') {
-      var input = document.getElementById('cs-file');
-      if (input) input.click();
+      openMediaPicker();
+    } else if (action === 'camera') {
+      openMediaPicker(true);
     } else if (action === 'remove-media') {
       removeMedia(id);
     } else if (action === 'retry-media') {
       var found = null;
       state.media.forEach(function (m) { if (m.localId === id) found = m; });
       if (found) {
-        if (found.file) { uploadItem(found); }
+        if (found.needsConversion) {
+          found.status = 'probing';
+          found.error = '';
+          render();
+          startItem(found);
+        } else if (found.file) { uploadItem(found); }
         else toast('Re-add this file to upload it.', 'err');
       }
     } else if (action === 'edit-media') {
       openImageEditor(id);
     } else if (action === 'move-media') {
       moveMedia(id, target.getAttribute('data-dir'));
+    } else if (action === 'add-emoji') {
+      var captionInput=document.getElementById('cs-caption'), symbol=target.dataset.emoji;
+      if(symbol==='@'&&captionInput&&/\S$/.test(captionInput.value.slice(0,captionInput.selectionStart)))symbol=' @';
+      if(captionInput && captionInput.value.length+symbol.length<=2200){
+        captionInput.setRangeText(symbol,captionInput.selectionStart,captionInput.selectionEnd,'end');
+        captionInput.dispatchEvent(new Event('input',{bubbles:true}));captionInput.focus();
+      }
     } else if (action === 'add-tag') {
       var tag = target.getAttribute('data-tag') || '';
       var el = document.getElementById('cs-caption');
@@ -1191,6 +1433,9 @@
       if (state.edit) { state.edit.flip = !state.edit.flip; drawEditor(); }
     } else if (action === 'edit-reset') {
       if (state.edit) {
+        state.edit.filter='Normal';state.edit.aspect='';
+        document.getElementById('cs-edit-filter').value='Normal';
+        document.getElementById('cs-edit-aspect').value='';
         state.edit.rotation = 0;
         state.edit.flip = false;
         state.edit.brightness = 100;
@@ -1216,17 +1461,37 @@
     }
   });
 
+  // A collapsed music row or hidden page must not keep its preview running.
+  function pauseMusicPreview() { document.getElementById('cs-music-preview')?.pause(); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseMusicPreview(); });
+  window.addEventListener('pagehide', pauseMusicPreview);
+  root.addEventListener('toggle', event => {
+    if (event.target.tagName === 'DETAILS' && !event.target.open) event.target.querySelector('audio')?.pause();
+  }, true);
+
   root.addEventListener('change', function (event) {
-    if (event.target && event.target.id === 'cs-file') {
-      addFiles(event.target.files);
-      event.target.value = '';
+    if(event.target?.id==='cs-music'){
+      state.musicId=event.target.value;state.dirty=true;
+      var audio=document.getElementById('cs-music-preview'), track=musicCatalog.find(track=>track.id===state.musicId);
+      audio.pause();audio.hidden=!track;
+      if(track) audio.src=track.src;else {audio.removeAttribute('src');audio.load();}
+    }
+    if(state.edit&&event.target?.id==='cs-edit-filter'){state.edit.filter=event.target.value;drawEditor();}
+    if(state.edit&&event.target?.id==='cs-edit-aspect'){state.edit.aspect=event.target.value;drawEditor();}
+    if (event.target && event.target.id === 'cs-visibility') {
+      state.visibility = event.target.value;
+      state.dirty = true;
+      syncPreview();
     }
   });
 
   root.addEventListener('input', function (event) {
     var t = event.target;
     if (!t) return;
-    if (t.id === 'cs-caption') {
+    if (t.id === 'cs-music-search') {
+      state.musicSearch = t.value;
+      filterMusicOptions();
+    } else if (t.id === 'cs-caption') {
       state.caption = t.value;
       state.dirty = true;
       syncPreview();
@@ -1278,7 +1543,15 @@
   (async function boot() {
     await loadSession();
     if (state.user) {
-      render();
+      var initialFormat = new URLSearchParams(location.search).get('format');
+      if (['post','reel'].includes(initialFormat)) {
+        history.replaceState(history.state,'',location.pathname);
+        startFormat(initialFormat);
+      } else render();
+      api('/circles').then(data=>{
+        state.circles=data.items.filter(c=>c.canPost);
+        if(document.getElementById('cs-visibility'))render();
+      }).catch(()=>{});
       loadDrafts();
     } else {
       render();

@@ -1,0 +1,42 @@
+/* Edit profile: comfortable controls and a clear hierarchy in both themes. */
+.alix-profile-edit { max-width: 740px; margin-inline: auto; padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+.alix-profile-edit > header { margin-bottom: 20px; }
+.alix-profile-edit > header > a { width: 44px; height: 44px; }
+.alix-profile-edit > header h1 { font-size: 1.25rem; letter-spacing: -.02em; }
+.alix-profile-edit-form { gap: 16px; }
+.alix-profile-edit-form .alix-card { border: 1px solid var(--border, #dce4e9); border-radius: 16px; background: var(--surface, #fff); overflow: hidden; }
+.alix-profile-edit .alp-cover-edit-preview { height: clamp(135px, 34vw, 205px); }
+.alix-profile-edit .alp-cover-edit-info { gap: 12px; padding: 16px; }
+.alix-profile-edit .alp-cover-edit-info p + p { font-size: 13px; line-height: 1.45; }
+.alix-profile-edit .alp-cover-edit-actions button { min-height: 44px; padding-inline: 14px; }
+.alix-profile-edit-photo { padding: 16px; }
+.alix-profile-edit-photo p + p { font-size: 13px; line-height: 1.45; }
+.alix-profile-edit-photo button[aria-label^="Change profile picture"],
+.alix-profile-edit-photo button[aria-label^="Updating profile picture"] { width: 40px; height: 40px; }
+.alix-profile-edit-fields { padding: 18px 16px; gap: 16px; }
+.alix-profile-edit-section-title { margin: 0 0 2px; color: var(--text, #172033); font-size: 15px; font-weight: 700; }
+.alix-profile-edit-fields label { color: var(--text, #172033); font-size: 14px; }
+.alix-profile-edit-fields input, .alix-profile-edit-fields textarea { min-height: 46px; font-size: 16px; border: 1px solid var(--border, #dce4e9); }
+.alix-profile-edit-fields textarea { min-height: 104px; line-height: 1.45; }
+.alix-profile-edit-fields :is(input, textarea):focus-visible,
+.alix-profile-edit :is(button, a):focus-visible { outline: 2px solid #1987d7; outline-offset: 3px; }
+.alix-profile-edit-actions > button { min-height: 46px; }
+@media (min-width: 768px) {
+  .alix-profile-edit { padding: 24px 0 48px; }
+  .alix-profile-edit-photo, .alix-profile-edit-fields { padding: 20px; }
+}
+
+/* Decorative hats stay outside the hit target and assistive labels. */
+.alix-topbar-wordmark { position: relative; }
+.alix-topbar-wordmark::after,
+.alix-home-stories .alix-story-ring::after {
+  content: "";
+  position: absolute;
+  background: url('/assets/alix-santa-hat-20261224.svg') center / contain no-repeat;
+  pointer-events: none;
+  z-index: 2;
+}
+.alix-topbar-wordmark::after { width: 25px; height: 20px; top: -9px; right: -9px; transform: rotate(12deg); }
+.alix-home-stories .alix-stories-track { padding-top: 16px; }
+.alix-home-stories .alix-story-ring { position: relative; overflow: visible; }
+.alix-home-stories .alix-story-ring::after { width: 32px; height: 25px; top: -10px; left: 1px; transform: rotate(-12deg); }

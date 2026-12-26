@@ -46,6 +46,16 @@ public class IncomingCallActivity extends Activity {
     static final String CALLER_AVATAR = "caller_avatar";
     static final String CONVERSATION_ID = "conversation_id";
 
+    private static java.lang.ref.WeakReference<IncomingCallActivity> showing = new java.lang.ref.WeakReference<>(null);
+
+    static void closeIfShowing(String id) {
+        IncomingCallActivity screen = showing.get();
+        if (screen == null || !id.equals(screen.callId)) return;
+        screen.stopRingtone();
+        screen.stopVibration();
+        screen.finish();
+    }
+
     private String callId;
     private String callerName;
     private String callerUsername;
@@ -75,6 +85,11 @@ public class IncomingCallActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         callId = getIntent().getStringExtra(CALL_ID);
+        if (!AlixMessagingService.validId(callId) || CallService.isQuiet(callId)) {
+            finish();
+            return;
+        }
+        showing = new java.lang.ref.WeakReference<>(this);
         callerName = getIntent().getStringExtra(CALLER_NAME);
         if (callerName == null) callerName = getIntent().getStringExtra("caller_name");
         callerUsername = getIntent().getStringExtra(CALLER_USERNAME);
@@ -184,6 +199,10 @@ public class IncomingCallActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (isFinishing() || CallService.isQuiet(callId)) {
+            finish();
+            return;
+        }
         if (!CallService.isRingingNow() && ringtone == null) startRingtone();
         else if (ringtone != null && !ringtone.isPlaying()) ringtone.start();
         startPulse();
@@ -199,6 +218,7 @@ public class IncomingCallActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (showing.get() == this) showing.clear();
         stopRingtone();
         stopVibration();
         super.onDestroy();
@@ -283,17 +303,8 @@ public class IncomingCallActivity extends Activity {
     private void joinCall() {
         stopRingtone();
         stopVibration();
-        publishCallEvent("answer");
-
-        Intent joinIntent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                "https://alix.alphaandomegacollege.org/?call="
-                        + android.net.Uri.encode(callId == null ? "" : callId)
-                        + ("video".equals(callType) ? "&call_type=video" : "")
-                        + "&answer=1"));
-        joinIntent.setPackage(getPackageName());
-        joinIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(joinIntent);
+        CallService.quietIncoming(this, callId);
+        startActivity(NotificationActionReceiver.answerIntent(this, callId, callType));
         finish();
     }
 

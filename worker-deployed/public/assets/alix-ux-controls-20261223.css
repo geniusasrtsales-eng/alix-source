@@ -1,0 +1,41 @@
+/* Touch and keyboard access for the existing Stories, Reels and Messages UI. */
+html body .alix-story-viewer .alix-story-profile .alix-story-control {
+  width: 44px; height: 44px; flex: 0 0 44px;
+}
+.alix-story-viewer .ase-reaction-heading { min-height: 40px; }
+.alix-story-viewer .ase-more-reactions { inset-block-start: 0; width: 44px; min-width: 44px; height: 40px; }
+.alix-story-viewer .ase-reaction-row > button,
+.alix-story-viewer .ase-reaction-row > button:last-child { min-height: 44px; }
+.alix-story-viewer .alix-story-bottom-action { flex-basis: 44px; width: 44px; height: 44px; }
+.alix-story-viewer .alix-story-reply-form input { font-size: 16px; }
+.axr-root .axr-iconbtn { width: 44px; height: 44px; flex: 0 0 44px; }
+.axr-root .axr-tab { min-height: 44px; }
+.axr-root .axr-rail-btn { min-width: 44px; min-height: 44px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .ase-editor .ase-empty-hint { padding: 6px; gap: 4px; }
+  .ase-editor .ase-empty-wave { font-size: 28px; }
+  .ase-editor .ase-empty-text { font-size: 12px; line-height: 1.15; }
+  .ase-editor .ase-empty-add { min-height: 30px; padding: 4px; font-size: 9px; line-height: 1.15; }
+  .ase-editor .ase-side-tools { top: 4px; left: 4px; display: flex; gap: 3px; }
+  .ase-editor .ase-side-tools .ase-tool { width: 28px; flex: 0 0 28px; }
+  .ase-editor .ase-side-tools .ase-preview-toggle > span { display: none; }
+  .alix-story-viewer .alix-story-screen { width: min(90vw, 360px); max-width: none; aspect-ratio: auto; }
+  .alix-story-viewer .alix-story-stage :is(video,img) { object-fit: contain; }
+  .axr-root .axr-top { max-width: min(100vw, 480px); }
+  .axr-root .axr-rail { gap: 0; }
+  .axr-root .axr-rail-btn { gap: 0; padding: 0; }
+  .axr-root .axr-count { padding: 0; font-size: 10px; line-height: 1; }
+}
+body.alix-route-messages main header .flex.items-center.gap-1 :is(.amx-more,.amxv-bell) { width: 44px !important; height: 44px !important; flex: 0 0 44px; }
+body.alix-route-messages main ul.flex.flex-col > li > button.amxv-row-more { width: 44px !important; height: 44px !important; right: 0 !important; }
+html body #alix-chat-v2 :is(.cv2-icon,.cv2-mic,.cv2-emoji,.cv2-send) { min-width: 44px; min-height: 44px; }
+html body #alix-chat-v2 .cv2-input { font-size: 16px; }
+:is(.alix-story-viewer,.axr-root,#alix-chat-v2) :is(button,a,input):focus-visible,
+body.alix-route-messages main :is(button,a,input):focus-visible {
+  outline: 2px solid #a4f4d3; outline-offset: 2px;
+}
+html:not(.dark) :is(#alix-chat-v2,body.alix-route-messages main) :is(button,a,input):focus-visible { outline-color: #006e51; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.alix-story-viewer,.axr-root,#alix-chat-v2) :is(button,a),
+  body.alix-route-messages main :is(button,a) { scroll-behavior: auto; }
+}

@@ -66,9 +66,9 @@
         var tx = db.transaction(STORE, 'readwrite');
         tx.objectStore(STORE).put({ id: id, blob: blob, at: Date.now() });
         tx.oncomplete = function () {
-          db.close();
-          resolve();
           if (++writes % 20 === 0) trim(db);
+          else db.close();
+          resolve();
         };
         tx.onerror = function () { resolve(); db.close(); };
       });
@@ -78,6 +78,7 @@
   function trim(db) {
     try {
       var tx = db.transaction(STORE, 'readwrite');
+      tx.oncomplete = tx.onerror = tx.onabort = function () { db.close(); };
       var store = tx.objectStore(STORE);
       var countReq = store.count();
       countReq.onsuccess = function () {
@@ -92,7 +93,7 @@
           if (++removed < extra) cursor.continue();
         };
       };
-    } catch (e) { /* cache pruning is best effort */ }
+    } catch (e) { db.close(); /* cache pruning is best effort */ }
   }
 
   function enqueue(fn) {
@@ -148,7 +149,7 @@
       var timer;
       video.muted = true;
       video.playsInline = true;
-      video.preload = 'auto';
+      video.preload = 'metadata';
       video.setAttribute('aria-hidden', 'true');
       video.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
 
@@ -159,6 +160,7 @@
         clearTimeout(timer);
         clearTimeout(seekTimer);
         video.removeEventListener('loadedmetadata', onMeta);
+        video.removeEventListener('loadeddata', onData);
         video.removeEventListener('seeked', onSeeked);
         video.removeEventListener('error', fail);
         video.removeAttribute('src');
@@ -241,21 +243,18 @@
       }
 
       function onSeeked() {
-        // Give the decoder one frame before painting.
-        if (video.requestVideoFrameCallback) {
-          video.requestVideoFrameCallback(function () { draw(); });
-        } else {
-          setTimeout(draw, 120);
-        }
+        if (video.readyState >= 2) draw();
       }
+      function onData() { if (!video.seeking && video.readyState >= 2) draw(); }
       video.addEventListener('loadedmetadata', onMeta, { once: true });
       video.addEventListener('seeked', onSeeked, { once: true });
+      video.addEventListener('loadeddata', onData);
       video.addEventListener('error', fail, { once: true });
       // If seeking is not supported (or is very slow) still paint the first frame.
       seekTimer = setTimeout(function () {
-        if (!settled) draw();
+        if (!settled && video.readyState >= 2) draw();
       }, 2500);
-      timer = setTimeout(fail, 7000);
+      timer = setTimeout(fail, 12000);
       document.body.appendChild(video);
       video.src = videoUrl;
       try { video.load(); } catch (e) { fail(); }
@@ -279,13 +278,16 @@
     var video = media && media.url;
     if (!id || !video) return Promise.reject(new Error('no media'));
     if (memory.has(id)) return Promise.resolve(memory.get(id));
+    // The API knows whether a stored poster exists; let the image load it
+    // directly instead of downloading its headers and requesting it again.
+    if (media.hasThumbnail === true && thumb && thumb !== video) return Promise.resolve(thumb);
     if (pending.has(id)) return pending.get(id);
     var failed = failedAt.get(id);
     if (failed && Date.now() - failed < 5 * 60 * 1000) return Promise.reject(new Error('unavailable'));
 
     var task = (async function () {
       // 1. stored thumbnail / poster, if it truly is an image
-      if (thumb && thumb !== video) {
+      if (media.hasThumbnail !== false && thumb && thumb !== video) {
         try {
           var ok = await probeImage(thumb, 5000);
           memory.set(id, ok);
@@ -325,7 +327,8 @@
       });
     },
     peek: function (media) {
-      return (media && memory.get(media.id)) || null;
+      return (media && (memory.get(media.id) ||
+        (media.hasThumbnail === true && media.thumbUrl && media.thumbUrl !== media.url ? media.thumbUrl : null))) || null;
     },
     clear: function (id) {
       memory.delete(id);

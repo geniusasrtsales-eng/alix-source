@@ -1,0 +1,155 @@
+.alix-pp-trigger {
+  display:grid; place-items:center; border:0; padding:0; border-radius:50%;
+  background:transparent; cursor:pointer; flex:none; transition:scale 120ms ease;
+}
+.alix-pp-trigger:active { scale:.94 }
+.alix-pp-trigger:focus-visible { outline:2px solid #6ecaff; outline-offset:3px }
+.alix-pp-inbox-trigger { position:absolute; z-index:2; inset-inline-start:10px; top:50%; translate:0 -50%; width:52px; height:52px }
+body.alix-route-messages .alix-pp-inbox-trigger { inset-inline-start:16px }
+.alix-pp-rail-item { position:relative; display:grid }
+.alix-pp-rail-trigger { position:absolute; z-index:1; width:58px; height:58px; left:50%; top:0; translate:-50% 0 }
+.alix-pp-chat-avatar { width:36px; height:36px }
+
+.alix-pp {
+  --pp-ease:cubic-bezier(.22,1,.36,1);
+  --pp-card:#ffffff; --pp-text:#152b2a; --pp-muted:#536d6a;
+  --pp-surface:#f2f7f5; --pp-raised:#ffffff; --pp-border:#d7e4df;
+  --pp-accent:#08794c; --pp-blue:#175ca8; --pp-chat:#e1f4e9;
+  --pp-avatar:#e1f3eb; --pp-shadow:#102b2533; --pp-handle:#9aada5;
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none;
+  max-height:none; padding:0; border:0; background:none; color:var(--pp-text);
+  overflow:hidden; overscroll-behavior:contain;
+}
+html.dark .alix-pp {
+  --pp-card:#191d23; --pp-text:#f1f7f6; --pp-muted:#b0bac8;
+  --pp-surface:#252a32; --pp-raised:#303740; --pp-border:#41505a;
+  --pp-accent:#8be5b4; --pp-blue:#a4d5ff; --pp-chat:#234339;
+  --pp-avatar:#203f38; --pp-shadow:#0007; --pp-handle:#8bada7;
+}
+.alix-pp[open] { display:grid; place-items:center }
+.alix-pp::backdrop { background:transparent }
+.alix-pp [hidden] { display:none !important }
+.alix-pp-shade { position:absolute; inset:0; background:#07101098; backdrop-filter:blur(3px); animation:pp-fade 220ms var(--pp-ease) }
+.alix-pp-card {
+  position:relative; width:min(100% - 32px,420px); max-height:calc(100dvh - 36px);
+  display:flex; flex-direction:column; overflow:hidden; background:var(--pp-card);
+  border:1px solid var(--pp-border); border-radius:26px; box-shadow:0 22px 76px var(--pp-shadow);
+  translate:0 var(--pp-drag,0px); transition:translate 290ms cubic-bezier(.2,.85,.35,1.04);
+}
+.alix-pp[data-ready]:not([data-closing]) .alix-pp-card { animation:pp-in 320ms var(--pp-ease) both }
+.alix-pp-card[data-drag] { transition:none }
+.alix-pp:not([data-closing]) .alix-pp-shade { transition:opacity 220ms var(--pp-ease) }
+.alix-pp:has(.alix-pp-card[data-drag]) .alix-pp-shade { transition:none }
+.alix-pp[data-closing] { pointer-events:none }
+.alix-pp[data-closing] .alix-pp-card { animation:pp-out 250ms var(--pp-ease) both }
+.alix-pp[data-closing] .alix-pp-shade { animation:pp-shade-out 250ms var(--pp-ease) both }
+.alix-pp-body { min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 18px 20px; scrollbar-width:thin }
+.alix-pp-handle { flex:none; height:30px; display:grid; place-items:center; touch-action:none; cursor:grab }
+.alix-pp-handle::before { content:""; width:36px; height:4px; background:var(--pp-handle); border-radius:12px }
+.alix-pp-head { text-align:center; padding:4px 0 14px }
+.alix-pp-photo {
+  position:relative; margin:0 auto 12px; width:106px; aspect-ratio:1; overflow:hidden;
+  display:grid; place-items:center; border-radius:50%; background:var(--pp-avatar); color:var(--pp-accent);
+  font-size:27px; font-weight:700; outline:2px solid #70e5b55c; outline-offset:3px;
+}
+.alix-pp-photo-control { position:absolute; inset:0; width:100%; border:none; padding:0; background:transparent; touch-action:none; overflow:hidden; cursor:zoom-in; opacity:0; transition:opacity 150ms ease }
+.alix-pp-photo-control.loaded { opacity:1 }
+.alix-pp-photo-control[aria-pressed=true] { cursor:grab }
+.alix-pp-photo-control:focus-visible { outline:2px solid #72cbff; outline-offset:-5px; border-radius:50% }
+.alix-pp-photo img { width:100%; height:100%; object-fit:cover; user-select:none; pointer-events:none }
+.alix-pp-intro { animation:pp-rise 180ms 95ms var(--pp-ease) both }
+.alix-pp h2 { margin:0; font-size:1.27rem; font-weight:720; overflow-wrap:anywhere }
+.alix-pp-identity { display:flex; align-items:center; justify-content:center; gap:6px; color:var(--pp-muted); font-size:.88rem }
+.alix-pp-badge { display:inline-flex }
+.alix-pp-presence { margin:4px 0 0; color:var(--pp-muted); font-size:.75rem }
+.alix-pp-presence:empty { display:none }
+.alix-pp-presence.online { color:var(--pp-accent) }
+.alix-pp button { color:inherit; font:inherit }
+.alix-pp button:focus-visible,.alix-pp a:focus-visible { outline:2px solid #80cbff; outline-offset:2px }
+.alix-pp-close { position:absolute; top:8px; right:10px; z-index:2; display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:50%; background:var(--pp-surface); cursor:pointer }
+.alix-pp-close span { display:none }
+.alix-pp-actions { position:relative; z-index:2; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:0 0 15px }
+.alix-pp-actions > *, .alix-pp-info { animation:pp-rise 200ms var(--pp-ease) both }
+.alix-pp-actions > :nth-child(1) { animation-delay:110ms }
+.alix-pp-actions > :nth-child(2) { animation-delay:125ms }
+.alix-pp-actions > :nth-child(3) { animation-delay:140ms }
+.alix-pp-actions > :nth-child(4) { animation-delay:155ms }
+.alix-pp-actions button { width:100%; min-height:59px; display:grid; justify-items:center; align-content:center; gap:4px; border:1px solid var(--pp-border); border-radius:14px; background:var(--pp-surface); color:var(--pp-blue); font-size:.75rem; cursor:pointer; transition:scale 120ms ease, background-color 120ms ease }
+.alix-pp-actions > button:first-child { background:var(--pp-chat); color:var(--pp-accent) }
+.alix-pp-actions button:active { scale:.95; background:var(--pp-raised) }
+.alix-pp-actions button:active svg { rotate:-7deg; transition:rotate 120ms ease }
+.alix-pp-actions button:disabled { opacity:.45; cursor:default }
+.alix-pp-more { position:relative }
+.alix-pp-menu { position:absolute; z-index:2; right:0; top:calc(100% + 5px); width:min(160px,75vw); padding:4px; border-radius:12px; background:var(--pp-raised); border:1px solid var(--pp-border); transform-origin:top right; animation:pp-menu 180ms var(--pp-ease) both; box-shadow:0 8px 18px #0006 }
+.alix-pp-menu[data-placement="above"] { top:auto; bottom:calc(100% + 5px); transform-origin:bottom right }
+.alix-pp-menu button { min-height:44px; border:0 }
+.alix-pp-info { animation-duration:220ms; animation-delay:160ms; display:grid; gap:1px; background:var(--pp-border); border-radius:15px; overflow:hidden }
+.alix-pp-row { display:grid; grid-template-columns:22px minmax(0,1fr) 18px; align-items:center; gap:12px; width:100%; text-align:left; border:0; min-height:63px; padding:10px 12px; background:var(--pp-surface); cursor:pointer }
+.alix-pp-row:focus-visible { outline-offset:-2px !important }
+.alix-pp-row svg { color:var(--pp-accent) }
+.alix-pp-row strong,.alix-pp-row small { display:block }
+.alix-pp-row small { color:var(--pp-muted); overflow-wrap:anywhere; white-space:pre-line }
+.alix-pp-arrow { font-size:23px; color:var(--pp-muted); text-align:right }
+.alix-pp-library { animation:pp-rise 200ms var(--pp-ease) both; padding-top:26px }
+.alix-pp-library h2 { margin:9px 0 }
+.alix-pp-library button { min-height:44px; background:var(--pp-surface); border:0; border-radius:9px; padding:6px 10px; cursor:pointer }
+.alix-pp-tabs { display:flex; flex-wrap:wrap; gap:6px }
+.alix-pp-tabs button[aria-pressed=true] { background:var(--pp-chat); color:var(--pp-accent) }
+.alix-pp-files { display:grid; gap:7px; list-style:none; margin:12px 0; padding:0 }
+.alix-pp-files li { background:var(--pp-surface); border-radius:9px; padding:9px; overflow-wrap:anywhere }
+.alix-pp-files a { display:block; padding:4px 0; color:var(--pp-blue) }
+@media(max-width:640px) {
+  .alix-pp[open] { align-items:end }
+  .alix-pp-card { width:100%; max-height:calc(100dvh - max(12px,env(safe-area-inset-top))); border-radius:26px 26px 0 0 }
+  .alix-pp-body { padding-bottom:max(20px,env(safe-area-inset-bottom)); padding-left:max(15px,env(safe-area-inset-left)); padding-right:max(15px,env(safe-area-inset-right)) }
+}
+@keyframes pp-fade { from { opacity:0 } to { opacity:1 } }
+@keyframes pp-in { from { transform:translateY(54px) scale(.97); opacity:.4 } to { transform:none; opacity:1 } }
+@keyframes pp-out { to { transform:translateY(90px) scale(.97); opacity:0 } }
+@keyframes pp-shade-out { to { opacity:0 } }
+@keyframes pp-rise { from { opacity:0; transform:translateY(7px) } to { opacity:1; transform:none } }
+@keyframes pp-menu { from { opacity:0; transform:scale(.94) } to { opacity:1; transform:none } }
+@media(prefers-reduced-motion:reduce) {
+  .alix-pp *, .alix-pp-trigger { animation:none !important; transition:none !important }
+}
+.alix-pp-avatar-flight { position:fixed; z-index:3; pointer-events:none; overflow:hidden; border-radius:50%; display:grid; place-items:center; background:var(--pp-avatar); color:var(--pp-accent); font-weight:700 }
+.alix-pp-avatar-flight img { width:100%; height:100%; object-fit:cover; border-radius:50% }
+.alix-pp-rail-item { flex:none; scroll-snap-align:start }
+
+.ag-avatar { display:block; width:52px; height:52px; flex:none }
+.ag-face,.ag-piece { position:relative; display:grid; place-items:center; width:100%; height:100%; border-radius:50%; background:#12614e; color:#fff; font-weight:700; overflow:hidden }
+.ag-face img,.amx-avatar .ag-face img,.cv2-avatar .ag-face img { position:absolute!important; inset:0; width:100%!important; height:100%!important; object-fit:cover; border-radius:50% }
+.ag-piece { position:absolute; width:63%; height:63%; left:5%; top:6%; font-size:.78em; background:#2562a0; border:2px solid var(--bg,#fff) }
+.ag-piece + .ag-piece { inset:auto 5% 6% auto; background:#087455 }
+.ag-preview .alix-pp-photo > span { width:100%;height:100% }
+.ag-preview .alix-pp-menu { overflow:auto; max-height:min(42dvh,240px) }
+.ag-composer,.ag-suggestions { background:var(--surface,#fff)!important; color:var(--text,#101b35)!important }
+.ag-panel:not([hidden]),.ag-form { display:grid; gap:10px; min-width:0 }
+.ag-form { margin:10px 0 }
+.ag-panel input,.ag-composer input,.ag-form select { box-sizing:border-box; min-width:0; max-width:100%; padding:10px; border:1px solid var(--border,#8996a8)!important; background:var(--bg,#fff); color:var(--text,#101b35); border-radius:12px; font:inherit }
+.ag-form label,.ag-person:not([hidden]) { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; font-size:.875rem; margin:6px 0 }
+.ag-person > span { flex-basis:100%; overflow-wrap:anywhere; font-weight:600 }
+.ag-panel p { overflow-wrap:anywhere }
+.ag-form summary { cursor:pointer; padding:8px 0 }
+.ag-error { color:var(--pp-blue); margin:6px 0 }
+.ag-sender,.ag-announcement { display:flex; align-items:center; gap:5px; font-size:.8rem; font-weight:700; margin-bottom:5px }
+.ag-sender img { width:22px; height:22px; border-radius:50%;object-fit:cover }
+.ag-sender svg { width:14px;height:14px }
+.ag-continued .ag-sender { display:none }
+.ag-suggestions { display:flex; overflow:auto; flex-shrink:0 }
+.ag-suggestions[hidden],.ag-person[hidden] { display:none }
+.ag-suggestions button { color:inherit;padding:12px }
+@media(prefers-reduced-motion:no-preference){
+  [data-alix-count], .ag-person,.ag-composer,.ax-circle-enter { animation:pp-rise 220ms cubic-bezier(.22,1,.36,1) both }
+  .ag-composer { animation-duration:300ms }
+}
+.ag-invite { display:flex; gap:12px; padding:14px; margin-bottom:10px; background:var(--surface-2,#eff4f9); border-radius:16px; overflow-wrap:anywhere }
+.ag-invite p { font-size:.8rem; opacity:.8 }
+.ag-invite button { padding:9px 14px; min-height:42px; margin:6px 6px 0 0; border-radius:12px; font-weight:600 }
+.ag-invite button:first-of-type { color:white; background:#087455 }
+@media(prefers-reduced-motion:no-preference){ .ag-invite { animation:pp-rise .2s ease-out } }
+
+.alix-pp-banner { height:116px; margin:0 -18px; border-radius:0 0 50% 50% / 0 0 18% 18%; overflow:hidden; background:var(--pp-avatar); background-image:linear-gradient(115deg,var(--pp-blue),var(--pp-avatar)); }
+.alix-pp-banner img { display:block; width:100%; height:100%; object-fit:cover; object-position:center 40%; }
+.alix-pp-banner:not([hidden]) + .alix-pp-head { position:relative; margin-top:-46px; }
+.alix-pp-banner:not([hidden]) + .alix-pp-head .alix-pp-photo { border:4px solid var(--pp-card); }

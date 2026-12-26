@@ -2,6 +2,7 @@
  * ALIX media focus guard.
  *
  * Rules:
+ * 0. During a call, only the call's own media can play.
  *  1. In the foreground (reels player, story viewer) one video plays at a time
  *     and background players stay quiet. Feed videos never take over from a
  *     foreground player.
@@ -22,6 +23,16 @@
 
   function isMedia(el) {
     return !!el && (el.tagName === 'VIDEO' || el.tagName === 'AUDIO');
+  }
+
+  function callOwns(el) {
+    return window.AlixCalls?.ownsMedia?.(el) === true;
+  }
+
+  function blockDuringCall(event) {
+    if (!isMedia(event.target) || !window.AlixCalls?.hasMediaFocus?.()) return false;
+    if (!callOwns(event.target)) stop(event.target, false);
+    return true;
   }
 
   function layerOf(el) {
@@ -55,6 +66,7 @@
 
   function stopAll(includeAudio) {
     known.forEach(function (el) {
+      if (callOwns(el)) return;
       if (el.paused || el.ended) return;
       if (el.tagName === 'AUDIO' && !includeAudio) return;
       stop(el, true);
@@ -67,12 +79,14 @@
     var el = event.target;
     if (!isMedia(el)) return;
     register(el);
+    if (blockDuringCall(event) || callOwns(el)) return;
     var layer = layerOf(el);
 
     if (el.tagName === 'VIDEO') {
       if (layer === 'feed') {
         var foregroundPlaying = false;
         known.forEach(function (other) {
+          if (callOwns(other)) return;
           if (other === el || other.tagName !== 'VIDEO' || other.paused || other.ended) return;
           var ol = layerOf(other);
           if (ol === 'reels' || ol === 'stories') foregroundPlaying = true;
@@ -80,6 +94,7 @@
         if (foregroundPlaying) { stop(el, false); return; }
       }
       known.forEach(function (other) {
+        if (callOwns(other)) return;
         if (other === el || other.tagName !== 'VIDEO' || other.paused || other.ended) return;
         var ol = layerOf(other);
         if (layer === 'feed') {
@@ -93,11 +108,14 @@
     } else {
       // Audio: only one audio clip per layer (e.g. one story music track).
       known.forEach(function (other) {
+        if (callOwns(other)) return;
         if (other === el || other.tagName !== 'AUDIO' || other.paused || other.ended) return;
         if (layerOf(other) === layer) stop(other, false);
       });
     }
   }, true);
+
+  document.addEventListener('playing', blockDuringCall, true);
 
   document.addEventListener('loadedmetadata', function (event) {
     if (isMedia(event.target)) register(event.target);
@@ -148,7 +166,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       pausedByHide = known.filter(function (el) {
-        return el.isConnected && el.tagName === 'VIDEO' && !el.paused && !el.ended;
+        return !callOwns(el) && el.isConnected && el.tagName === 'VIDEO' && !el.paused && !el.ended;
       });
       stopAll(true);
       return;
@@ -156,7 +174,7 @@
     var resume = pausedByHide;
     pausedByHide = [];
     resume.forEach(function (el) {
-      if (!el.isConnected || !onScreen(el)) return;
+      if (window.AlixCalls?.hasMediaFocus?.() || !el.isConnected || !onScreen(el)) return;
       try { var p = el.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     });
     sweep();

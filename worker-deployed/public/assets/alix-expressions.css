@@ -1,0 +1,21 @@
+.alix-expression-menu { flex: 0 0 auto; }
+.alix-expression-menu summary { display: grid; place-items: center; min-width: 32px; min-height: 36px; cursor: pointer; list-style: none; color: #91edd2; font-size: 25px; }
+.alix-expression-menu summary::-webkit-details-marker { display: none; }
+.alix-expression-panel { position: absolute; bottom: calc(60px + env(safe-area-inset-bottom)); left: 8px; z-index: 12; width: min(330px, calc(100% - 16px)); max-height: min(320px, 50dvh); overflow: auto; overscroll-behavior: contain; padding: 10px; background: #20252d; border: 1px solid #546071; border-radius: 16px; color: #fff; }
+.cv2-emoji-pop:has(.alix-expression-grid) { display: none !important; max-height: min(350px, 55dvh); overflow: auto; overscroll-behavior: contain; }
+.cv2-emoji-pop.is-open:has(.alix-expression-grid) { display: block !important; }
+.alix-expression-grid, .alix-sticker-grid { display: grid; gap: 4px; grid-template-columns: repeat(7,minmax(0,1fr)); padding: 4px; }
+.alix-sticker-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+:is(.alix-expression-grid,.alix-sticker-grid) button:is(button) { width: auto; height: auto; min-height: 36px; padding: 3px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; font-size: 20px; border-radius: 8px; }
+:is(.alix-expression-grid,.alix-sticker-grid) button:hover { background: rgba(130,150,170,.22); }
+.alix-sticker { display: inline-flex; vertical-align: middle; flex-direction: column; align-items: center; padding: 8px 10px; margin: 2px; border-radius: 16px 16px 16px 5px; border: 1px solid #10131826; color: #12243b; background-color: #e4fbed; font-size: 34px; line-height: 1.25; white-space: nowrap; }
+.alix-sticker b { font: 700 11px/1.2 system-ui,sans-serif; }
+.alix-sticker-grid .alix-sticker { font-size: 23px; padding: 5px; }
+.alix-sticker--pink { background-color: #ffe5f2; }.alix-sticker--peach { background-color: #fff0d6; }.alix-sticker--lilac { background-color: #ede6ff; }
+
+.alix-expression-modes, .alix-sticker-categories { display: flex; gap: 6px; overflow-x: auto; padding: 7px 4px; scrollbar-width: thin; }
+.alix-expression-modes button, .alix-sticker-categories button { flex: none; padding: 6px 10px; border: 1px solid #78889c; border-radius: 999px; background: transparent; color: inherit; font: 600 12px/1.2 system-ui,sans-serif; cursor: pointer; }
+.alix-expression-modes button[aria-pressed="true"], .alix-sticker-categories button[aria-pressed="true"] { background: #16765d; border-color: #16765d; color: #fff; }
+.alix-expression-modes button:focus-visible, .alix-sticker-categories button:focus-visible { outline: 2px solid #70e5c6; outline-offset: 2px; }
+
+.alix-expression-grid[hidden], .alix-sticker-grid[hidden], .alix-sticker-categories[hidden] { display: none !important; }

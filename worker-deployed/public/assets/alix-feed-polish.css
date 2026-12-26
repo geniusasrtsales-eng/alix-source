@@ -47,6 +47,10 @@ body.route-home .alix-feed-filters {
   box-shadow: none !important;
 }
 
+body.route-home .alix-feed-filters:has([role="tab"]:nth-of-type(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
 body.route-home .alix-feed-filters-pill {
   display: none !important;
 }
@@ -113,7 +117,7 @@ body.route-home .alix-feed-card > header {
   background: transparent !important;
 }
 
-body.route-home .alix-feed-card .alix-post-caption,
+body.route-home .alix-feed-card .alix-post-caption:not(.alix-text-post-panel),
 body.route-home .alix-feed-card .alix-post-actions,
 body.route-home .alix-feed-card .alixx-comments {
   background: transparent !important;

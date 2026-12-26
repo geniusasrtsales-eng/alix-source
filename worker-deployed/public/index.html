@@ -6,56 +6,129 @@
     <meta name="theme-color" content="#101B35" />
     <meta name="description" content="ALIX — a private social network for our community." />
     <title>ALIX</title>
-    <script>
-      /* Hold on a navy splash while the session check runs, so a signed-in
-         cold open never flashes the login screen before the feed. */
-      document.documentElement.className += ' alix-booting';
-      (function () {
-        var start = Date.now();
-        var finished = false;
-        function reveal() {
-          if (finished) return;
-          finished = true;
-          document.documentElement.classList.remove('alix-booting');
-        }
-        function waitForScreen(tries) {
-          if (finished) return;
-          var main = document.querySelector('main');
-          // innerText omits the very content hidden by the splash.
-          if (main && main.textContent.trim()) return reveal();
-          if (document.querySelector('#alix-chat-v2 .cv2-input')) return reveal();
-          if (Date.now() - start > 4000 || tries > 90) return reveal();
-          setTimeout(function () { waitForScreen(tries + 1); }, 40);
-        }
-        fetch('/api/auth/session', { credentials: 'include' })
-          .then(function (res) { return res.ok ? res.json() : null; })
-          .then(function (data) {
-            if (!data || !data.user) return reveal();
-            waitForScreen(0);
-          })
-          .catch(reveal);
-        setTimeout(reveal, 4500);
-      })();
-    </script>
+    <script src="/assets/alix-runtime-stable-20261224.js"></script>
+    <script src="/assets/alix-christmas-2026.js" defer></script>
     <style>
-      html.alix-booting { background: #101b35; }
-      html.alix-booting body { visibility: hidden; }
-      /* A route fade never hides the screen or blocks input. */
-      @media (prefers-reduced-motion: no-preference) {
-        html.alix-route-revealing #alix-contacts-page,
-        html.alix-route-revealing main {
-          animation: alix-route-in 0.12s ease-out both !important;
-        }
-        @keyframes alix-route-in {
-          from { opacity: 0.86; }
-          to { opacity: 1; }
-        }
+      #alix-starting {
+        min-height: 100vh; min-height: 100dvh; display: grid; place-content: center;
+        justify-items: center; gap: 12px; padding: 20px; text-align: center;
+        color: var(--text, #17233b); background: var(--bg, #f6f8fb);
+        font: 600 15px system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        #alix-starting { color: #e9edf6; background: #101b35; }
+      }
+      #root:not(:empty) + #alix-starting { display: none; }
+      #root:empty { height: 0; }
+      /* Older inbox scripts could leave their popup attached to the document. */
+      html body :is(.amx-filters, .amxv-filter-btn, .amxv-filter-pop) {
+        display: none !important;
+      }
+      #alix-route-loading {
+        position: fixed; inset: 0;
+        z-index: 35; overflow: hidden; pointer-events: auto;
+        background: var(--bg, #f6f8fb);
+        padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(78px + env(safe-area-inset-bottom, 0px));
+      }
+      #alix-route-loading .arl-content { max-width: 720px; margin: 0 auto; }
+      #alix-route-loading .arl-label {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0, 0, 0, 0); white-space: nowrap;
+      }
+      #alix-route-loading .arl-title, #alix-route-loading .arl-circle,
+      #alix-route-loading .arl-line, #alix-route-loading .arl-card {
+        background: var(--surface-2, #e9eef5);
+        animation: alix-route-pulse 1.3s ease-in-out infinite;
+      }
+      #alix-route-loading .arl-title { width: 40%; max-width: 180px; height: 27px; border-radius: 9px; margin: 8px 0 24px; }
+      #alix-route-loading .arl-row { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
+      #alix-route-loading .arl-circle { width: 44px; height: 44px; border-radius: 50%; flex: 0 0 auto; }
+      #alix-route-loading .arl-lines { flex: 1; }
+      #alix-route-loading .arl-line { height: 10px; width: 55%; border-radius: 5px; margin: 8px 0; }
+      #alix-route-loading .arl-line.short { width: 32%; }
+      #alix-route-loading .arl-card { height: 112px; border-radius: 12px; margin: 12px 0 24px; }
+      #alix-route-loading .arl-search { height: 44px; border-radius: 24px; margin-bottom: 14px; }
+      #alix-route-loading .arl-stories { display: flex; gap: 12px; margin: 18px 0; }
+      #alix-route-loading .arl-stories .arl-circle { width: 58px; height: 58px; }
+      #alix-route-loading .arl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      #alix-route-loading .arl-grid .arl-card { height: auto; aspect-ratio: 1; margin: 0; border-radius: 8px; }
+      #alix-route-loading .arl-profile { justify-content: space-between; }
+      #alix-route-loading .arl-profile .arl-circle { width: 76px; height: 76px; }
+      #alix-route-loading .arl-bubble { width: 64%; height: 48px; margin-bottom: 12px; border-radius: 18px; }
+      #alix-route-loading .arl-bubble:nth-child(even) { margin-left: auto; }
+      #alix-route-loading[data-layout="reels"] .arl-card {
+        height: min(70dvh, 700px); max-width: 400px; margin-inline: auto; border-radius: 18px;
+      }
+      #alix-route-loading[data-layout="home"] .arl-card { height: clamp(180px, 42dvh, 420px); }
+      .alix-post-actions button svg { transition: color .16s ease, fill .16s ease; }
+      @media (prefers-reduced-motion: reduce) { .alix-post-actions button svg { transition: none; } }
+      @keyframes alix-route-pulse { 50% { opacity: .55; } }
+      @media (prefers-reduced-motion: reduce) {
+        #alix-route-loading .arl-title, #alix-route-loading .arl-circle,
+        #alix-route-loading .arl-line, #alix-route-loading .arl-card { animation: none; }
+      }
+      @media (min-width: 768px) {
+        #alix-route-loading { left: 76px; bottom: 0; padding-left: 32px; padding-right: 32px; }
       }
       /* The router owns the only page transition; patch layers stay still. */
       main.alix-page-enter { animation: none !important; }
     </style>
+    <style>
+      #alix-route-loading :is(.arl-title,.arl-circle,.arl-line,.arl-card) {
+        background-image: linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--accent, #16c784) 14%, transparent) 50%, transparent 72%);
+        background-size: 250% 100%;
+        animation: alix-loading-sweep 1.45s ease-in-out infinite;
+      }
+      @keyframes alix-loading-sweep { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+      .alix-menu-layer { position: fixed; inset: 0; z-index: 10050; }
+      .alix-menu-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; }
+      .alix-menu.alix-menu-floating { position: fixed; overflow-y: auto; overscroll-behavior: contain; max-width: calc(100vw - 16px); }
+      .alix-discovery-label { padding: 6px 14px 0; color: var(--text-muted); font-size: .75rem; }
+      .alix-comment-target { outline: 1px solid var(--accent); border-radius: 8px; }
+      .alixc-reply { margin-inline-start: 22px; }
+      .alix-comment-sort { max-width: 110px; margin-inline-start: 8px; padding: 4px; color: inherit; background: transparent; border: 1px solid #ffffff45; border-radius: 7px; font-size: 12px; }
+      .alix-comment-sort option { background: #202635; color: #fff; }
+      .alix-feed-player { background-color: #0a1019; }
+      .alix-feed-video-cover { position: absolute; inset: 0; z-index: 1; background: #0a1019; pointer-events: none; }
+      .alix-feed-video-cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .alix-feed-loading {
+        position: absolute; z-index: 4; pointer-events: none; left: 50%; top: calc(50% + 38px);
+        transform: translateX(-50%); display: flex; align-items: center; gap: 9px;
+        border: 1px solid #ffffff38; border-radius: 24px; padding: 8px 13px;
+        color: white; background: #101820df; font-size: .75rem; font-weight: 650; white-space: nowrap;
+      }
+      .alix-feed-loading .axr-loader-ring, .axr-root .axr-loader-ring, .axr-root .axr-spinner {
+        display: inline-block; box-sizing: border-box; width: 17px; height: 17px;
+        border: 2px solid #ffffff40; border-right-color: #7cf0c5; border-top-color: #7cf0c5;
+        border-radius: 50%; animation: alix-loading-orbit .75s linear infinite;
+      }
+      .axr-root .axr-loader-ring, .axr-root .axr-spinner { width: 32px; height: 32px; }
+      @keyframes alix-loading-orbit { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        #alix-route-loading :is(.arl-title,.arl-circle,.arl-line,.arl-card),
+        .alix-feed-loading .axr-loader-ring, .axr-root :is(.axr-loader-ring,.axr-spinner) { animation: none; }
+      }
+      @media (max-width: 640px) {
+        .alix-admin-shell { padding: 14px; }
+        .alix-admin-shell .alix-admin-head {
+          background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface));
+          border: 1px solid var(--border); border-radius: 20px; padding: 18px; align-items: center;
+        }
+        .alix-admin-shell .alix-admin-head > div:first-child { flex-basis: 100%; }
+        .alix-admin-shell :is(.alix-admin-head,.alix-section-head,.alix-actions) button { min-height: 44px; }
+        .alix-admin-shell .alix-admin-title { font-size: 1.55rem; }
+        .alix-admin-shell .alix-stat { border-radius: 16px; padding: 14px; }
+        .alix-admin-shell .alix-stat-accent { width: 22px; }
+        .alix-admin-shell .alix-section { border-radius: 18px; }
+        .alix-admin-shell .alix-section > ul { padding-inline: 14px; overflow-wrap: anywhere; }
+        .alix-admin-shell .alix-users-table tr { margin: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 13px; }
+        .alix-admin-shell .alix-users-table tbody tr:first-child { border-top: 1px solid var(--border); }
+      }
+    </style>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/logo-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="apple-touch-icon" href="/logo-192.png" />
     <script>
       // A shared reel link is /reels#<id> (or /reels/<id>). The app rewrites the
@@ -74,13 +147,10 @@
       // swap the screen instead.
       // Pages that are their own entry points (not SPA routes). These must be
       // loaded normally; pushing history for them lands on a blank route.
-      var ALIX_STANDALONE = /^\/(admin\/email|admin\/posts|calls|download|forgot-password|messages\/new|notification|reset-password|support|verify-email)(\/|$)/;
+      var ALIX_STANDALONE = /^\/(admin\/email|admin\/posts|calls|download|forgot-password|messages\/new|notification|reset-password|support|unsubscribe|verify-email)(\/|$)/;
       // Apply route styles immediately and keep rapid navigation cancellable.
       (function () {
-        var html = document.documentElement;
         var lastPath = location.pathname;
-        var revealFrame = 0;
-        var revealTimer = null;
         function applyRouteClass() {
           var body = document.body;
           if (!body) return;
@@ -95,23 +165,93 @@
           cl.add('alix-route-' + name);
           cl.toggle('route-home', name === 'home');
         }
+        var routeLoader = null;
+        var routeLoaderTimer = null;
+        var routeLoaderCommitTimer = null;
+        var waitingForPath = null;
+        var loaderShownAt = 0;
+        function routePath(path) { return String(path || '').replace(/\/+$/, '') || '/'; }
+        function clearRouteLoader() {
+          clearTimeout(routeLoaderTimer);
+          clearTimeout(routeLoaderCommitTimer);
+          waitingForPath = null;
+          if (routeLoader) routeLoader.remove();
+          routeLoader = null;
+        }
+        function showRouteLoader(path) {
+          clearRouteLoader();
+          if (!document.body || ALIX_STANDALONE.test(path) || /^\/(login|register)(\/|$)/.test(path)) return;
+          var target = routePath(path);
+          waitingForPath = target;
+          loaderShownAt = Date.now();
+          var layout = target === '/' ? 'home' : target === '/messages' ? 'messages' :
+            /^\/messages\//.test(target) ? 'chat' : target === '/search' ? 'search' :
+            /^\/u\//.test(target) ? 'profile' : /^\/reels(?:\/|$)/.test(target) ? 'reels' : 'page';
+          var title = '<div class="arl-title"></div>';
+          var circle = '<div class="arl-circle"></div>';
+          var lines = '<div class="arl-lines"><div class="arl-line"></div><div class="arl-line short"></div></div>';
+          var row = '<div class="arl-row">' + circle + lines + '</div>';
+          var card = '<div class="arl-card"></div>';
+          var search = '<div class="arl-card arl-search"></div>';
+          var grid = '<div class="arl-grid">' + card.repeat(9) + '</div>';
+          var layouts = {
+            home: title + '<div class="arl-stories">' + circle.repeat(4) + '</div>' + row + card + row,
+            messages: title + search + row.repeat(7),
+            chat: row + '<div>' + '<div class="arl-card arl-bubble"></div>'.repeat(6) + '</div>',
+            search: search + lines + grid,
+            profile: title + '<div class="arl-row arl-profile">' + circle + lines + '</div>' + lines + search + grid,
+            reels: card,
+            page: title + lines + row + card
+          };
+          routeLoader = document.createElement('div');
+          routeLoader.id = 'alix-route-loading';
+          routeLoader.setAttribute('role', 'status');
+          routeLoader.setAttribute('data-layout', layout);
+          routeLoader.innerHTML = '<span class="arl-label">Loading ' + layout + '</span>' +
+            '<div class="arl-content" aria-hidden="true">' + layouts[layout] + '</div>';
+          document.body.appendChild(routeLoader);
+          // A missed router event must never leave the page covered.
+          routeLoaderTimer = setTimeout(clearRouteLoader, 4000);
+        }
+        window.addEventListener('alix-route-rendered', function (event) {
+          if (typeof event.detail !== 'string' || routePath(event.detail) !== waitingForPath ||
+              routePath(location.pathname) !== waitingForPath) return;
+          clearTimeout(routeLoaderCommitTimer);
+          var target = waitingForPath;
+          var remaining = Math.max(0, 220 - (Date.now() - loaderShownAt));
+          routeLoaderCommitTimer = setTimeout(function () {
+            if (waitingForPath === target && routePath(location.pathname) === target) clearRouteLoader();
+          }, remaining);
+        });
+        window.addEventListener('pageshow', function (event) {
+          if (event.persisted) {
+            clearRouteLoader();
+            lastPath = location.pathname;
+            applyRouteClass();
+          }
+        });
+        function silenceFeedForReels() {
+          if (!/^\/reels(?:\/|$)/.test(location.pathname)) return;
+          document.querySelectorAll('.alix-feed-card video, .alix-feed-card audio').forEach(function (media) {
+            media.pause();
+          });
+        }
+        // A queued media play can complete after navigation has started.
+        document.addEventListener('play', function (event) {
+          var media = event.target;
+          if (!/^\/reels(?:\/|$)/.test(location.pathname) || !(media instanceof HTMLMediaElement)) return;
+          if (media.closest('.alix-feed-card') ||
+              (media.closest('.alix-reels-scroll') && document.querySelector('.axr-root'))) media.pause();
+        }, true);
         function routeChanged() {
           var nextPath = location.pathname;
           if (nextPath === lastPath) return;
           var previousPath = lastPath;
           lastPath = nextPath;
+          silenceFeedForReels();
+          if (/^\/reels(?:\/|$)/.test(previousPath) && /^\/reels(?:\/|$)/.test(nextPath)) clearRouteLoader();
+          else showRouteLoader(nextPath);
           applyRouteClass();
-          var reel = /^\/reels(?:\/|$)/;
-          if (reel.test(previousPath) && reel.test(nextPath)) return;
-          cancelAnimationFrame(revealFrame);
-          clearTimeout(revealTimer);
-          html.classList.remove('alix-route-revealing');
-          revealFrame = requestAnimationFrame(function () {
-            html.classList.add('alix-route-revealing');
-            revealTimer = setTimeout(function () {
-              html.classList.remove('alix-route-revealing');
-            }, 150);
-          });
         }
         applyRouteClass();
         document.addEventListener('DOMContentLoaded', applyRouteClass);
@@ -130,7 +270,7 @@
         window.addEventListener('popstate', routeChanged, true);
       })();
 
-      window.AlixNav = function (path) {
+      window.AlixNav = function (path, options) {
         if (typeof path !== 'string' || path.charAt(0) !== '/') {
           window.location.assign(path);
           return;
@@ -140,7 +280,8 @@
           return;
         }
         try {
-          window.history.pushState({}, '', path);
+          if (options && options.replace) window.history.replaceState(window.history.state, '', path);
+          else window.history.pushState({}, '', path);
           window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
           window.scrollTo(0, 0);
         } catch (error) {
@@ -176,13 +317,12 @@
         window.AlixNav(url.pathname + url.search + url.hash);
       }, true);
     </script>
-    <!-- Runtime safety net: crash recovery, offline notice, transient retry. -->
-    <script src="/assets/alix-runtime.js?v=3"></script>
     <!-- Video thumbnail resolver: stored thumb → extracted frame → branded fallback. -->
-    <script src="/assets/alix-thumbs.js"></script>
-    <script src="/assets/alix-media-store.js?v=1"></script>
-    <script src="/assets/alix-feed-shuffle.js?v=5"></script>
-    <script src="/assets/alix-feed-all.js?v=1"></script>
+    <script src="/assets/alix-thumbs-christmas-20261224.js" defer></script>
+    <script src="/assets/alix-home-preload.js?v=2" defer></script>
+    <script src="/assets/alix-media-store.js?v=2" defer></script>
+    <script src="/assets/alix-feed-shuffle.js?v=6" defer></script>
+    <script src="/assets/alix-feed-all.js?v=3" defer></script>
         <script>
       (function () {
         if (window.__alixCreateRoute) return;
@@ -213,74 +353,95 @@
         });
       })();
     </script>
-    <script src="/assets/alix-launch.js?v=4" defer></script>
-    <script src="/assets/alix-links.js?v=1" defer></script>
-    <script src="/assets/alix-story-rings.js?v=1" defer></script>
-    <script src="/assets/alix-story-fast.js?v=1" defer></script>
-    <script type="module" crossorigin src="/assets/index-ALIX.js?v=14"></script>
+    <script src="/assets/alix-views.js?v=1" defer></script>
+    <script src="/assets/alix-registration-diagnostics.js?v=2" defer></script>
+    <script src="/assets/alix-launch.js?v=9" defer></script>
+    <script src="/assets/alix-links.js?v=4" defer></script>
+    <script src="/assets/alix-story-rings.js?v=5" defer></script>
+    <script src="/assets/alix-story-fast.js?v=2" defer></script>
+    <link rel="stylesheet" href="/assets/alix-mentions.css?v=1">
+    <script src="/assets/alix-mentions.js?v=3" defer></script>
+    <link rel="stylesheet" href="/assets/alix-moderation.css?v=1">
+    <script src="/assets/alix-moderation.js?v=1" defer></script>
+    <script type="module" crossorigin data-alix-entry src="/assets/index-ALIX-messaging-20261226.js?v=story-media-1"></script>
     <!-- Shared sound engine: defines window.AlixSound before any cue fires. -->
-    <script src="/assets/alix-sound.js?v=1" defer></script>
+    <script src="/assets/alix-sound.js?v=2" defer></script>
     <!-- Voice/video calls over Cloudflare Realtime (SFU). -->
-    <script src="/assets/alix-chat-v2.js?v=59" defer></script>
-    <script src="/assets/alix-chat-appearance.js?v=3" defer></script>
+    <link rel="stylesheet" href="/assets/alix-profile-preview.css?v=54404c1eac8b">
+    <script src="/assets/alix-groups.js?v=7" defer></script>
+    <script src="/assets/alix-profile-preview-story-20261223.js" defer></script>
+    <script src="/assets/alix-chat-v2.js?v=block-access-20261226" defer></script>
+    <script src="/assets/alix-chat-appearance.js?v=9" defer></script>
     <script src="/assets/alix-motion.js?v=1" defer></script>
-    <script src="/assets/alix-msg-list.js?v=9" defer></script>
-    <script src="/assets/alix-ui.js?v=22" defer></script>
+    <script src="/assets/alix-msg-list.js?v=13" defer></script>
+    <script src="/assets/alix-ui.js?v=28" defer></script>
     <script src="/assets/alix-smooth.js?v=4" defer></script>
-    <script src="/assets/alix-tabbar.js?v=11" defer></script>
-    <script src="/assets/alix-search.js?v=3" defer></script>
-    <script src="/assets/alix-profile.js?v=8" defer></script>
-    <script src="/assets/alix-settings.js?v=17" defer></script>
-    <script src="/assets/alix-contacts.js?v=3" defer></script>
+    <script src="/assets/alix-tabbar.js?v=19" defer></script>
+    <script src="/assets/alix-search.js?v=5ee89629cdf4" defer></script>
+    <script src="/assets/alix-profile.js?v=12" defer></script>
+    <script src="/assets/alix-pwa.js?v=5" defer></script>
+    <link rel="stylesheet" href="/assets/alix-install-prompt.css?v=2">
+    <script src="/assets/alix-install-prompt.js?v=6" defer></script>
+    <script src="/assets/alix-onboarding.js?v=11" defer></script>
+    <script src="/assets/alix-settings-ux-20261223.js?v=blocked20261226" defer></script>
+    <script src="/assets/alix-contacts-ux-20261223.js" defer></script>
     <script src="/assets/alix-referral-banner.js?v=4" defer></script>
     <script src="/assets/alix-presence.js?v=4" defer></script>
-    <script src="/assets/alix-notify.js?v=10" defer></script>
+    <link rel="stylesheet" href="/assets/alix-engagement.css?v=2">
+    <link rel="stylesheet" href="/assets/alix-controls.css?v=3">
+    <script src="/assets/alix-engagement.js?v=2" defer></script>
+    <script src="/assets/alix-notify.js?v=31" defer></script>
     <script src="/assets/alix-tweaks.js" defer></script>
-    <script src="/assets/alix-calls.js?v=46" defer></script>
-    <script src="/assets/alix-reels.js?v=28" defer></script>
-    <script src="/assets/alix-home-v2.js?v=4" defer></script>
-    <script src="/assets/alix-feed-video-fix.js?v=4" defer></script>
-    <script src="/assets/alix-media-focus.js?v=2" defer></script>
+    <script src="/assets/alix-calls.js?v=70" defer></script>
+    <script src="/assets/alix-reels-poster-first-20261224.js?v=2" defer></script>
+    <script src="/assets/alix-home-v2.js?v=6" defer></script>
+    <script src="/assets/alix-media-focus.js?v=4" defer></script>
     <script src="/assets/alix-media-swipe.js?v=1" defer></script>
     <script src="/assets/alix-sheets.js?v=1" defer></script>
-    <script src="/assets/alix-comments.js?v=9" defer></script>
-    <script src="/assets/alix-updates.js?v=4" defer></script>
-    <script src="/assets/alix-admin-tools.js?v=4" defer></script>
+    <link rel="stylesheet" href="/assets/alix-story-editor-sections-4.css">
+    <link rel="stylesheet" href="/assets/alix-expressions.css?v=2">
+    <script src="/assets/alix-expressions.js?v=2" defer></script>
+    <script src="/assets/alix-comments.js?v=26" defer></script>
+    <script src="/assets/alix-updates.js?v=6" defer></script>
+    <script src="/assets/alix-admin-tools.js?v=8" defer></script>
     <script src="/assets/alix-media-viewer.js?v=3" defer></script>
-    <script src="/assets/alix-offline-media.js?v=1" defer></script>
-    <script src="/assets/alix-home-redesign.js?v=34" defer></script>
+    <script src="/assets/alix-offline-media.js?v=4" defer></script>
+    <script src="/assets/alix-home-redesign.js?v=required-follow-1" defer></script>
     <script src="/assets/alix-home-glow.js?v=1" defer></script>
-    <script src="/assets/alix-messages-redesign.js?v=8" defer></script>
+    <script src="/assets/alix-messages-redesign.js?v=21" defer></script>
     <script src="/assets/alix-messages-polish.js?v=4" defer></script>
-    <script src="/assets/alix-inbox-2.js?v=13" defer></script>
-    <script src="/assets/alix-mfa.js?v=1" defer></script>
-    <script src="/assets/alix-text-posts.js?v=1" defer></script>
-    <script src="/assets/alix-refresh.js?v=3" defer></script>
-    <script src="/assets/alix-messages-v3.js?v=2" defer></script>
-    <script src="/assets/alix-chat-v4.js?v=2" defer></script>
-    <script src="/assets/alix-feed-final.js?v=4" defer></script>
+    <script src="/assets/alix-inbox-2.js?v=live20261226" defer></script>
+    <script src="/assets/alix-mfa.js?v=2" defer></script>
+    <script src="/assets/alix-text-posts.js?v=2" defer></script>
+    <script src="/assets/alix-refresh.js?v=6" defer></script>
+    <script src="/assets/alix-messages-v3.js?v=6" defer></script>
+    <script src="/assets/alix-chat-v4.js?v=8" defer></script>
     <link rel="stylesheet" href="/assets/alix-refresh.css?v=4">
     <link rel="stylesheet" crossorigin href="/assets/index-BxDBDGEl.css">
-    <link rel="stylesheet" crossorigin href="/assets/alix-features.css?v=15">
+    <link rel="stylesheet" crossorigin href="/assets/alix-features.css?v=16">
     <link rel="stylesheet" href="/assets/alix-links.css?v=1">
-    <link rel="stylesheet" href="/assets/alix-story-rings.css?v=3">
-    <link rel="stylesheet" href="/assets/alix-contacts.css?v=1">
+    <link rel="stylesheet" href="/assets/alix-story-rings.css?v=19">
+    <link rel="stylesheet" href="/assets/alix-contacts-ux-20261223.css">
     <link rel="stylesheet" href="/assets/alix-media-viewer.css?v=2">
     <link rel="stylesheet" href="/assets/alix-tweaks.css?v=2">
-    <link rel="stylesheet" href="/assets/alix-search.css?v=3">
-    <link rel="stylesheet" href="/assets/alix-launch.css?v=1">
+    <link rel="stylesheet" href="/assets/alix-search.css?v=5">
+    <link rel="stylesheet" href="/assets/alix-launch.css?v=3">
     <link rel="stylesheet" href="/assets/alix-smooth.css?v=4">
     <link rel="stylesheet" href="/assets/alix-home-v2.css?v=19">
-    <link rel="stylesheet" href="/assets/alix-settings.css?v=5">
+    <link rel="stylesheet" href="/assets/alix-settings.css?v=6">
+    <link rel="stylesheet" href="/assets/alix-onboarding.css?v=8">
     <link rel="stylesheet" href="/assets/alix-mfa.css?v=1">
-    <link rel="stylesheet" href="/assets/alix-home-redesign.css?v=6">
-    <link rel="stylesheet" href="/assets/alix-feed-polish.css?v=6">
-    <link rel="stylesheet" href="/assets/alix-text-posts.css?v=7">
-    <link rel="stylesheet" href="/assets/alix-feed-refine.css?v=1">
-    <link rel="stylesheet" href="/assets/alix-messages-redesign.css?v=12">
+    <link rel="stylesheet" href="/assets/alix-home-redesign.css?v=9">
+    <link rel="stylesheet" href="/assets/alix-feed-polish.css?v=8">
+    <link rel="stylesheet" href="/assets/alix-text-posts.css?v=12">
+    <link rel="stylesheet" href="/assets/alix-feed-refine.css?v=2">
+    <link rel="stylesheet" href="/assets/alix-messages-redesign.css?v=14">
     <link rel="stylesheet" href="/assets/alix-messages-polish.css?v=5">
-    <link rel="stylesheet" href="/assets/alix-messages-v3.css?v=3">
+    <link rel="stylesheet" href="/assets/alix-messages-v3.css?v=12">
     <link rel="stylesheet" href="/assets/alix-interact.css?v=1">
+    <link rel="stylesheet" href="/assets/alix-ux-controls-20261223.css">
+    <link rel="stylesheet" href="/assets/alix-story-profile-trigger-20261223.css">
+    <link rel="stylesheet" href="/assets/alix-ux-pages-20261223.css?v=2">
     <style>
       /* Admin Studio layout (scoped; uses the app's design tokens) */
       .alix-admin { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
@@ -374,11 +535,22 @@
         #alix-admin-tools-btn { bottom: 128px !important; }
       }
     </style>
-      <link rel="stylesheet" href="/assets/alix-dark-theme.css?v=2">
-      <link rel="stylesheet" href="/assets/alix-chat-v4.css?v=3">
-      <link rel="stylesheet" href="/assets/alix-feed-final.css?v=8">
+      <link rel="stylesheet" href="/assets/alix-dark-theme.css?v=9">
+      <link rel="stylesheet" href="/assets/alix-chat-v4.css?v=emoji20261223b">
+      <link rel="stylesheet" href="/assets/alix-feed-final.css?v=129">
+      <link rel="stylesheet" href="/assets/alix-desktop.css?v=3">
+      <link rel="stylesheet" href="/assets/alix-post-detail.css?v=7">
+      <link rel="stylesheet" href="/assets/alix-views.css?v=1">
+      <link rel="stylesheet" href="/download/alix-public-pages.css?v=1">
+      <link rel="stylesheet" href="/assets/alix-profile-poster.css?v=8">
+      <link rel="stylesheet" href="/assets/alix-profile-seasonal-20261224.css">
   </head>
   <body class="h-full">
     <div id="root" class="h-full"></div>
+    <div id="alix-starting" role="status">
+      <img src="/logo-mark.png" width="48" height="48" alt="">
+      <span>Opening ALIX…</span>
+      <noscript>Enable JavaScript to open ALIX.</noscript>
+    </div>
   </body>
 </html>

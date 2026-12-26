@@ -20,19 +20,9 @@
       if (!text) continue;
       var clamped = text.querySelector('.alix-caption-clamp');
       if (!clamped) { btn.hidden = false; continue; }
-      // scrollHeight of the clamped element equals its full height when clamped,
-      // so compare against a not-clamped measurement.
       var open = btn.textContent && /show less/i.test(btn.textContent);
       if (open) { btn.hidden = false; continue; }
       var overflowing = clamped.scrollHeight > clamped.clientHeight + 2;
-      if (!overflowing) {
-        // Measure without the clamp to be sure.
-        var prev = clamped.style.webkitLineClamp;
-        clamped.classList.remove('alix-caption-clamp');
-        overflowing = text.scrollHeight > clamped.clientHeight + 2;
-        clamped.classList.add('alix-caption-clamp');
-        clamped.style.webkitLineClamp = prev;
-      }
       btn.hidden = !overflowing;
     }
   }
@@ -47,7 +37,7 @@
   function boot() {
     sync();
     if ('MutationObserver' in window) {
-      new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+      new MutationObserver(queue).observe(document.body, { childList: true, characterData: true, subtree: true });
     }
     window.addEventListener('resize', queue, { passive: true });
     window.addEventListener('popstate', queue);
